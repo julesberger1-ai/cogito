@@ -45,8 +45,10 @@ const GAMES=[
  {href:'rois/',name:'Rois',desc:'Un roi par ligne, colonne et zone, sans contact. Modes 1 roi et 2 rois.',art:'rois',rec:()=>{
    const b=[];try{for(const[p,l]of[['rois.','1 roi'],['rois2.','2 rois']])for(const n of[9,10,11,12,13,14,15]){const v=localStorage.getItem(p+'best.'+n);if(v)b.push({l,n,s:+v})}}catch(e){}
    if(!b.length)return '';const m=b.sort((a,c)=>c.n-a.n)[0];return `Record ${m.n}×${m.n} (${m.l}) : ${Math.floor(m.s/60)}:${String(m.s%60).padStart(2,'0')}`}},
- {href:'cube/',name:'Cube',desc:'Tourne le cube et fais sortir toutes les flèches, sans qu’elles se bloquent.',art:'cube',rec:()=>{
-   let v=1;try{v=+(localStorage.getItem('cube.best')||1)}catch(e){}return v>1?`Niveau atteint : ${v}`:''}},
+ {href:'cube/',name:'Cube',desc:'Tourne le cube et fais sortir toutes les flèches, sans qu’elles se bloquent. Jusqu’à 20×20 par face.',art:'cube',rec:()=>{
+   const r=[];try{const v=+(localStorage.getItem('cube.best')||1);if(v>1)r.push(`Niveau ${v}`);
+    for(const n of[20,15,12,9]){const t=+(localStorage.getItem(`cube.m${n}.best`)||0);if(t){r.push(`${n}×${n} en ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`);break}}}catch(e){}
+   return r.length?'Record : '+r.join(' · '):''}},
  {href:'blocs/',name:'Blocs',desc:'Place les pièces sur un plateau 8×8, complète lignes et colonnes, enchaîne les combos.',art:'blocs',rec:()=>{
    let v=0;try{v=+(localStorage.getItem('blocs.best')||0)}catch(e){}return v?`Record : ${v.toLocaleString('fr-FR')}`:''}}
 ];
