@@ -7,6 +7,8 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Mode 1 roi : Difficile 12×12, Expert 13×13, Maître 14×14, Légendaire 15×15
   - Mode 2 rois : Difficile 9×9, Expert 10×10, Légendaire 11×11
   - Grilles générées à solution unique, grille du jour, indices expliqués, vérification, chronomètre et records
+- **Blocs** : poser des pièces sur un plateau 8×8 pour compléter lignes et colonnes (glisser-déposer).
+  - Trois pièces à la fois, combos, bonus plateau vidé, record et partie sauvegardés automatiquement
 
 ## Installer sur le téléphone
 Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
