@@ -446,7 +446,9 @@ function generate(n,seed,target,tries,K){
 }
 
 return{generate,logic}})();
-function genK(n,seed,t,tries,K){for(let s=seed;;s=(s*31+7)>>>0){if(K>1){const p=K2.generate(n,s,t,tries,K);if(p)return p}else{const p=generate(n,s,t,tries);if(p){p.q=p.q.map((c,r)=>r*n+c);return p}}}}
+function genK(n,seed,t,tries,K){let easy=null,k=0;for(let s=seed;;s=(s*31+7)>>>0){if(K>1){const p=K2.generate(n,s,t,tries,K);if(p)return p}else{const p=generate(n,s,t,tries);if(p){p.q=p.q.map((c,r)=>r*n+c);
+  // grille trop simple pour le niveau visé (déductions de base seulement) : on tente au plus deux autres graines
+  if(p.lvl<=2&&t>=4&&k++<2){if(!easy)easy=p;continue}return p.lvl<=2&&easy?easy:p}}}}
 function logicK(reg,n,init,K){return K>1?K2.logic(reg,n,init,K):logic(reg,n,init)}
 </script>
 <script>
@@ -564,7 +566,7 @@ function check(){
   const{Q,bad}=conflicts();
   if(Q.length===P.n*P.K&&!bad.size){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
     const bk=(P.K>1?'rois2.':'rois.')+'best.'+P.n,best=store.get(bk,null);const rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
-    $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record !':` Record : ${fmt(best)}.`);
+    $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
     $('win').style.display='grid'}
 }
 function autoDots(old){const n=P.n,Q=[],cr=new Int8Array(n),cc=new Int8Array(n),cg=new Int8Array(n);

@@ -186,7 +186,7 @@ let armed=0;$('newg').onclick=()=>{if(S.over||S.score===0||armed){clearTimeout(a
  $('newg').textContent='Toucher encore pour recommencer';armed=setTimeout(()=>{armed=0;$('newg').textContent='Nouvelle partie'},3000)};
 
 window.addEventListener('resize',layout);
-hud();layout();if(S.over)showOver();
+hud();layout();save();if(S.over)showOver();
 if(document.fonts)document.fonts.ready.then(layout);
 }
 </script>

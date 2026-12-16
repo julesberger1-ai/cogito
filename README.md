@@ -15,6 +15,12 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Mode Niveaux : 3×3 à 7×7 par face, 3 vies, progression sauvegardée
   - Difficultés chronométrées avec record : Difficile 9×9 (3 vies), Expert 12×12 (4), Maître 15×15 (5), Légendaire 20×20 (5), Titan 25×25 (6)
   - Cubes toujours solubles (construits pour qu'un ordre de sortie existe)
+- **Soleils** : remplir la grille de soleils et de lunes, autant de chaque par ligne et par colonne, jamais trois identiques côte à côte ; les signes = et × relient des cases identiques ou opposées.
+  - Facile 6×6, Difficile 6×6, Expert 8×8, Maître 10×10
+  - Solution unique trouvable sans deviner, grille du jour, indices expliqués, erreurs signalées en direct, chronomètre et records
+- **Fil** : tracer un seul chemin qui relie les numéros dans l'ordre et passe par toutes les cases.
+  - Facile 6×6, Moyen 7×7, Difficile 8×8 (murs), Expert 9×9 (murs)
+  - Solution unique, grille du jour, indices, chronomètre et records
 
 ## Installer sur le téléphone
 Ouvrir https://julesberger1-ai.github.io/cogito/ puis :

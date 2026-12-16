@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Fil · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#151a21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<meta name="claude:search" content="Jeu de logique Fil, dans l’esprit de Zip : tracer d’un seul geste un chemin continu qui part du 1, passe par tous les numéros dans l’ordre et remplit chaque case de la grille. Quatre niveaux de 6×6 à 9×9, murs dans les niveaux difficiles, grilles générées à solution unique, grille du jour, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--panel2:#2f3640;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b;--bad:#e0605a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:#4a5260}
+.mode{display:flex;gap:6px;margin-bottom:12px}
+.mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
+.mode button[aria-pressed=true]{border-color:var(--ink)}
+</style>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Fil</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="lv" id="lv"></div>
+<div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button></div>
+
+<style>
+#wrap{position:relative}
+#board{display:block;width:100%;aspect-ratio:1;border-radius:14px;touch-action:none;background:#0e1217}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.82);border-radius:14px;font-size:22px}
+#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:#c9ced8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:9;padding:20px}
+#win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-size:38px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+</style>
+<div id="wrap"><canvas id="board" aria-label="Grille"></canvas><div id="busy">Génération de la grille…</div></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bClear" aria-label="Tout effacer"><svg viewBox="0 0 24 24"><path d="M7 21h12M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM9 10l6 6"/></svg>Effacer</button>
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bWand" aria-label="Vérifier le chemin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>Vérifier</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+</div>
+<details class="help"><summary>Règles</summary>
+<ul>
+<li>Tracez un seul chemin continu, case par case, sans diagonale.</li>
+<li>Il part du <b>1</b>, passe par les numéros dans l’ordre croissant et s’arrête sur le plus grand.</li>
+<li>Il doit couvrir <b>toutes</b> les cases, chacune une seule fois.</li>
+<li>Un trait noir épais entre deux cases est un mur : le chemin ne le traverse pas.</li>
+</ul>
+<p>Posez le doigt sur le 1 ou sur le bout du chemin, puis glissez. Revenez en arrière pour effacer la dernière case, ou touchez une case du chemin pour le raccourcir jusque-là.</p>
+<p>Chaque grille a une solution unique. Moins il y a de numéros, plus c’est difficile.</p>
+</details>
+</main>
+<div id="win"><div><h2>Bravo&nbsp;!</h2><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wClose">Admirer la grille</button></div></div>
+
+<script type="text/plain" id="core">
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const DIRS=[[-1,0],[0,1],[1,0],[0,-1]];
+
+// Chemin hamiltonien aléatoire : serpentin puis « backbite moves »
+function hamPath(n,R){
+  const N=n*n,p=[],pos=new Int32Array(N);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)p.push(r*n+(r%2?n-1-c:c));
+  const idx=()=>{for(let i=0;i<N;i++)pos[p[i]]=i};idx();
+  const rev=(a,b)=>{while(a<b){const t=p[a];p[a]=p[b];p[b]=t;a++;b--}};
+  for(let t=0,T=N*70;t<T;t++){
+    if(R()<.5){rev(0,N-1);idx()}
+    const h=p[0],r=h/n|0,c=h%n,nb=[];
+    for(const[dr,dc]of DIRS){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<n&&cc<n)nb.push(rr*n+cc)}
+    const j=pos[nb[R()*nb.length|0]];
+    if(j<2)continue;
+    rev(0,j-1);idx();
+  }
+  return p;
+}
+
+function buildAdj(n,walls){
+  const N=n*n,bl=new Set(walls.map(w=>Math.min(w[0],w[1])*N+Math.max(w[0],w[1]))),adj=[];
+  for(let c=0;c<N;c++){const r=c/n|0,cl=c%n,a=[];
+    for(const[dr,dc]of DIRS){const rr=r+dr,cc=cl+dc;if(rr<0||cc<0||rr>=n||cc>=n)continue;const j=rr*n+cc;
+      if(!bl.has(Math.min(c,j)*N+Math.max(c,j)))a.push(j)}
+    adj.push(a)}
+  return adj;
+}
+
+// Compte jusqu'à `limit` solutions ; over=true si le budget de nœuds est dépassé
+function solveP(P,limit,budget){
+  const n=P.n,N=n*n,k=P.k,nums=P.nums,adj=buildAdj(n,P.walls||[]);
+  const pos=new Array(k+2);for(let i=0;i<N;i++)if(nums[i])pos[nums[i]]=i;
+  const start=pos[1],end=pos[k],col=new Uint8Array(N),vis=new Uint8Array(N),seen=new Int32Array(N),stack=new Int16Array(N+4);
+  for(let i=0;i<N;i++)col[i]=((i/n|0)+i%n)&1;
+  const md=(a,b)=>Math.abs((a/n|0)-(b/n|0))+Math.abs(a%n-b%n);
+  const need=new Array(k+2).fill(0);for(let m=k-1;m>=1;m--)need[m]=md(pos[m],pos[m+1])+need[m+1];
+  const remC=[0,0];for(let i=0;i<N;i++)remC[col[i]]++;
+  const sols=[],cur=[];let nodes=0,over=false,stamp=0;
+  function dfs(c,nxt,rem){
+    if(over||sols.length>=limit)return;
+    if(++nodes>budget){over=true;return}
+    if(rem===0){if(c===end)sols.push(cur.slice());return}
+    if(remC[1-col[c]]!==((rem+1)>>1))return;
+    if(md(c,pos[nxt])+need[nxt]>rem)return;
+    // connexité des cases libres depuis c
+    stamp++;let sp=0,reached=0;stack[sp++]=c;seen[c]=stamp;
+    while(sp){const x=stack[--sp],a=adj[x];for(let q=0;q<a.length;q++){const y=a[q];if(!vis[y]&&seen[y]!==stamp){seen[y]=stamp;reached++;stack[sp++]=y}}}
+    if(reached!==rem)return;
+    // cases libres de degré ≤ 1 : seule la case finale peut l'être
+    for(let u=0;u<N;u++){if(vis[u]||u===end)continue;let d=0;const a=adj[u];
+      for(let q=0;q<a.length;q++){const y=a[q];if(!vis[y]||y===c)d++}
+      if(d<2)return}
+    const a=adj[c];
+    for(let q=0;q<a.length;q++){const y=a[q];if(vis[y])continue;
+      const m=nums[y];if(m&&m!==nxt)continue;
+      if(y===end&&rem!==1)continue;
+      vis[y]=1;remC[col[y]]--;cur.push(y);
+      dfs(y,m?nxt+1:nxt,rem-1);
+      cur.pop();remC[col[y]]++;vis[y]=0;
+      if(over||sols.length>=limit)return}
+  }
+  vis[start]=1;remC[col[start]]--;cur.push(start);
+  dfs(start,2,N-1);
+  return{sols,over,nodes};
+}
+
+const BUD=60000;
+function minimize(P,S,ref,R,walls,seed){
+  const N=P.n*P.n,dl=Date.now()+350;
+  const order=S.slice(1,-1).sort(()=>R()-.5);
+  for(const j of order){
+    if(Date.now()>dl||S.length<=7)break;
+    const T=S.filter(x=>x!==j),nums=new Array(N).fill(0);T.forEach((x,i)=>nums[ref[x]]=i+1);
+    const Q={n:P.n,nums,k:T.length,walls,sol:ref,seed},r=solveP(Q,2,BUD);
+    if(!r.over&&r.sols.length===1){S=T;P=Q}
+  }
+  return P;
+}
+function genP(n,seed,nn,wlo,whi){
+  const R=rng(seed),N=n*n;let last=null;
+  for(let att=0;att<10;att++){
+    const ref=hamPath(n,R),pos=new Int32Array(N);ref.forEach((c,i)=>pos[c]=i);
+    // murs : bords que le chemin de référence ne traverse pas (de préférence entre cases éloignées sur le chemin)
+    const walls=[],wc=wlo+Math.floor(R()*(whi-wlo+1)),refE=new Set();
+    for(let i=0;i+1<N;i++)refE.add(Math.min(ref[i],ref[i+1])*N+Math.max(ref[i],ref[i+1]));
+    if(wc){const far=[],near=[];
+      for(let c=0;c<N;c++){const r=c/n|0,cl=c%n;
+        for(const j of[cl+1<n?c+1:-1,r+1<n?c+n:-1]){if(j<0)continue;const d=Math.abs(pos[c]-pos[j]);if(d>1)(d>=6?far:near).push([c,j])}}
+      far.sort(()=>R()-.5);near.sort(()=>R()-.5);
+      for(const e of far.concat(near)){if(walls.length>=wc)break;walls.push(e)}}
+    // numéros initiaux répartis sur le chemin
+    let S=[];const gap=(N-1)/(nn-1);
+    for(let i=0;i<nn;i++){let j=Math.round(i*gap);
+      if(i>0&&i<nn-1)j+=Math.round((R()*2-1)*gap/3);S.push(j)}
+    for(let i=1;i<S.length;i++)if(S[i]<=S[i-1])S[i]=S[i-1]+1;
+    S[0]=0;S[nn-1]=N-1;
+    S=[...new Set(S)];
+    for(let it=0;it<90;it++){
+      const nums=new Array(N).fill(0);S.forEach((j,i)=>nums[ref[j]]=i+1);
+      const P={n,nums,k:S.length,walls,sol:ref,seed};last=P;
+      const r=solveP(P,2,BUD);
+      const alt=r.sols.find(s=>s.some((c,i)=>c!==ref[i]));
+      if(!alt&&!r.over&&r.sols.length===1)return minimize(P,S,ref,R,walls,seed);
+      let pick=-1;
+      if(alt&&walls.length<whi&&R()<.7){ // mur sur un bord que l'alternative traverse mais pas la référence
+        const es=[];for(let i=0;i+1<N;i++){const a=Math.min(alt[i],alt[i+1]),b=Math.max(alt[i],alt[i+1]);if(!refE.has(a*N+b))es.push([a,b])}
+        if(es.length){walls.push(es[R()*es.length|0]);continue}}
+      if(alt){
+        const ai=new Int32Array(N);alt.forEach((c,i)=>ai[c]=i);
+        let d=0;while(alt[d]===ref[d])d++;
+        const inS=new Set(S),cand=[],good=[];
+        for(let j=1;j<N-1;j++){if(inS.has(j))continue;
+          let a=0,b=N-1;for(const s of S){if(s<j)a=s;else{b=s;break}}
+          const x=ai[ref[a]],y=ai[ref[j]],z=ai[ref[b]];
+          if(!(x<y&&y<z)){cand.push(j);if(j-a>=2&&b-j>=2)good.push(j)}}
+        const L=good.length?good:cand;
+        if(L.length){ // préfère les cases proches de la divergence
+          L.sort((p,q)=>Math.abs(p-d)-Math.abs(q-d));
+          pick=L[Math.min(L.length-1,Math.floor(R()*R()*Math.min(L.length,6)))]}
+      }
+      if(pick<0){ // budget dépassé : indice au milieu du plus grand intervalle
+        let bi=0,bg=-1;for(let i=0;i+1<S.length;i++)if(S[i+1]-S[i]>bg){bg=S[i+1]-S[i];bi=i}
+        if(bg<2)break;pick=S[bi]+(bg>>1)}
+      S.push(pick);S.sort((a,b)=>a-b);
+    }
+  }
+  return last;
+}
+</script>
+<script>
+{
+const CORE=document.getElementById('core').textContent;
+const E=new Function(CORE+';return{genP,solveP}')();
+const LV=[{name:'Facile',n:6,nn:9,w:[0,0]},{name:'Moyen',n:7,nn:9,w:[0,0]},{name:'Difficile',n:8,nn:8,w:[2,4]},{name:'Expert',n:9,nn:8,w:[3,6]}];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const TIP0='Tracez un chemin depuis le <b>1</b> : passez par les numéros dans l’ordre et remplissez toute la grille.';
+
+let lv=Math.min(Math.max(store.get('fil.lv',0),0),LV.length-1),daily=true,P=null,path=[],hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],drag=false,snap=null;
+
+function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const CUR=()=>LV[lv];
+function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('fil.lv',lv);
+  [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
+function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+$('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
+
+// Génération : cache local + worker (repli local)
+const flight={};let rid=0;const WK=[null,null],RQ=[{},{}];
+function cacheG(k,p){const ix=store.get('fil.gi',[]).filter(x=>x!==k);ix.push(k);
+  while(ix.length>40){try{localStorage.removeItem(ix.shift())}catch(e){}}
+  store.set(k,p);store.set('fil.gi',ix)}
+function gen(L,seed,cb,bg){
+  const k='fil.g1.'+L.n+'.'+seed,c=store.get(k,null),b=bg?1:0;
+  if(c&&c.nums&&c.sol){setTimeout(()=>cb(c),0);return}
+  if(flight[k]){flight[k].push(cb);return}
+  flight[k]=[cb];
+  const fin=p=>{cacheG(k,p);const f=flight[k];delete flight[k];f.forEach(g=>g(p))};
+  const local=()=>setTimeout(()=>fin(E.genP(L.n,seed,L.nn,L.w[0],L.w[1])),30);
+  try{
+    if(WK[b]===null){const src=CORE+';onmessage=e=>{const[id,n,s,nn,a,b]=e.data;postMessage({id,p:genP(n,s,nn,a,b)})}';
+      const w=WK[b]=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+      w.onmessage=e=>{const r=RQ[b][e.data.id];delete RQ[b][e.data.id];r&&r.fin(e.data.p)};
+      w.onerror=()=>{const r=RQ[b];RQ[b]={};WK[b]=false;Object.values(r).forEach(x=>x.local())}}
+    if(WK[b]===false)return local();
+    const id=++rid;RQ[b][id]={fin,local};WK[b].postMessage([id,L.n,seed,L.nn,L.w[0],L.w[1]]);
+  }catch(e){WK[b]=false;local()}
+}
+const dseed=L=>today()*100+L.n;let warmed=false;
+function pregen(){if(!warmed){warmed=true;LV.forEach(L=>gen(L,dseed(L),()=>{},1))}
+  const L=CUR(),nk='fil.next.'+L.n;let s=store.get(nk,null);
+  if(!s){s=(Math.random()*1e9)|0;store.set(nk,s)}gen(L,s,()=>{},1)}
+
+const key=()=>'fil.p.'+P.n+'.'+P.seed;
+function load(){
+  const L=CUR();let seed;
+  if(daily)seed=dseed(L);
+  else{const ck='fil.cur.'+L.n,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
+  const bz=setTimeout(()=>$('busy').style.display='grid',120);clearInterval(tick);
+  gen(L,seed,p=>{
+    clearTimeout(bz);$('busy').style.display='none';
+    if(CUR()!==L)return;
+    P=p;P.seed=seed;
+    const sv=store.get(key(),null);
+    path=sv&&Array.isArray(sv.path)?sv.path:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
+    if(done)tip('<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.');else progress();
+    fit();startTimer();pregen();
+  });
+}
+function newGrid(){const n=CUR().n,nk='fil.next.'+n;store.set('fil.cur.'+n,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
+  if(daily)setMode(false);else load()}
+
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function showTime(){$('timer').textContent=fmt(elapsed)}
+function save(){if(P)store.set(key(),{path,el:elapsed,done})}
+function tip(h){$('tip').innerHTML=h}
+
+// ===== Règles =====
+function reached(){let r=0;for(const c of path)if(P.nums[c])r=P.nums[c];return r}
+let inP=null;
+function stepTo(c){ // c voisin orthogonal du bout du chemin
+  const L=path.length,last=path[L-1];
+  if(L>1&&path[L-2]===c){path.pop();return true}
+  if(path.includes(c))return false;
+  const n=P.n,a=Math.min(last,c),b=Math.max(last,c);
+  for(const w of P.walls)if(w[0]===a&&w[1]===b||w[0]===b&&w[1]===a)return false;
+  const r=reached();if(r>=P.k)return false;
+  const m=P.nums[c];if(m&&m!==r+1)return false;
+  path.push(c);return true;
+}
+function moveTo(i){
+  if(!path.length)return false;const n=P.n,last=path[path.length-1];if(i===last)return false;
+  const lr=last/n|0,lc=last%n,ir=i/n|0,ic=i%n;
+  if(lr!==ir&&lc!==ic)return false;
+  const dr=Math.sign(ir-lr),dc=Math.sign(ic-lc);let c=last,ch=false;
+  while(c!==i){const nx=c+dr*n+dc;if(!stepTo(nx))break;ch=true;c=nx}
+  return ch;
+}
+function progress(){
+  const r=reached();
+  if(!path.length)return tip(TIP0);
+  tip(`<b>${path.length} / ${P.n*P.n}</b> cases. `+(r>=P.k?'Il reste à remplir toutes les cases : revenez en arrière.':`Prochain numéro : <b>${r+1}</b>.`));
+}
+function won(){return path.length===P.n*P.n&&path[path.length-1]===P.sol[P.sol.length-1]&&reached()===P.k}
+function check(){
+  if(!won())return;
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  const bk='fil.best.'+P.n,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
+  $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  tip('<b>Résolu !</b>');
+  $('win').style.display='grid';draw();
+}
+function pushHist(old){if(old.length!==path.length||old.some((c,i)=>c!==path[i])){hist.push(old);if(hist.length>60)hist.shift();return true}return false}
+
+// ===== Dessin (canvas) =====
+const cv=$('board'),ctx=cv.getContext('2d');let W=0;
+function fit(){const w=Math.floor($('wrap').clientWidth);if(!w)return;const d=Math.min(window.devicePixelRatio||1,3);
+  W=w;const px=Math.round(w*d);if(cv.width!==px){cv.width=cv.height=px}draw()}
+if(window.ResizeObserver)new ResizeObserver(fit).observe($('wrap'));else window.addEventListener('resize',fit);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>draw());
+const C1=[240,195,107],C2=[226,98,72];
+function pc(t){return`rgb(${C1.map((a,i)=>Math.round(a+(C2[i]-a)*t)).join(',')})`}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){
+  if(!P||!W)return;
+  const n=P.n,N=n*n,d=cv.width/W,s=W/n,g=Math.max(1,s*.035);
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,W);
+  ctx.fillStyle='#0e1217';ctx.fillRect(0,0,W,W);
+  ctx.fillStyle='#212833';
+  for(let i=0;i<N;i++){const x=(i%n)*s,y=(i/n|0)*s;rr(x+g,y+g,s-2*g,s-2*g,s*.14);ctx.fill()}
+  const cx=i=>(i%n+.5)*s,cy=i=>((i/n|0)+.5)*s,tt=i=>N>1?i/(N-1):0;
+  // chemin
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=s*.34;
+  for(let i=0;i+1<path.length;i++){
+    const a=path[i],b=path[i+1],gr=ctx.createLinearGradient(cx(a),cy(a),cx(b),cy(b));
+    gr.addColorStop(0,pc(tt(i)));gr.addColorStop(1,pc(tt(i+1)));
+    ctx.strokeStyle=gr;ctx.beginPath();ctx.moveTo(cx(a),cy(a));ctx.lineTo(cx(b),cy(b));ctx.stroke()}
+  if(path.length===1){ctx.fillStyle=pc(0);ctx.beginPath();ctx.arc(cx(path[0]),cy(path[0]),s*.17,0,7);ctx.fill()}
+  // murs
+  ctx.lineCap='round';
+  for(const pass of[0,1]){
+    ctx.strokeStyle=pass?'#000':'rgba(238,242,250,.3)';ctx.lineWidth=pass?Math.max(5,s*.11):Math.max(5,s*.11)+3;
+    for(const[a,b]of P.walls){const lo=Math.min(a,b),hi=Math.max(a,b);ctx.beginPath();
+      if(hi===lo+1){const x=(hi%n)*s,y=(lo/n|0)*s;ctx.moveTo(x,y+g);ctx.lineTo(x,y+s-g)}
+      else{const x=(lo%n)*s,y=(hi/n|0)*s;ctx.moveTo(x+g,y);ctx.lineTo(x+s-g,y)}
+      ctx.stroke()}}
+  // numéros
+  const r=reached(),idx=new Map();path.forEach((c,i)=>idx.set(c,i));
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${Math.round(s*.36)}px "Crimson Pro",Georgia,serif`;
+  for(let i=0;i<N;i++){const m=P.nums[i];if(!m)continue;
+    ctx.fillStyle=idx.has(i)?pc(tt(idx.get(i))):'#eef2fa';
+    ctx.beginPath();ctx.arc(cx(i),cy(i),s*.3,0,7);ctx.fill();
+    if(!done&&m===r+1){ctx.strokeStyle='#f0c36b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx(i),cy(i),s*.37,0,7);ctx.stroke()}
+    ctx.fillStyle='#151a21';ctx.fillText(m,cx(i),cy(i)+s*.02)}
+  // tête du chemin
+  if(path.length>1&&!done){const h=path[path.length-1];if(!P.nums[h]){ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(cx(h),cy(h),s*.1,0,7);ctx.fill()}}
+  // surbrillances
+  for(const[list,colr]of[[hl2,'#f0c36b'],[hl,'#e0605a']]){ctx.strokeStyle=colr;ctx.lineWidth=3;
+    for(const i of list){rr((i%n)*s+g+1.5,(i/n|0)*s+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}}
+}
+
+// ===== Interaction =====
+const cellAt=e=>{if(!P)return-1;const b=cv.getBoundingClientRect(),n=P.n,c=Math.floor((e.clientX-b.left)/b.width*n),r=Math.floor((e.clientY-b.top)/b.height*n);
+  return c<0||r<0||c>=n||r>=n?-1:r*n+c};
+cv.addEventListener('pointerdown',e=>{
+  if(!P||done)return;const i=cellAt(e);if(i<0)return;e.preventDefault();
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  snap=path.slice();hl=[];hl2=[];
+  const k=path.indexOf(i);
+  if(!path.length){
+    if(P.nums[i]!==1){tip('Le chemin commence obligatoirement sur le <b>1</b>.');snap=null;return}
+    path=[i];
+  }else if(k>=0)path.length=k+1;
+  else moveTo(i);
+  drag=true;progress();draw();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag||done)return;const i=cellAt(e);if(i<0)return;
+  if(moveTo(i)){progress();draw();check()}
+});
+function endDrag(){
+  if(!drag)return;drag=false;
+  if(snap&&pushHist(snap))save();
+  snap=null;check();draw();
+}
+window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+
+// ===== Outils =====
+$('bUndo').onclick=()=>{if(done||!hist.length)return;path=hist.pop();hl=[];hl2=[];progress();draw();save()};
+$('bClear').onclick=()=>{if(done||!path.length)return;pushHist(path.slice());path=[];hl=[];hl2=[];draw();save();tip('Chemin effacé. « Annuler » le rétablit.')};
+function firstWrong(){for(let i=0;i<path.length;i++)if(path[i]!==P.sol[i])return i;return-1}
+$('bWand').onclick=()=>{
+  if(done||!P)return;hl=[];hl2=[];
+  if(!path.length){draw();return tip('Rien à vérifier pour l’instant : commencez par le <b>1</b>.')}
+  const w=firstWrong();
+  if(w<0){draw();return tip(`<b>Tout est correct jusqu’ici.</b> ${path.length} case${path.length>1?'s':''} sur ${P.n*P.n}, continuez !`)}
+  hl=[path[w]];draw();
+  tip('<b>Le chemin s’écarte de la solution.</b> La première case fautive est entourée en rouge : revenez avant elle.');
+};
+$('bHint').onclick=()=>{
+  if(done||!P)return;hl=[];hl2=[];const old=path.slice(),w=firstWrong();
+  if(w>=0){
+    path=path.slice(0,w);pushHist(old);draw();save();
+    return tip('<b>Le chemin s’était égaré.</b> Je l’ai raccourci jusqu’à la dernière case correcte.');
+  }
+  const L=path.length;let tgt=L;
+  while(tgt<P.sol.length&&!(P.nums[P.sol[tgt]]&&tgt>=Math.max(L,1)))tgt++;
+  const to=Math.min(Math.max(L+1,Math.min(L+4,tgt+1)),P.sol.length);
+  for(let i=L;i<to;i++)path.push(P.sol[i]);
+  pushHist(old);hl2=P.sol.slice(L,to);draw();save();check();
+  if(!done)tip(L?'<b>Voici quelques cases de plus.</b> Elles suivent la solution, vers le prochain numéro.':'<b>Le chemin démarre ici.</b> Prolongez-le vers le <b>2</b>.');
+};
+$('wNext').onclick=()=>{$('win').style.display='none';newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';tip('<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
+window.addEventListener('pagehide',()=>{if(P&&!done){elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+document.addEventListener('visibilitychange',()=>{if(!P||done)return;if(document.hidden){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);save()}else startTimer()});
+
+// accès pour les tests
+window.__fil={LV,
+  generate:(n,seed)=>{const L=LV.find(l=>l.n===n);return E.genP(n,seed,L.nn,L.w[0],L.w[1])},
+  solve:(p,limit,budget)=>E.solveP(p,limit||2,budget||5e7),
+  count:p=>{const r=E.solveP(p,2,5e7);return{n:r.sols.length,over:r.over}},
+  cur:()=>P,path:()=>path.slice()};
+
+load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>
