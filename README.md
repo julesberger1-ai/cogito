@@ -10,6 +10,10 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Blocs** : poser des pièces sur un plateau 8×8 pour compléter lignes et colonnes (glisser-déposer).
   - Trois pièces à la fois, combos, bonus plateau vidé, record et partie sauvegardés automatiquement
 
+- **Cube** : faire sortir toutes les flèches dessinées sur les faces d'un cube en 3D, sans qu'elles se bloquent.
+  - Glisser pour tourner le cube, toucher une flèche pour la lancer ; 3 vies par niveau, indice, niveaux de plus en plus grands (3×3 à 7×7 par face)
+  - Niveaux générés à partir de leur numéro (toujours solubles), progression sauvegardée
+
 ## Installer sur le téléphone
 Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
 - **iPhone (Safari)** : Partager → « Sur l'écran d'accueil »
