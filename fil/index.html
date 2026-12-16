@@ -216,12 +216,14 @@ function genP(n,seed,nn,wlo,whi){
   }
   return last;
 }
+// Garde la grille qui demande le moins de numéros parmi B essais (les murs prennent le relais)
+function genBest(n,seed,nn,wlo,whi,B){let best=null;for(let b=0;b<(B||1);b++){const P=genP(n,b?(seed*31+b*7919)>>>0:seed,nn,wlo,whi);if(P&&(!best||P.k<best.k)){best=P;best.seed=seed}}return best}
 </script>
 <script>
 {
 const CORE=document.getElementById('core').textContent;
-const E=new Function(CORE+';return{genP,solveP}')();
-const LV=[{name:'Facile',n:6,nn:9,w:[0,0]},{name:'Moyen',n:7,nn:9,w:[0,0]},{name:'Difficile',n:8,nn:8,w:[2,4]},{name:'Expert',n:9,nn:8,w:[3,6]}];
+const E=new Function(CORE+';return{genP,genBest,solveP}')();
+const LV=[{name:'Facile',n:6,nn:9,w:[0,0]},{name:'Moyen',n:7,nn:9,w:[0,0]},{name:'Difficile',n:8,nn:8,w:[4,8],b:2},{name:'Expert',n:9,nn:8,w:[8,14],b:2}];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const TIP0='Tracez un chemin depuis le <b>1</b> : passez par les numéros dans l’ordre et remplissez toute la grille.';
@@ -249,14 +251,14 @@ function gen(L,seed,cb,bg){
   if(flight[k]){flight[k].push(cb);return}
   flight[k]=[cb];
   const fin=p=>{cacheG(k,p);const f=flight[k];delete flight[k];f.forEach(g=>g(p))};
-  const local=()=>setTimeout(()=>fin(E.genP(L.n,seed,L.nn,L.w[0],L.w[1])),30);
+  const local=()=>setTimeout(()=>fin(E.genBest(L.n,seed,L.nn,L.w[0],L.w[1],L.b)),30);
   try{
-    if(WK[b]===null){const src=CORE+';onmessage=e=>{const[id,n,s,nn,a,b]=e.data;postMessage({id,p:genP(n,s,nn,a,b)})}';
+    if(WK[b]===null){const src=CORE+';onmessage=e=>{const[id,n,s,nn,a,b,B]=e.data;postMessage({id,p:genBest(n,s,nn,a,b,B)})}';
       const w=WK[b]=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
       w.onmessage=e=>{const r=RQ[b][e.data.id];delete RQ[b][e.data.id];r&&r.fin(e.data.p)};
       w.onerror=()=>{const r=RQ[b];RQ[b]={};WK[b]=false;Object.values(r).forEach(x=>x.local())}}
     if(WK[b]===false)return local();
-    const id=++rid;RQ[b][id]={fin,local};WK[b].postMessage([id,L.n,seed,L.nn,L.w[0],L.w[1]]);
+    const id=++rid;RQ[b][id]={fin,local};WK[b].postMessage([id,L.n,seed,L.nn,L.w[0],L.w[1],L.b]);
   }catch(e){WK[b]=false;local()}
 }
 const dseed=L=>today()*100+L.n;let warmed=false;

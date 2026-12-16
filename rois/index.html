@@ -59,7 +59,10 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 .c.h2::after{content:'';position:absolute;inset:3px;border:2px dashed #111;border-radius:3px;opacity:.7}
 .c.hq{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{filter:brightness(1.25)}}
-#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.82);border-radius:14px;font-size:22px}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.88);border-radius:14px;font-size:22px;padding:24px}
+#busy small{display:block;color:var(--mute);font-size:15px;margin-top:8px}
+#bBar{height:8px;border-radius:4px;background:var(--panel2);margin:14px auto 0;max-width:260px;overflow:hidden}
+#bBar i{display:block;height:100%;width:0;background:var(--acc);border-radius:4px;transition:width .3s}
 #tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
@@ -75,7 +78,7 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
 </style>
-<div id="wrap"><div id="board" aria-label="Grille"></div><div id="busy">Génération de la grille…<br><small>quelques secondes au premier lancement</small></div></div>
+<div id="wrap"><div id="board" aria-label="Grille"></div><div id="busy"><div><div id="bTxt">Génération de la grille…</div><div id="bBar"><i></i></div><small id="bSub">Les grandes grilles peuvent prendre jusqu’à une minute sur téléphone.</small></div></div></div>
 <div id="tip">Touchez une case : un point, puis un roi (les cases qu’il bloque se marquent seules). Glissez pour poser plusieurs points.</div>
 <div class="tools">
  <button id="bClear" aria-label="Tout effacer"><svg viewBox="0 0 24 24"><path d="M7 21h12M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM9 10l6 6"/></svg>Effacer</button>
@@ -89,7 +92,7 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 <li id="rule2">Un seul roi par zone de couleur.</li>
 <li>Deux rois ne peuvent pas se toucher, même en diagonale.</li>
 </ul>
-<p>En mode 2 rois, chaque ligne, colonne et zone en contient exactement deux, toujours sans contact. Le niveau Légendaire 11×11 peut demander des essais.</p>
+<p>En mode 2 rois, chaque ligne, colonne et zone en contient exactement deux, toujours sans contact. Au niveau Légendaire 11×11, il faut parfois raisonner par l’absurde : supposer un roi et constater l’impasse.</p>
 <p>Chaque grille a une solution unique, trouvable par la logique. Plus le niveau monte, plus la grille est grande et plus les déductions demandées sont avancées : au niveau Légendaire, il faut repérer des groupes de trois ou quatre zones enfermées dans autant de lignes ou de colonnes.</p>
 </details>
 </main>
@@ -248,7 +251,7 @@ function combos(m,k,f){
 
 function generate(n,seed,target,tries){
   const R=rng(seed);let best=null;
-  for(let t=0;t<tries;t++){
+  for(let t=0;t<tries;t++){if(typeof PROG==='function')PROG(t/tries);
     const q=randomQueens(n,R),reg=growRegions(n,q,R);
     if(!makeUnique(reg,n,q,R,400))continue;
     const L=logic(reg,n);
@@ -374,7 +377,7 @@ function makeUnique(reg,n,K,Q,R,maxIt){
 
 // ===== Solveur logique (note la difficulté, sert aux indices) =====
 // état : 0 = candidat, 1 = éliminé, 2 = roi
-function logic(reg,n,init,K){
+function logic(reg,n,init,K,noTrial){
   K=K||1;const N=n*n,st=init?init.slice():new Array(N).fill(0);
   const units=[];
   for(let r=0;r<n;r++)units.push({k:'row',cells:[...Array(n)].map((_,c)=>r*n+c)});
@@ -418,10 +421,13 @@ function logic(reg,n,init,K){
         if(res){res.forEach(i=>st[i]=1);return{l:k===1?3:k===2?4:5,elim:res}}
       }
     }
+    // N6 : hypothèse courte — un roi ici mène, par les déductions ci-dessus, à une impasse
+    if(!noTrial)for(let i=0;i<N;i++){if(st[i]!==0)continue;const t=st.slice();t[i]=2;
+      const R=logic(reg,n,t,K,true);if(R.dead){st[i]=1;return{l:6,elim:[i]}}}
     return null;
   }
   while(true){
-    if(dead(st))return{ok:false,lvl:maxLvl,steps,st};
+    if(dead(st))return{ok:false,dead:true,lvl:maxLvl,steps,st};
     if(st.filter(x=>x===2).length===n*K)return{ok:true,lvl:maxLvl,steps,st};
     const s=step();if(!s)return{ok:false,lvl:99,steps,st};
     maxLvl=Math.max(maxLvl,s.l);steps.push(s);
@@ -433,11 +439,11 @@ function combos(m,k,f){const idx=[];
 
 function generate(n,seed,target,tries,K){
   K=K||1;const R=rng(seed);let best=null;
-  for(let t=0;t<tries;t++){
+  for(let t=0;t<tries;t++){if(typeof PROG==='function')PROG(t/tries);
     const Q=randomQueens(n,K,R);if(!Q)continue;
     const reg=growRegions(n,K,Q,R);if(!reg)continue;
     if(!makeUnique(reg,n,K,Q,R,K>1?250:400))continue;
-    const L=logic(reg,n,null,K);
+    const L=logic(reg,n,null,K,target<6);
     const score=L.ok?L.lvl*1000+L.steps.length:-1;
     if(!best||score>best.score)best={reg,q:Q,score,lvl:L.ok?L.lvl:99,steps:L.steps.length};
     if(L.ok&&L.lvl>=target)break;
@@ -446,7 +452,7 @@ function generate(n,seed,target,tries,K){
 }
 
 return{generate,logic}})();
-function genK(n,seed,t,tries,K){let easy=null,k=0;for(let s=seed;;s=(s*31+7)>>>0){if(K>1){const p=K2.generate(n,s,t,tries,K);if(p)return p}else{const p=generate(n,s,t,tries);if(p){p.q=p.q.map((c,r)=>r*n+c);
+function genK(n,seed,t,tries,K){let easy=null,k=0;for(let s=seed;;s=(s*31+7)>>>0){if(K>1){const p=K2.generate(n,s,t,tries,K);if(p&&(p.lvl<99||k++>=6))return p;continue}else{const p=generate(n,s,t,tries);if(p){p.q=p.q.map((c,r)=>r*n+c);
   // grille trop simple pour le niveau visé (déductions de base seulement) : on tente au plus deux autres graines
   if(p.lvl<=2&&t>=4&&k++<2){if(!easy)easy=p;continue}return p.lvl<=2&&easy?easy:p}}}}
 function logicK(reg,n,init,K){return K>1?K2.logic(reg,n,init,K):logic(reg,n,init)}
@@ -456,7 +462,7 @@ function logicK(reg,n,init,K){return K>1?K2.logic(reg,n,init,K):logic(reg,n,init
 const CORE=document.getElementById('core').textContent;
 const E=new Function(CORE+';return{genK,logicK}')();
 const LVS={1:[{name:'Difficile',n:12,t:4,tr:300},{name:'Expert',n:13,t:4,tr:300},{name:'Maître',n:14,t:5,tr:300},{name:'Légendaire',n:15,t:5,tr:300}],
-  2:[{name:'Difficile',n:9,t:4,tr:200},{name:'Expert',n:10,t:5,tr:200},{name:'Légendaire',n:11,t:5,tr:8}]};
+  2:[{name:'Difficile',n:9,t:4,tr:200},{name:'Expert',n:10,t:5,tr:200},{name:'Légendaire',n:11,t:6,tr:8}]};
 const COL=['#f1d9bd','#90a4c2','#d8b4df','#acc7aa','#d0e2e9','#e9ae8f','#9fcfd3','#bdb4d9','#e3b1b0','#dbc1b0','#a89b90','#e8d98f','#b8d58f','#f2b8cf','#8fb3a8'];
 const KING='<svg viewBox="0 0 24 24"><path d="M3 7.5 7.3 11 12 4l4.7 7L21 7.5 19.5 18a2.5 2.5 0 0 1-2.5 2H7a2.5 2.5 0 0 1-2.5-2z"/></svg>';
 const $=id=>document.getElementById(id);
@@ -483,46 +489,50 @@ function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew')
 $('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
 
 // Générateur : cache local + file d'attente dans un worker, sans doublon
-const flight={};let rid=0,reqs={};
+const flight={},WK=[null,null],RQ=[{},{}];let rid=0;
 function cacheG(k,p){const ix=store.get('rois.gi',[]).filter(x=>x!==k);ix.push(k);
   while(ix.length>40){try{localStorage.removeItem(ix.shift())}catch(e){}}
   store.set(k,{reg:p.reg,q:p.q,lvl:p.lvl});store.set('rois.gi',ix)}
-function gen(L,seed,cb,kk=K){
+// bg=1 : préparation en arrière-plan (worker séparé, pour ne jamais retarder la grille demandée)
+function gen(L,seed,cb,kk=K,bg=0,onProg){
   const n=L.n,t=L.t,k='rois.g3.'+kk+'.'+n+'.'+seed,c=store.get(k,null);
   if(c&&c.reg){setTimeout(()=>cb(c),0);return}
-  if(flight[k]){flight[k].push(cb);return}
-  flight[k]=[cb];
-  const fin=p=>{cacheG(k,p);const f=flight[k];delete flight[k];f.forEach(g=>g(p))};
+  if(flight[k]){flight[k].cbs.push(cb);if(bg||flight[k].fg)return}
+  else flight[k]={cbs:[cb]};
+  const F=flight[k];if(!bg)F.fg=1;
+  const fin=p=>{if(flight[k]!==F)return;cacheG(k,p);delete flight[k];F.cbs.forEach(g=>g(p))};
   const local=()=>setTimeout(()=>fin(E.genK(n,seed,t,L.tr,kk)),30);
   try{
-    if(!worker){const src=CORE+';onmessage=e=>{const[id,n,s,t]=e.data;postMessage({id,p:genK(n,s,t,e.data[4],e.data[5])})}';
-      worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-      worker.onmessage=e=>{const r=reqs[e.data.id];delete reqs[e.data.id];r&&r.fin(e.data.p)};
-      worker.onerror=()=>{const r=reqs;reqs={};worker=false;Object.values(r).forEach(x=>x.local())}}
-    if(worker===false)return local();
-    const id=++rid;reqs[id]={fin,local};worker.postMessage([id,n,seed,t,L.tr,kk]);
-  }catch(e){worker=false;local()}
+    if(WK[bg]===null){const src='let CID=0;var PROG=f=>postMessage({id:CID,prog:f});'+CORE+';onmessage=e=>{const[id,n,s,t]=e.data;CID=id;postMessage({id,p:genK(n,s,t,e.data[4],e.data[5])})}';
+      const w=WK[bg]=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+      w.onmessage=e=>{const r=RQ[bg][e.data.id];if(!r)return;if(e.data.prog!==undefined){r.prog&&r.prog(e.data.prog);return}delete RQ[bg][e.data.id];r.fin(e.data.p)};
+      w.onerror=()=>{const r=RQ[bg];RQ[bg]={};WK[bg]=false;Object.values(r).forEach(x=>x.local())}}
+    if(WK[bg]===false)return local();
+    const id=++rid;RQ[bg][id]={fin,local,prog:onProg};WK[bg].postMessage([id,n,seed,t,L.tr,kk]);
+  }catch(e){WK[bg]=false;local()}
 }
 const dseed=(L,k)=>today()*100+L.n+(k-1)*50;let warmed=false;
-function pregen(){if(!warmed){warmed=true;[1,2].forEach(k=>LVS[k].forEach(L=>gen(L,dseed(L,k),()=>{},k)))}
+function pregen(){if(!warmed){warmed=true;[1,2].forEach(k=>LVS[k].forEach(L=>gen(L,dseed(L,k),()=>{},k,1)))}
   const L=CUR(),nk=PF()+'next.'+L.n;let s=store.get(nk,null);
-  if(!s){s=(Math.random()*1e9)|0;store.set(nk,s)}gen(L,s,()=>{})}
+  if(!s){s=(Math.random()*1e9)|0;store.set(nk,s)}gen(L,s,()=>{},K,1)}
 
 function key(){return (P.K>1?'rois2.':'rois.')+'p.'+P.n+'.'+P.seed}
 function load(){
   const L=CUR();let seed;
   if(daily)seed=dseed(L,K);
   else{const ck=PF()+'cur.'+L.n,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
+  const t1=Date.now();let pr=0;$('bBar').firstChild.style.width='0';$('bTxt').textContent='Génération de la grille…';
+  const bt=setInterval(()=>{const sec=Math.round((Date.now()-t1)/1000);if(sec>=2)$('bTxt').textContent=`Génération de la grille… ${sec} s`},500);
   const bz=setTimeout(()=>$('busy').style.display='grid',120);clearInterval(tick);
   gen(L,seed,p=>{
-    clearTimeout(bz);$('busy').style.display='none';
+    clearTimeout(bz);clearInterval(bt);$('busy').style.display='none';
     if(CUR()!==L)return;
     P={n:L.n,K,seed,reg:p.reg,q:p.q,lvl:p.lvl};
     const sv=store.get(key(),null);
     st=sv?sv.st:new Array(L.n*L.n).fill(0);elapsed=sv?sv.el:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':'Touchez une case : un point, puis un roi (les cases qu’il bloque se marquent seules). Glissez pour poser plusieurs points.');
     build();draw();startTimer();pregen();
-  });
+  },K,0,f=>{pr=Math.max(pr,f);$('bBar').firstChild.style.width=Math.round(Math.min(.97,pr)*100)+'%'});
 }
 function newGrid(){const n=CUR().n,nk=PF()+'next.'+n;store.set(PF()+'cur.'+n,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
   if(daily)setMode(false);else load()}
@@ -615,6 +625,7 @@ $('bHint').onclick=()=>{
   const UD={row:'la ligne',col:'la colonne',reg:'la zone'};
   const why=s.l===2?(P.K>1?`Un roi ici bloquerait trop de cases de ${UD[s.uk]} encadrée en pointillés : il n’y resterait plus assez de place pour ses rois (deux rois ne peuvent pas se toucher).`
      :`Un roi ici bloquerait toutes les cases encore libres de ${UD[s.uk]} encadrée en pointillés, qui n’aurait plus de roi.`)
+   :s.l===6?'Supposez un roi sur cette case : en appliquant les règles, une ligne, une colonne ou une zone se retrouve sans assez de place pour ses rois. La case est donc exclue.'
    :s.l===3?'Une zone est enfermée dans une seule ligne ou colonne (ou l’inverse) : elle y prend tous les rois, les autres cases sont exclues.'
    :`${s.l===4?'Deux':'Trois ou quatre'} zones occupent exactement autant de lignes ou de colonnes : elles y prennent tous les rois.`;
   tip(`<b>${s.elim.length>1?'Ces cases ne peuvent':'Cette case ne peut'} pas contenir de roi.</b> ${why}`);

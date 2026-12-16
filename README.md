@@ -5,7 +5,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 ## Casse-tête
 - **Rois** : un roi par ligne, par colonne et par zone de couleur, sans que deux rois se touchent (même en diagonale).
   - Mode 1 roi : Difficile 12×12, Expert 13×13, Maître 14×14, Légendaire 15×15
-  - Mode 2 rois : Difficile 9×9, Expert 10×10, Légendaire 11×11
+  - Mode 2 rois : Difficile 9×9, Expert 10×10, Légendaire 11×11 (raisonnement par l'absurde parfois nécessaire, toujours sans deviner)
   - Grilles générées à solution unique, grille du jour, indices expliqués, vérification, chronomètre et records
 - **Blocs** : poser des pièces sur un plateau 8×8 pour compléter lignes et colonnes (glisser-déposer).
   - Trois pièces à la fois, combos, bonus plateau vidé, record et partie sauvegardés automatiquement
@@ -19,7 +19,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Facile 6×6, Difficile 6×6, Expert 8×8, Maître 10×10
   - Solution unique trouvable sans deviner, grille du jour, indices expliqués, erreurs signalées en direct, chronomètre et records
 - **Fil** : tracer un seul chemin qui relie les numéros dans l'ordre et passe par toutes les cases.
-  - Facile 6×6, Moyen 7×7, Difficile 8×8 (murs), Expert 9×9 (murs)
+  - Facile 6×6, Moyen 7×7, Difficile 8×8 (murs), Expert 9×9 (une dizaine de numéros, davantage de murs)
   - Solution unique, grille du jour, indices, chronomètre et records
 
 ## Installer sur le téléphone
