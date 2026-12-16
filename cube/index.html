@@ -21,8 +21,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{max-width:520px;margin:0 auto;padding:12px 14px 28px}
 #back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
-#modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 2px}
-#modes button{background:var(--panel);border-radius:12px;min-height:48px;padding:4px 2px;line-height:1.1;color:var(--mute);font-size:14px}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 2px}
+#modes button{background:var(--panel);border-radius:12px;min-height:46px;padding:4px 2px;line-height:1.1;color:var(--mute);font-size:14px}
 #modes button b{display:block;font-size:16px;color:var(--ink)}
 #modes button[aria-pressed="true"]{background:var(--ink);color:#3a414c}
 #modes button[aria-pressed="true"] b{color:var(--bg)}
@@ -71,7 +71,7 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 <li>Touche une flèche : elle avance dans le sens de sa pointe et quitte le cube par le bord de sa face.</li>
 <li>Si une autre flèche se trouve sur son chemin, elle bute et tu perds une vie.</li>
 <li>Certaines flèches passent d’une face à l’autre : seule la pointe décide de la sortie.</li>
-<li><b>Niveaux</b> : le cube grandit de 3×3 à 7×7 cases par face, 3 vies. <b>Difficile</b> 9×9 (3 vies), <b>Expert</b> 12×12 (4 vies), <b>Maître</b> 15×15 (5 vies), <b>Légendaire</b> 20×20 (5 vies) : un nouveau cube à chaque partie, chronométré, avec record.</li>
+<li><b>Niveaux</b> : le cube grandit de 3×3 à 7×7 cases par face, 3 vies. <b>Difficile</b> 9×9 (3 vies), <b>Expert</b> 12×12 (4 vies), <b>Maître</b> 15×15 (5 vies), <b>Légendaire</b> 20×20 (5 vies), <b>Titan</b> 25×25 (6 vies) : un nouveau cube à chaque partie, chronométré, avec record.</li>
 </ul></details>
 </main>
 <div id="over" role="dialog" aria-modal="true"><div>
@@ -83,7 +83,7 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 <script>
 {
 const $=id=>document.getElementById(id);
-const MODES=[{id:'lv',t:'Niveaux',s:'3→7'},{id:9,t:'Difficile',s:'9×9',lives:3},{id:12,t:'Expert',s:'12×12',lives:4},{id:15,t:'Maître',s:'15×15',lives:5},{id:20,t:'Légendaire',s:'20×20',lives:5}];
+const MODES=[{id:'lv',t:'Niveaux',s:'3→7'},{id:9,t:'Difficile',s:'9×9',lives:3},{id:12,t:'Expert',s:'12×12',lives:4},{id:15,t:'Maître',s:'15×15',lives:5},{id:20,t:'Légendaire',s:'20×20',lives:5},{id:25,t:'Titan',s:'25×25',lives:6}];
 const KEY=m=>m==='lv'?'cube.state':`cube.m${m}.state`,BKEY='cube.best',TKEY=m=>`cube.m${m}.best`,MKEY='cube.mode';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
@@ -237,7 +237,7 @@ function tap(a){if(over)return;const now=performance.now(),k=a.ray.findIndex(c=>
   if(lives<=0){elapsed=time();over='lost';setTimeout(showLost,600)}hud();save()}
  tick()}
 const local=e=>{const R=cv.getBoundingClientRect();return[e.clientX-R.left,e.clientY-R.top]};
-function zoomAt(z,mx,my){const z0=Z;Z=Math.max(1,Math.min(5,z));const ox=mx-W/2,oy=my-Hh/2;panX=ox-(ox-panX)*Z/z0;panY=oy-(oy-panY)*Z/z0;clampPan();tick()}
+function zoomAt(z,mx,my){const z0=Z;Z=Math.max(1,Math.min(G&&G.n>20?7:5,z));const ox=mx-W/2,oy=my-Hh/2;panX=ox-(ox-panX)*Z/z0;panY=oy-(oy-panY)*Z/z0;clampPan();tick()}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
  pts.set(e.pointerId,local(e));vel=[0,0];turnTo=null;
  if(pts.size===2){const[a,b]=[...pts.values()];drag=null;pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:Z,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};return}
