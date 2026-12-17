@@ -237,13 +237,13 @@ function draw(now){const c=cx2;c.clearRect(0,0,W,Hh);if(!G)return false;let live
  if(unit>5){c.fillStyle='rgba(230,232,235,.16)';const r=Math.max(1,unit*.06);c.beginPath();
   G.cells.forEach((x,i)=>{if(!VA[x.f]||occ[i]>=0)return;const p=pr(x.p);if(p[0]<-5||p[1]<-5||p[0]>W+5||p[1]>Hh+5)return;c.moveTo(p[0]+r,p[1]);c.arc(p[0],p[1],r,0,7)});c.fill()}
  const lw=Math.max(1.6,unit*.2);
- for(const a of A){let s=0,alpha=1,col=Cogito.C.ink;
+ for(const a of A){let s=0,alpha=1,col=Cogito.C.acc;
   if(a.anim){const t=(now-a.anim.t0)/1000;
    if(a.anim.k==='fly'){s=t*(9+Math.min(G.n,8))+t*t*30;alpha=Math.max(0,1-Math.max(0,s-a.body)/(Math.min(G.n,8)+3));if(alpha<=0){a.anim=null;continue}live=true}
    else{const T=.34;if(t>=T)a.anim=null;else{s=a.anim.d*Math.sin(Math.PI*t/T);live=true}}}
   else if(a.gone)continue;
   if(a.flash>now){col=Cogito.C.bad;live=true}
-  else if(hintA===a&&hintT>now){col=Math.floor((hintT-now)/220)%2?Cogito.PAL[6]:Cogito.C.acc;live=true}
+  else if(hintA===a&&hintT>now){col=Math.floor((hintT-now)/220)%2?Cogito.PAL[1]:Cogito.C.ink;live=true}
   drawArrow(c,a,s,col,alpha,VA,lw)}
  if(!live&&over==='win'&&!A.some(a=>a.anim)){over='shown';setTimeout(showWin,250)}
  return live||!!turnTo}
