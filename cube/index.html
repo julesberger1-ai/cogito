@@ -162,14 +162,14 @@ function start(o){// o : {L} ou {seed}, plus rem/lives/t éventuels
  if(mode==='lv'){L=o.L;seed=L*9973+7}else if(mode==='day')seed=Cogito.day()*31+17;else seed=o.seed;
  const n=mode==='lv'?sizeFor(L):mode==='day'?10:mode,g=gen(seed,n);G=g.G;
  A=g.arrows.map((a,i)=>({...a,i,gone:false,anim:null,flash:0}));
- maxLives=mode==='lv'?3:curMode().lives;lives=o.lives>0?o.lives:maxLives;over=false;elapsed=o.v===2&&mode!=='lv'?0:o.t||0;tStart=performance.now();
+ maxLives=mode==='lv'?3:curMode().lives;lives=o.lives>0?o.lives:maxLives;over=false;elapsed=o.v===2&&mode!=='lv'?0:o.t||0;tStart=performance.now();cp=document.hidden||!!Cogito.tutoOpen;
  occ=new Int32Array(G.cells.length).fill(-1);A.forEach(a=>a.cells.forEach(c=>occ[c]=a.i));
  ((o.v===3||o.v===2&&mode==='lv')&&o.rem||[]).forEach(i=>{if(A[i]){A[i].gone=true;A[i].cells.forEach(c=>occ[c]=-1)}});
  A.forEach(geom);Z=1;panX=panY=0;turnTo=null;hintA=null;vel=[0,0];
  if(A.every(a=>a.gone)){if(mode==='lv')return start({L:L+1});if(mode==='day')return start({});return start({seed:newSeed()})}
  hud();save();tick()}
 const newSeed=()=>Math.floor(Math.random()*2**31);
-const time=()=>elapsed+(over||document.hidden?0:(performance.now()-tStart)/1000);
+let cp=false;const time=()=>elapsed+(over||cp?0:(performance.now()-tStart)/1000);
 function save(){const st={v:3,lives,rem:A.filter(a=>a.gone).map(a=>a.i)};
  if(mode==='lv')st.L=L;else{st.seed=seed;st.t=time();if(mode==='day')st.d=Cogito.day()}
  ls.set(KEY(mode),JSON.stringify(st));ls.set(BKEY,String(best));if(!Cogito.arch())ls.set(MKEY,String(mode))}
@@ -279,7 +279,7 @@ function hud(){const m=curMode();
 setInterval(()=>{if(A&&mode!=='lv'&&!over&&!document.hidden)hud()},1000);
 setInterval(()=>{if(A&&mode!=='lv'&&!over)save()},10000);
 // chrono figé quand l'app est en arrière-plan
-document.addEventListener('visibilitychange',()=>{if(!A||over)return;if(document.hidden){elapsed+=(performance.now()-tStart)/1000;tStart=performance.now();save()}else tStart=performance.now()});
+{const vis=()=>{const h=document.hidden||!!Cogito.tutoOpen;if(!A||over){cp=h;return}if(h&&!cp){elapsed+=(performance.now()-tStart)/1000;save()}if(!h)tStart=performance.now();cp=h};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 function showWin(){const o=$('oK');
  if(mode==='lv'){$('oT').textContent='Cube vidé !';$('oB').textContent=`Niveau ${L} réussi${lives===maxLives?' sans faute':''}.`;o.textContent='Niveau suivant';o.onclick=()=>start({L:L+1});Cogito.win('cube',{l:'Niveau '+L})}
  else{const m=curMode(),prev=+(ls.get(TKEY(mode))||0),t=Math.round(elapsed),rec=!prev||t<prev;if(rec)ls.set(TKEY(mode),String(t));

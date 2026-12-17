@@ -211,7 +211,7 @@ function load(){
 }
 function newGrid(){const n=CUR().n;store.set('pixels.cur2.'+n,freshSeed(n));if(daily)setMode(false);else load()}
 
-function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
 function save(){if(P)store.set(key(),{st,el:elapsed,done})}
@@ -248,7 +248,7 @@ function fit(){
   $('bZoom').disabled=n<10;if(n<10)V={z:1,ox:0,oy:0};clampV();draw();
 }
 // ===== Loupe (zoom + déplacement), les indices restent collés aux bords =====
-const zMax=()=>G?Math.max(1.5,46/G.s):3;
+const zMax=()=>G?Math.max(2,46/G.s):3;
 function clampV(){if(!G||!P)return;V.z=Math.min(Math.max(V.z,1),zMax());const m=P.n*G.s*(1-V.z);
   V.ox=Math.min(0,Math.max(m,V.ox));V.oy=Math.min(0,Math.max(m,V.oy));$('bZoom').setAttribute('aria-pressed',V.z>1.01)}
 function showCell(i){if(V.z<=1.01)return;const S=G.s*V.z,A=P.n*G.s,x=(i%P.n)*S+V.ox,y=(i/P.n|0)*S+V.oy;
@@ -259,7 +259,7 @@ $('bZoom').onclick=()=>{if(!G||!P||P.n<10)return;
   if(V.z>1.01){V={z:1,ox:0,oy:0};clampV()}
   else{const S=G.s,c=cur>=0?cur%P.n:(P.n-1)/2,r=cur>=0?cur/P.n|0:(P.n-1)/2,z=Math.min(2.2,zMax());
     V.z=z;const half=P.n*S/2;V.ox=half-(c+.5)*S*z;V.oy=half-(r+.5)*S*z;clampV();
-    tip('<b>Loupe</b> : glissez à <b>deux doigts</b> pour vous déplacer, pincez pour zoomer. Touchez à nouveau « Loupe » pour revenir à la vue entière.')}
+    tip((matchMedia('(pointer:coarse)').matches?'<b>Loupe</b> : glissez à <b>deux doigts</b> pour vous déplacer, pincez pour zoomer.':'<b>Loupe</b> : molette pour vous déplacer, <b>Ctrl + molette</b> pour zoomer.')+' Touchez à nouveau « Loupe » pour revenir à la vue entière.')}
   draw()};
 if(window.ResizeObserver)new ResizeObserver(fit).observe($('wrap'));else window.addEventListener('resize',fit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>draw());
@@ -333,7 +333,7 @@ const gpt=(e)=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*G
 function startPinch(){const[a,b]=[...pts.values()];
   pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:V.z,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,ox:V.ox,oy:V.oy}}
 cv.addEventListener('pointerdown',e=>{
-  if(!P||!G)return;pts.set(e.pointerId,gpt(e));
+  if(!P||!G||e.button>0)return;pts.set(e.pointerId,gpt(e));
   if(pts.size>=2&&P.n>=10){e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
     if(drag){clearLP();st=drag.snap;drag=null;cur=-1}pinchHold=true;if(pts.size===2)startPinch();draw();return}
   if(done||drag||pinchHold)return;const i=cellAt(e);if(i<0)return;e.preventDefault();
@@ -367,6 +367,10 @@ function endDrag(e){
 }
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+// souris / pavé tactile : molette = se déplacer, Ctrl + molette (ou pincer sur le pavé) = zoomer
+cv.addEventListener('wheel',e=>{if(!P||!G||P.n<10)return;e.preventDefault();const k=e.deltaMode===1?16:1;
+  if(e.ctrlKey){const q=gpt(e);zoomAt(Math.min(Math.max(V.z*Math.exp(-e.deltaY*k*.01),1),zMax()),q.x,q.y)}
+  else if(V.z>1.01){V.ox-=(e.shiftKey?e.deltaY:e.deltaX)*k;V.oy-=(e.shiftKey?0:e.deltaY)*k;clampV()}else return;draw()},{passive:false});
 
 // ===== Outils =====
 function snapPush(){hist.push(st.slice());if(hist.length>80)hist.shift()}
@@ -374,7 +378,7 @@ $('bUndo').onclick=()=>{if(done||!hist.length)return;st=hist.pop();hl=-1;hlLine=
 $('bClear').onclick=()=>{if(done||!st.some(v=>v))return;snapPush();st=new Array(P.n*P.n).fill(0);hl=-1;hlLine=null;bad=new Set();draw();save();tip('Grille effacée. « Annuler » la rétablit.')};
 function wrongCells(){const w=[];st.forEach((v,i)=>{if((v===1&&!P.sol[i])||(v===2&&P.sol[i]))w.push(i)});return w}
 $('bCheck').onclick=()=>{
-  if(done||!P)return;hl=-1;hlLine=null;const w=wrongCells();bad=new Set(w);draw();
+  if(done||!P)return;hl=-1;hlLine=null;const w=wrongCells();bad=new Set(w);if(w.length)showCell(w[0]);draw();
   tip(w.length?`<b>${w.length>1?w.length+' cases sont fausses':'Une case est fausse'}.</b> ${w.length>1?'Elles sont entourées en rouge.':'Elle est entourée en rouge.'}`:'<b>Aucune erreur pour l’instant.</b> Continuez !');
 };
 $('bHint').onclick=()=>{
@@ -398,8 +402,8 @@ $('bHint').onclick=()=>{
 };
 $('wNext').onclick=()=>{$('win').style.display='none';newGrid()};
 $('wClose').onclick=()=>{$('win').style.display='none';tip('<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
-window.addEventListener('pagehide',()=>{if(P&&!done){elapsed=Math.floor((Date.now()-t0)/1000);save()}});
-document.addEventListener('visibilitychange',()=>{if(!P||done)return;if(document.hidden){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);save()}else startTimer()});
+window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+{const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 
 window.__pixels={LV,E,get P(){return P},get st(){return st}};
 load();

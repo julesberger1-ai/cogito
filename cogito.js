@@ -192,10 +192,10 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['Une vraie grille (2/4)', 'Les colonnes de gauche et de droite valent aussi « 5 » : complétez-les.',
         { g: ['#####', '.....', '.....', '.....', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 0], [2, 0], [3, 0], [1, 4], [2, 4], [3, 4]], put: PXFILL, no: 'Regardez les colonnes marquées 5.', ok: 'On alterne ainsi entre lignes et colonnes.' }],
       ['Une vraie grille (3/4)', 'La ligne du milieu vaut « 1 1 1 » : ses deux bouts sont déjà noirs. Où est le troisième groupe ? Il doit être séparé des deux autres par une case vide.',
-        { g: ['#####', '#...#', '#...#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[2, 2]], put: PXFILL, no: 'Non : cette case toucherait un groupe déjà noir.', ok: 'Oui, c’est la seule case possible.' }],
+        { g: ['#####', '#...#', '#...#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[2, 2]], put: PXFILL, no: 'Non : cette case toucherait un groupe déjà noir.', noF: 'Cette case est déjà noire : cherchez le troisième groupe.', ok: 'Oui, c’est la seule case possible.' }],
       ['Une vraie grille (4/4)', 'Les lignes « 1 1 » (2e et 4e) sont complètes : leurs autres cases sont forcément vides. Marquez-les d’une croix : la case est bloquée, impossible de la remplir par erreur. Dans le jeu : bouton « Vide (croix) » sous la grille, ou appui long.',
         { g: ['#####', '#...#', '#.#.#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 1], [1, 2], [1, 3], [3, 1], [3, 2], [3, 3]], put: PX.x, no: 'Cette case-là n’est pas dans les lignes 2 et 4.', ok: 'Grille résolue ! Dans le jeu, les grandes grilles cachent un vrai dessin (un chat, un phare…), et on peut toujours avancer sans deviner.' }],
-      ['Dans le jeu', 'Touchez une case pour la noircir, glissez pour peindre plusieurs cases d’un coup. Les nombres d’une ligne terminée se grisent. « Indice » montre la prochaine déduction.']
+      ['Dans le jeu', 'Touchez une case pour la noircir, glissez pour peindre plusieurs cases d’un coup. Les nombres d’une ligne terminée se grisent. Sur les grandes grilles, « Loupe » agrandit la grille ; pincez et glissez à deux doigts pour vous déplacer. « Indice » montre la prochaine déduction.']
     ],
     rois: [
       ['Le principe', 'Placez des rois : un seul par ligne, un seul par colonne et un seul par zone de couleur. Deux rois ne se touchent jamais, même en diagonale.'],
@@ -234,8 +234,8 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     parking: [
       ['Le principe', 'Faites sortir la voiture rouge par la sortie, à droite. Chaque véhicule glisse seulement dans le sens de sa longueur.'],
       ['À vous', 'La voiture rouge veut aller à droite. Quel véhicule lui barre la route ? Touchez-le.',
-        { g: ['..y.', 'rry.', '....', '..bb'], L: { '.': { f: E }, r: { f: RED }, y: { f: '#e0a458' }, b: { f: '#43a862' } }, tg: [[0, 2], [1, 2]], any: true, grp: [[[0, 2], [1, 2]]], put: { f: '#e0a458', x: '↓', c: '#1c2127' }, no: 'Celui-là n’est pas sur le chemin de la voiture rouge.', ok: 'Oui, la voiture jaune. Verticale, elle ne peut que monter ou descendre : vers le haut elle bute contre le bord, il faut la descendre de deux cases… mais la voiture verte est dessous. On décale d’abord la verte à gauche : c’est tout le jeu.' }],
-      ['Dans le jeu', 'Glissez les véhicules du doigt. Le nombre minimal de coups est affiché : 3 étoiles si vous l’atteignez, 2 jusqu’à 50 % de plus. « Indice » joue le meilleur coup suivant.']
+        { g: ['..y.', 'rry.', '....', '..bb'], L: { '.': { f: E }, r: { f: RED }, y: { f: '#e0a458' }, b: { f: '#43a862' } }, tg: [[0, 2], [1, 2]], any: true, grp: [[[0, 2], [1, 2]]], put: { f: '#e0a458', x: '↓', c: '#1c2127' }, no: 'Celui-là n’est pas sur le chemin de la voiture rouge.', noE: 'Case vide : touchez un véhicule.', ok: 'Oui, la voiture jaune. Verticale, elle ne peut que monter ou descendre : vers le haut elle bute contre le bord, il faut la descendre de deux cases… mais la voiture verte est dessous. On décale d’abord la verte à gauche : c’est tout le jeu.' }],
+      ['Dans le jeu', 'Glissez les véhicules du doigt. Le nombre minimal de coups est affiché : 3 étoiles si vous l’atteignez, 2 jusqu’à 50 % de plus. « Indice » montre le meilleur coup suivant.']
     ],
     cube: [
       ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],
@@ -282,7 +282,7 @@ details.help{display:none!important}`;
       let h = '';
       if (task.cc) { if (task.rc) h += '<b class="cl"></b>'; task.cc.forEach(x => h += `<b class="cl">${x.split(' ').join('\n')}</b>`) }
       for (let r = 0; r < R; r++) {
-        if (task.rc) h += `<b class="cl rc">${task.rc[r]}</b>`;
+        if (task.rc) h += `<b class="cl rc">${String(task.rc[r]).split(' ').join('\u2002')}</b>`;
         for (let c = 0; c < C; c++) {
           const k = r * C + c, o = look.get(k) || cell(r, c), inP = path.includes(k);
           const f = inP && task.mode === 'path' && !/[0-9●]/.test(o.x || '') ? task.col : o.f;
@@ -324,7 +324,7 @@ details.help{display:none!important}`;
         got.add(k); look.set(k, task.put); draw();
         if (got.size === tg.size) { finished = true; say(task.ok, 'ok'); done();
           if (task.clr) setTimeout(() => { task.clr.forEach(rr => { for (let cc = 0; cc < C; cc++) look.set(rr * C + cc, { f: E }) }); draw() }, 450) } else say('');
-      } else if (!got.has(k)) { say((task.noE && task.g[r][c] === '.' ? task.noE : task.no) || 'Pas celle-ci.', 'no'); draw(); shake(k) }
+      } else if (!got.has(k)) { const ch = task.g[r][c]; say((ch === '#' && task.noF) || (task.noE && ch === '.' ? task.noE : task.no) || 'Pas celle-ci.', 'no'); draw(); shake(k) }
     };
     draw();
   }
@@ -336,7 +336,9 @@ details.help{display:none!important}`;
     let k = 0;
     const w = document.createElement('div'); w.className = 'tu'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     document.body.appendChild(w);
-    const close = () => { w.remove(); try { localStorage.setItem('cogito.tuto2.' + id, '1') } catch (e) { } };
+    const onKey = e => { if (e.key === 'Escape') close() }; document.addEventListener('keydown', onKey);
+    const close = () => { document.removeEventListener('keydown', onKey); w.remove(); try { localStorage.setItem('cogito.tuto2.' + id, '1') } catch (e) { } Cogito.tutoOpen = false; dispatchEvent(new Event('cogito:tuto')) };
+    Cogito.tutoOpen = true; dispatchEvent(new Event('cogito:tuto')); // les jeux mettent leur chrono en pause
     const show = () => {
       const [t, txt, task] = all[k], last = k === all.length - 1;
       w.innerHTML = `<div><h2>${t}</h2>${txt.startsWith('<') ? txt : `<p>${txt}</p>`}${task ? '<div class="ill"><div class="tb"></div></div><div class="msg"></div>' : ''}

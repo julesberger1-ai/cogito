@@ -250,7 +250,7 @@ function randBoard(R,L){
 function choose(V,r,lvl,R){
   const L=LVL[lvl],top=Math.min(L.hi,r.max);let d;
   if(lvl===3)d=r.max-Math.floor(R()*R()*(r.max-L.lo+1));
-  else d=Math.max(L.lo,top-Math.floor(R()*3));
+  else d=Math.max(L.lo,top-Math.floor(R()*R()*(top-L.lo+1))); // toute la plage du niveau, plus souvent vers le haut
   const c=[];for(let s=0;s<r.S.length;s++)if(r.d[s]===d)c.push(s);
   const s=c[R()*c.length|0];
   return{V:V.map((v,i)=>({h:v.h,f:v.f,l:v.l,p:r.S[s][i]})),opt:d}}
@@ -326,6 +326,7 @@ const key=()=>'parking.p.'+P.lvl+'.'+P.seed;
 const TIP0='Faites glisser les véhicules pour dégager la voiture <b>rouge</b> et la mener à la <b>sortie</b>, à droite.';
 function tip(h){$('tip').innerHTML=h}
 function load(){
+  clearTimeout(winT);
   const l=lv;let seed;
   if(daily)seed=dseed(l);
   else{const ck='parking.cur.'+l,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
@@ -344,7 +345,7 @@ function load(){
 }
 function newGrid(){const nk='parking.next.'+lv;store.set('parking.cur.'+lv,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
   if(daily)setMode(false);else load()}
-function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
 const starsOf=(m,o)=>m<=o?3:m<=Math.ceil(o*1.5)?2:1;
@@ -408,8 +409,9 @@ function win(){
   tip('<b>Sortie atteinte !</b>');
   // la voiture rouge quitte le parking
   const r=els[0];r.classList.add('out');r.style.left='118%';
-  setTimeout(()=>{$('win').style.display='grid'},800);
+  const pw=P;winT=setTimeout(()=>{if(P===pw)$('win').style.display='grid'},800);
 }
+let winT=0;
 
 // ===== Outils =====
 function applyPos(){els.forEach((el,i)=>{el.classList.remove('out','drag');el.style.opacity='';place(i,pos[i],el)})}
@@ -428,8 +430,8 @@ $('bHint').onclick=()=>{
 };
 $('wNext').onclick=()=>{$('win').style.display='none';newGrid()};
 $('wClose').onclick=()=>{$('win').style.display='none';tip('<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
-window.addEventListener('pagehide',()=>{if(P&&!done){elapsed=Math.floor((Date.now()-t0)/1000);save()}});
-document.addEventListener('visibilitychange',()=>{if(!P||done)return;if(document.hidden){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);save()}else startTimer()});
+window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+{const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 
 // accès pour les tests
 window.__parking={LV,generate:(l,s)=>E.genPuzzle(l,s),solve:(V,p)=>E.solveFrom(V,p),cur:()=>P,pos:()=>pos.slice(),hist:()=>hist.slice()};
