@@ -289,10 +289,8 @@ function draw(){
   const{W,H,RW,CH,fs,sw,fh,d}=G,n=P.n,cr=cur>=0?cur/n|0:-1,cc=cur>=0?cur%n:-1,s=G.s*V.z,X=c=>RW+V.ox+c*s,Y=r=>CH+V.oy+r*s;
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle=Cogito.C.board;ctx.fillRect(0,0,W,H);
   const{rs,cs}=sat();
-  // bandes de la ligne et de la colonne courantes
-  ctx.fillStyle=Cogito.C.cell2;
+  // ligne ou colonne mise en avant par un indice
   ctx.save();ctx.beginPath();ctx.rect(0,CH,W,H-CH);ctx.rect(RW,0,W-RW,CH);ctx.clip();
-  if(cr>=0&&!done){ctx.fillRect(0,Y(cr),W,s);ctx.fillRect(X(cc),0,s,H)}
   if(hlLine){ctx.fillStyle=Cogito.C.line;if(hlLine.k==='r')ctx.fillRect(0,Y(hlLine.i),W,s);else ctx.fillRect(X(hlLine.i),0,s,H)}
   ctx.restore();
   // indices
@@ -310,7 +308,7 @@ function draw(){
   // cases
   const g=Math.max(.6,s*.04);
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){const i=r*n+c,x=X(c),y=Y(r),v=st[i];if(x>W||y>H||x+s<RW||y+s<CH)continue;
-    ctx.fillStyle=v===1?(done?Cogito.C.ok:Cogito.C.acc):((cr===r||cc===c)&&!done?Cogito.C.cell2:Cogito.C.cell);
+    ctx.fillStyle=v===1?(done?Cogito.C.ok:Cogito.C.acc):Cogito.C.cell;
     rr(x+g,y+g,s-2*g,s-2*g,s*.12);ctx.fill();
     if(v===2){ctx.strokeStyle=Cogito.C.mute;ctx.lineWidth=Math.max(1.5,s*.09);ctx.lineCap='round';const m=s*.3;
       ctx.beginPath();ctx.moveTo(x+m,y+m);ctx.lineTo(x+s-m,y+s-m);ctx.moveTo(x+s-m,y+m);ctx.lineTo(x+m,y+s-m);ctx.stroke()}
