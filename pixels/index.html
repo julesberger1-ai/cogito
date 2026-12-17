@@ -89,8 +89,8 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 </ul>
 <p>Touchez une case pour la remplir. Choisissez <b>Vide (croix)</b> sous la grille (ou faites un appui long) pour marquer une case que vous savez vide : une croix la bloque, elle ne peut plus être remplie par erreur tant que vous ne l’enlevez pas en mode croix. Glissez le doigt pour peindre toute une ligne ou une colonne du même geste. Quand une ligne est juste, ses cases restantes sont marquées d’un point.</p>
 <p>Grandes grilles : <b>Loupe</b> agrandit la grille ; écartez ou pincez deux doigts pour zoomer, glissez à deux doigts pour vous déplacer. Les nombres restent visibles sur les bords.</p>
-<p>Chaque grille a une solution unique, trouvable par la logique seule, sans deviner : examinez une ligne à la fois et déduisez les cases forcées.</p>
-<p><b>Niveaux</b> : 100 grilles fixes, de plus en plus difficiles (de 5×5 à 15×15), chacune est un vrai dessin. Réussissez un niveau pour ouvrir le suivant. Étoiles : ★★★ sans indice ni erreur signalée, ★★ avec 1 ou 2 aides (indice ou vérification qui révèle une erreur), ★ au-delà.</p>
+<p>Chaque grille cache un motif (mosaïque, vagues, damier, spirale…) et a une solution unique, trouvable par la logique seule, sans deviner : examinez une ligne à la fois et déduisez les cases forcées.</p>
+<p><b>Niveaux</b> : 100 grilles fixes, de plus en plus difficiles (de 5×5 à 15×15) : dessins et motifs variés. Réussissez un niveau pour ouvrir le suivant. Étoiles : ★★★ sans indice ni erreur signalée, ★★ avec 1 ou 2 aides (indice ou vérification qui révèle une erreur), ★ au-delà.</p>
 </details>
 </main>
 <div id="win"><div><h2>Bravo&nbsp;!</h2><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLv" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
@@ -171,15 +171,52 @@ function generate(n,seed){
 <script>
 {
 const E=new Function(document.getElementById('core').textContent+';return{generate,lineSolve,runsOf,cluesOf,rng}')();
-// Dessins (chacun vérifié : solution unique trouvable ligne par ligne, y compris en miroir)
-const PICS={"5":[["un cœur",".#.#.##########.###...#.."],["une flèche","..#...###.#.#.#..#....#.."],["un sapin","..#...###.#####.###...#.."],["un sourire",".#.#..#.#......##..#.###."],["une tasse",".....####.#########..##.."],["une note de musique","..##...#.#..#..###..##..."],["un champignon",".###.##.#######..#...###."],["une clé","###..#.######.#.........."],["une cloche","..#...###..###.#####..#.."],["un bateau","..#....##...#..#####.###."],["un chat","#...###.###.#.######.###."],["une étoile","..#..#####.###..#.#.#...#"]],"10":[["un chat",".#....#....##..##....######....#.##.#....######..#..####...#..######.#.########..########..##.##.##."],["une maison","......##.....##.##....######...########.##########.#......#..#.##.#.#..#.##.#.#..#....#.#..########."],["un arbre","...####.....######...########.####################.########...######......##........##......######.."],["une tasse de café","..#..#.......#..#.....#..#..............#######...#######.#########..########.##.#####....##########"],["un cœur",".##....##.####..##################################.########...######.....####.......##.............."],["un bateau à voile","....#.........##........###.......####......#####.....#.....##########.########...######..##########"],["une fusée","....##.......####......#..#......#..#......####......####....#######...##.##.##..#..##..#.....##...."],["un champignon","...####....###..###.####..###############..####..#...#..#......#..#......#..#......####............."],["un poisson",".............####....#######.###.#################.#######.#...####................................."],["une clé",".###......#...#.....#..########...#.#.#..###..#.#..................................................."],["un escargot",".............#####.....#....#...#..##..#..#.#..#.#..#.#.##.##.#..#..#..#########.#########.........."],["une ampoule","..#####.....#....##..#......#..#......#..#......#...##...#.....#..#......####.....#####.......##...."],["un parapluie","....##......######...########.###########.#.##.#.#....##........##........##.....#..##......##......"],["une étoile","....##........##.......####...##########.########...######....######...###..###..##....##..#......#."],["un lapin","..#..#......#..#......#..#.....######....#.##.#....######.....####.....######....######.#..######..."]],"12":[["un chat assis",".#...#.......##.##.......#####.......#.#.#.......#####........###........#####......#######..##.#######...#.#######..#..########.#...#######...."],["un sapin de Noël",".....##..........##.........####.......######.......####......########.....######....##########.############.....##..........##........######..."],["une voiture","..........................#######.....#..#...#...#...#....#.####################################..##....##...#..#..#..#...##....##.............."],["un avion",".....##..........##.........####......########..########################.....##..........##..........##.........####.......######..............."],["un hibou",".##......##..##########.##############..####..###.##.##.##.##.##.##.##.###..#..#..##.####..####..##########..##########...########....#.#..#.#.."],["une maison","........##......##..##.....######.....########...##########.############.#........#..#.##..##.#..#.##..##.#..#........#..#....##..#.############"],["une guitare","..........##.........##.........##.........##........###......######.....#######....#####.##....####.####...#########....#######......####......"],["une baleine","...................#.#..........#.............##...######..#.#########.####.#######.########################.##########....######..............."],["un sablier","############.##########...#......#.........##.......#..#.........##..........##.........####.......######.....########...##########.############"]],"15":[["un chat endormi","...............................................#...#..........##.##..........#####.........#######........#.#.#.#..#####.##########...#.#############..#############################.##############.............................."],["un phare","......###...........#####..........#####..#.#.##..#...#..##......#####...........###............###............#.#............###...........#####..........#...#..........#####.........#######.....###########...###############"],["un renard",".#.........#....##.......##....###.....###....#############..#############..##..#####..##..#############...####...####.....####.####.......#######.........#####...........###.............#....................................."],["une fleur",".....###...........#####........##.###.##.....####.#.####....###########.....##.###.##........#####...........###.............#..............#..##.....##...#.###.....###..#.##.......###.###..........#.#............#####......"],["un bonhomme de neige","......###...........#####.........#######.........#####........##.....#.......#..#.#..#......#.......#......#..###..#.......#.....#.....#.#########.#...##.......##....#....#....#...#.....#.....#..#.....#.....#..############.."],["une ancre","......###...........#.#.#..........#...#...........###.............#..........#########..........#..............#..............#........#.....#...#.#.###....#....###.#.....#.....#...###..#...##......#######..........###......"],["un cactus",".......###...........#####......##..#####.....####.#####.....####.#####.##..####.#####.###.###########.##..##########.##......########.......#######........#####..........#####......###########.....#########.......#######...."],["un oiseau","....................###...........#####.........##.###.......#########........#######.........#######...#....#########.#.....#########.......#######.........####............#.#...........##.##................................."],["un château","#.#.#.....#.#.######.....#####.###..#.#..###..###.#####.###..###########.#..#############..#############..##.#######.##..#############..#############..#####...#####..####.....####..####.....####..####.....####.###############"]]};
-function picOf(n,seed){const L=PICS[n],R=E.rng(seed),i=Math.floor(R()*L.length),m=R()<.5,[name,a]=L[i],sol=[];
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)sol.push(a[r*n+(m?n-1-c:c)]==='#'?1:0);
-  const cl=E.cluesOf(n,sol);return{n,seed,sol,rows:cl.rows,cols:cl.cols,name,idx:i}}
-// nouvelle grille : un dessin pas encore vu (on repart à zéro quand tout a été vu)
-function freshSeed(n){const k='pixels.seen.'+n;let seen=store.get(k,[]);if(seen.length>=PICS[n].length)seen=[];
-  let s=0;for(let t=0;t<200;t++){s=(Math.random()*1e9)|0;if(!seen.includes(picOf(n,s).idx))break}
-  seen.push(picOf(n,s).idx);store.set(k,seen);return s}
+// Motifs générés (grille du jour / nouvelle grille) : famille variée, difficulté calibrée en « passes »
+// (balayages lignes + colonnes nécessaires par la logique des lignes seule ⇒ solution unique).
+const TARGET={5:[2,4],10:[4,6],12:[5,7],15:[6,9]};
+const FAM=[['constellation','une constellation'],['kaleido','un kaléidoscope'],['miroir','un reflet'],['rotation','un moulinet'],['vagues','des vagues'],['mosaique','une mosaïque'],['cadre','des cadres'],['damier','un damier'],['labyrinthe','un labyrinthe'],['spirale','une spirale'],['croix','un grillage']];
+function passes(n,rows,cols,st){let p=0,ch=true;
+  while(ch){ch=false;p++;
+    for(let r=0;r<n;r++){const ln=new Int8Array(n);for(let c=0;c<n;c++)ln[c]=st[r*n+c];const o=E.lineSolve(rows[r],ln);if(!o)return -1;
+      for(let c=0;c<n;c++)if(o[c]!==-1&&st[r*n+c]===-1){st[r*n+c]=o[c];ch=true}}
+    for(let c=0;c<n;c++){const ln=new Int8Array(n);for(let r=0;r<n;r++)ln[r]=st[r*n+c];const o=E.lineSolve(cols[c],ln);if(!o)return -1;
+      for(let r=0;r<n;r++)if(o[r]!==-1&&st[r*n+c]===-1){st[r*n+c]=o[r];ch=true}}}
+  return p}
+function motif(n,R,fam){
+  const ri=(a,b)=>a+Math.floor(R()*(b-a+1)),N=n*n,g=new Array(N).fill(0);
+  const orb={none:(r,c)=>[[r,c]],mir:(r,c)=>[[r,c],[r,n-1-c]],quad:(r,c)=>[[r,c],[r,n-1-c],[n-1-r,c],[n-1-r,n-1-c]],rot:(r,c)=>[[r,c],[n-1-r,n-1-c]],rot4:(r,c)=>[[r,c],[c,n-1-r],[n-1-r,n-1-c],[n-1-c,r]]};
+  const sym=(k,d)=>{for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!g[r*n+c]&&R()<d)for(const[a,b]of orb[k](r,c))g[a*n+b]=1;return k};
+  const noise=p=>{for(let i=0;i<N;i++)if(R()<p)g[i]^=1};
+  let k='none';
+  if(fam==='constellation'){const d=.38+R()*.25;for(let i=0;i<N;i++)g[i]=R()<d?1:0}
+  else if(fam==='kaleido')k=sym('quad',.25+R()*.25);
+  else if(fam==='miroir')k=sym('mir',.3+R()*.25);
+  else if(fam==='rotation')k=sym(R()<.5?'rot':'rot4',.3+R()*.25);
+  else if(fam==='vagues'){const m=ri(3,5),w=ri(1,m-1),s=R()<.5?1:-1,o=ri(0,m-1);for(let i=0;i<N;i++){const r=i/n|0,c=i%n;g[i]=(((r+s*c+o)%m)+m)%m<w?1:0}noise(.07)}
+  else if(fam==='mosaique'){const b=n%3===0&&R()<.5?3:2,cn=Math.ceil(n/b),cl=Array.from({length:cn*cn},()=>R()<.5?1:0);for(let i=0;i<N;i++)g[i]=cl[Math.floor((i/n|0)/b)*cn+Math.floor((i%n)/b)]}
+  else if(fam==='cadre'){const d=.5+R()*.3;for(let q=0;q*2<n;q+=ri(1,2)){const on=R()<d;for(let i=0;i<N;i++){const r=i/n|0,c=i%n;if(on&&Math.min(r,c,n-1-r,n-1-c)===q&&R()<.88)g[i]=1}}}
+  else if(fam==='damier'){const b=ri(1,2),inv=R()<.5?1:0;for(let i=0;i<N;i++)g[i]=((Math.floor((i/n|0)/b)+Math.floor((i%n)/b))%2===0?1:0)^inv;noise(.12)}
+  else if(fam==='labyrinthe'){if(n%2===0)return null;const m=(n+1)>>1,vis=new Uint8Array(m*m),S=[[0,0]];vis[0]=1;g[0]=1;
+    while(S.length){const[r,c]=S[S.length-1],nb=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&b>=0&&a<m&&b<m&&!vis[a*m+b]);
+      if(!nb.length){S.pop();continue}const[a,b]=nb[Math.floor(R()*nb.length)];vis[a*m+b]=1;g[(r+a)*n+(c+b)]=1;g[2*a*n+2*b]=1;S.push([a,b])}noise(R()*.09)}
+  else if(fam==='spirale'){let t=0,b=n-1,l=0,r=n-1;while(t<=b&&l<=r){for(let c=l;c<=r;c++)g[t*n+c]=1;for(let x=t;x<=b;x++)g[x*n+r]=1;t+=2;r-=2;if(t>b||l>r)break;
+      for(let c=r;c>=l;c--)g[b*n+c]=1;b-=2;for(let x=b;x>=t-1;x--)g[x*n+l]=1;l+=2}noise(R()*.09)}
+  else if(fam==='croix'){const q=ri(2,3);for(let i=0;i<N;i++){const r=i/n|0,c=i%n;if(r%q===0&&c%q===0||((r+c)%(q*2)===0&&R()<.5))g[i]=1}noise(.18)}
+  // réparation : pas de ligne vide, puis on bascule (avec sa symétrie) une case que la logique ne trouve pas
+  const of=orb[k]||orb.none;
+  for(let it=0;it<300;it++){let fix=false;
+    for(let i=0;i<n;i++){let a=0,b=0;for(let j=0;j<n;j++){a+=g[i*n+j];b+=g[j*n+i]}if(!a){g[i*n+ri(0,n-1)]=1;fix=true}if(!b){g[ri(0,n-1)*n+i]=1;fix=true}}
+    const cl=E.cluesOf(n,g),st=new Int8Array(N).fill(-1),p=passes(n,cl.rows,cl.cols,st),un=[];
+    for(let i=0;i<N;i++)if(st[i]===-1)un.push(i);
+    if(!un.length&&!fix&&p>0){let s=0;for(const v of g)s+=v;return s/N>.28&&s/N<.78?{sol:g.slice(),rows:cl.rows,cols:cl.cols,p}:null}
+    if(!un.length)continue;const i=un[Math.floor(R()*un.length)],v=1-g[i];for(const[a,b]of of(i/n|0,i%n))g[a*n+b]=v}
+  return null}
+function picOf(n,seed){const R=E.rng(seed),[lo,hi]=TARGET[n],fams=FAM.filter(f=>!(f[0]==='labyrinthe'&&n%2===0));
+  const f=fams[Math.floor(R()*fams.length)];let best=null;
+  for(let t=0;t<60;t++){const fam=t<25?f:fams[Math.floor(R()*fams.length)],m=motif(n,R,fam[0]);if(!m)continue;
+    const d=m.p<lo?lo-m.p:m.p>hi?m.p-hi:0;if(!best||d<best.d)best={m,d,name:fam[1]};if(!d)break}
+  return{n,seed,sol:best.m.sol,rows:best.m.rows,cols:best.m.cols,name:best.name,idx:-1}}
+function freshSeed(){return(Math.random()*1e9|0)+1}
 const LV=[{name:'Facile',n:5},{name:'Moyen',n:10},{name:'Difficile',n:12},{name:'Expert',n:15}];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -208,11 +245,11 @@ $('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
 function setX(v){xmode=v;$('pFill').setAttribute('aria-pressed',!v);$('pX').setAttribute('aria-pressed',v)}
 setX(false);$('pFill').onclick=()=>setX(false);$('pX').onclick=()=>setX(true);
 
-const key=()=>'pixels.p2.'+P.n+'.'+P.seed;
+const key=()=>'pixels.p3.'+P.n+'.'+P.seed;
 function load(){
   const L=lvm?{n:LVS[lvl-1][0]}:CUR(),li=lv,lj=lvl,lk=lvm;let seed;
   if(lvm)seed=0;else if(daily)seed=today()*100+L.n;
-  else{const ck='pixels.cur2.'+L.n;seed=store.get(ck,null)||freshSeed(L.n);store.set(ck,seed)}
+  else{const ck='pixels.cur3.'+L.n;seed=store.get(ck,null)||freshSeed(L.n);store.set(ck,seed)}
   clearInterval(tick);const bz=setTimeout(()=>$('busy').style.display='grid',100);
   setTimeout(()=>{
     let p=lvm?levelPic(lvl):picOf(L.n,seed);
@@ -224,7 +261,7 @@ function load(){
     fit();startTimer();
   },20);
 }
-function newGrid(){const n=CUR().n;store.set('pixels.cur2.'+n,freshSeed(n));if(daily||lvm)setMode(false);else load()}
+function newGrid(){const n=CUR().n;store.set('pixels.cur3.'+n,freshSeed(n));if(daily||lvm)setMode(false);else load()}
 
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');

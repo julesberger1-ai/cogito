@@ -273,7 +273,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   // Pas : [titre, texte, tâche facultative]. Tâche « tap » : toucher les bonnes cases ; « path » : tracer un chemin.
   const T = {
     pixels: [
-      ['Le principe', 'Il faut noircir certaines cases pour faire apparaître un dessin caché. Les nombres au bord de chaque ligne (et en haut de chaque colonne) donnent la longueur des groupes de cases noires, dans l’ordre, avec au moins une case vide entre deux groupes.'],
+      ['Le principe', 'Il faut noircir certaines cases pour faire apparaître un motif caché. Les nombres au bord de chaque ligne (et en haut de chaque colonne) donnent la longueur des groupes de cases noires, dans l’ordre, avec au moins une case vide entre deux groupes.'],
       ['Une ligne pleine', 'Ce « 5 » veut dire : un groupe de 5 cases noires, sur une ligne de 5 cases. Toute la ligne est donc noire. Touchez les 5 cases.',
         { g: ['.....'], L: PX, rc: ['5'], tg: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], put: PXFILL, ok: 'C’est ça. On commence toujours par les grands nombres.' }],
       ['Les cases sûres', '« 4 » sur 5 cases : le groupe commence en 1re ou en 2e case. Dans les deux cas, les trois cases du milieu sont noires. Touchez seulement les cases sûres.',
@@ -287,7 +287,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['Une vraie grille (3/4)', 'La ligne du milieu vaut « 1 1 1 » : ses deux bouts sont déjà noirs. Où est le troisième groupe ? Il doit être séparé des deux autres par une case vide.',
         { g: ['#####', '#...#', '#...#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[2, 2]], put: PXFILL, no: 'Non : cette case toucherait un groupe déjà noir.', noF: 'Cette case est déjà noire : cherchez le troisième groupe.', ok: 'Oui, c’est la seule case possible.' }],
       ['Une vraie grille (4/4)', 'Les lignes « 1 1 » (2e et 4e) sont complètes : leurs autres cases sont forcément vides. Marquez-les d’une croix : la case est bloquée, impossible de la remplir par erreur. Dans le jeu : bouton « Vide (croix) » sous la grille, ou appui long.',
-        { g: ['#####', '#...#', '#.#.#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 1], [1, 2], [1, 3], [3, 1], [3, 2], [3, 3]], put: PX.x, no: 'Cette case-là n’est pas dans les lignes 2 et 4.', ok: 'Grille résolue ! Dans le jeu, les grandes grilles cachent un vrai dessin (un chat, un phare…), et on peut toujours avancer sans deviner.' }],
+        { g: ['#####', '#...#', '#.#.#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 1], [1, 2], [1, 3], [3, 1], [3, 2], [3, 3]], put: PX.x, no: 'Cette case-là n’est pas dans les lignes 2 et 4.', ok: 'Grille résolue ! Dans le jeu, les grilles cachent des motifs variés (mosaïque, vagues, spirale…), et on peut toujours avancer sans deviner.' }],
       ['Dans le jeu', 'Touchez une case pour la noircir, glissez pour peindre plusieurs cases d’un coup. Les nombres d’une ligne terminée se grisent. Sur les grandes grilles, « Loupe » agrandit la grille ; pincez et glissez à deux doigts pour vous déplacer. « Indice » montre la prochaine déduction.']
     ],
     rois: [
