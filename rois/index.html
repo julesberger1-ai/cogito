@@ -468,7 +468,7 @@ const KING='<svg viewBox="0 0 24 24"><path d="M3 7.5 7.3 11 12 4l4.7 7L21 7.5 19
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let hints=0,hl2=[],K=store.get('rois.k',1)===2?2:1,shown=[],lv=0,daily=true,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],worker=null;
+let hints=0,hl2=[],K=store.get('rois.k',1)===2?2:1,shown=[],lv=0,daily=store.get('rois.daily',true)!==false,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],worker=null;
 
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();
@@ -485,7 +485,8 @@ renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set(PF()+'lv',lv);
   [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
 $('kSel').onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.k===K)return;K=+b.dataset.k;store.set('rois.k',K);renderLv();load()};
-function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+function setMode(d){daily=d;store.set('rois.daily',d);$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+if(!daily){$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',true)}
 $('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
 
 // Générateur : cache local + file d'attente dans un worker, sans doublon
@@ -535,7 +536,7 @@ function load(){
     build();draw();startTimer();pregen();
   },K,0,f=>{pr=Math.max(pr,f);$('bBar').firstChild.style.width=Math.round(Math.min(.97,pr)*100)+'%'});
 }
-function newGrid(){const n=CUR().n,nk=PF()+'next.'+n;store.set(PF()+'cur.'+n,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
+function newGrid(){const n=CUR().n,nk=PF()+'next.'+n;if(daily){const s=store.get(PF()+'cur.'+n,null),sv=s&&store.get(PF()+'p.'+n+'.'+s,null);if(s&&!(sv&&sv.done))return setMode(false)}store.set(PF()+'cur.'+n,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
   if(daily)setMode(false);else load()}
 
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}

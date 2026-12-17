@@ -169,14 +169,15 @@ const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><g style="stroke:var(--ac
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.5 3.2z" style="fill:var(--p2)"/></svg>';
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let lv=Math.min(store.get('soleils.lv',0),LVS.length-1),daily=true,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
+let lv=Math.min(store.get('soleils.lv',0),LVS.length-1),daily=store.get('soleils.daily',true)!==false,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();
 const CUR=()=>LVS[lv];
 function renderLv(){$('lv').innerHTML=LVS.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
 renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('soleils.lv',lv);renderLv();load()};
-function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+function setMode(d){daily=d;store.set('soleils.daily',d);$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+if(!daily){$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',true)}
 $('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
 
 const key=()=>'soleils.p.'+P.lv+'.'+P.seed;
@@ -192,7 +193,7 @@ function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);sa
     elapsed=sv?sv.el:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':'Touchez une case : un soleil, puis une lune, puis vide.');
     build();draw();startTimer()},20)}
-function newGrid(){store.set('soleils.cur.'+lv,(Math.random()*1e9)|0);if(daily)setMode(false);else load()}
+function newGrid(){if(daily){const s=store.get('soleils.cur.'+lv,null),sv=s&&store.get('soleils.p.'+lv+'.'+s,null);if(s&&!(sv&&sv.done))return setMode(false)}store.set('soleils.cur.'+lv,(Math.random()*1e9)|0);if(daily)setMode(false);else load()}
 
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');

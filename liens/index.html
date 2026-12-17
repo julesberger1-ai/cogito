@@ -236,7 +236,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const TIP0='Reliez chaque point à son jumeau, sans croiser les liens, et remplissez toutes les cases.';
 
-let lv=Math.min(Math.max(store.get('liens.lv',0),0),LV.length-1),daily=true,P=null,paths=[],dotC=null,hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],drag=false,snap=null,cur=-1;
+let lv=Math.min(Math.max(store.get('liens.lv',0),0),LV.length-1),daily=store.get('liens.daily',true)!==false,P=null,hints=0,paths=[],dotC=null,hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],drag=false,snap=null,cur=-1;
 
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();
@@ -245,7 +245,8 @@ function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-
 renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('liens.lv',lv);
   [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
-function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+function setMode(d){daily=d;store.set('liens.daily',d);$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+if(!daily){$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',true)}
 $('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
 
 // Génération : cache local + worker (repli local)
@@ -287,18 +288,18 @@ function load(){
     dotC=new Int8Array(P.n*P.n).fill(-1);P.dots.forEach((d,c)=>{dotC[d[0]]=c;dotC[d[1]]=c});
     const sv=store.get(key(),null);
     paths=sv&&Array.isArray(sv.paths)&&sv.paths.length===P.dots.length?sv.paths:P.dots.map(d=>[d[0]]);
-    elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];cur=-1;
+    elapsed=sv?sv.el||0:0;hints=sv?sv.h||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];cur=-1;
     if(done)tip('<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.');else progress();
     fit();startTimer();pregen();
   });
 }
-function newGrid(){const n=CUR().n,nk='liens.next.'+n;store.set('liens.cur.'+n,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
+function newGrid(){const n=CUR().n,nk='liens.next.'+n;if(daily){const s=store.get('liens.cur.'+n,null),sv=s&&store.get('liens.p.'+n+'.'+s,null);if(s&&!(sv&&sv.done))return setMode(false)}store.set('liens.cur.'+n,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
   if(daily)setMode(false);else load()}
 
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function showTime(){$('timer').textContent=fmt(elapsed)}
-function save(){if(P)store.set(key(),{paths,el:elapsed,done})}
+function showTime(){$('timer').textContent=fmt(elapsed)+(hints?` · ${hints} indice${hints>1?'s':''}`:'')}
+function save(){if(P)store.set(key(),{paths,el:elapsed,done,h:hints})}
 function tip(h){$('tip').innerHTML=h}
 
 // ===== Règles =====
@@ -340,9 +341,9 @@ function won(){const s=stats();return s.k===P.dots.length&&s.f===P.n*P.n}
 function check(){
   if(!won()||done)return;
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
-  const bk='liens.best.'+P.n,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
-  $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
-  Cogito.win('liens',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed});
+  const bk='liens.best.'+P.n,best=store.get(bk,null),rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
+  $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}`+(hints?` avec ${hints} indice${hints>1?'s':''} (le record ne compte que les grilles sans indice).`:', sans indice.')+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
+  Cogito.win('liens',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed,h:hints});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Résolu !</b>');
   $('win').style.display='grid';draw();
@@ -429,7 +430,7 @@ $('bWand').onclick=()=>{
   tip(`<b>${bad.length>1?'Des liens s’écartent':'Un lien s’écarte'} de la solution</b> (${bad.map(tag).join(', ')}). La première case fautive est entourée en rouge.`);
 };
 $('bHint').onclick=()=>{
-  if(done||!P)return;hl=[];hl2=[];
+  if(done||!P)return;hints++;showTime();hl=[];hl2=[];
   const cand=[];
   P.sol.forEach((s,c)=>{if(pathOK(c))return;const set=new Set(s);let k=0;paths.forEach((p,o)=>{if(o!==c)for(const x of p)if(set.has(x))k++});cand.push([k,c])});
   if(!cand.length)return;
