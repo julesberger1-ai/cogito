@@ -156,6 +156,32 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else banner();
 
+  /* ---------- Mise à jour prête ----------
+     Le service worker télécharge une nouvelle version en entier puis prend la main (controllerchange) :
+     la page affichée tourne encore sur l'ancienne, on propose donc de redémarrer. Rien au tout premier lancement. */
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller;
+    let shown = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !shown) { shown = true; updToast() } });
+    // App laissée ouverte en arrière-plan : on cherche une mise à jour en revenant dessus
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => { });
+    });
+  }
+  function updToast() {
+    const t = document.createElement('div'); t.className = 'cg-upd'; t.setAttribute('role', 'status');
+    t.innerHTML = '<span>Mise à jour téléchargée.</span><button class="go">Redémarrer</button><button class="x" aria-label="Plus tard">✕</button>';
+    const s = document.createElement('style');
+    s.textContent = `.cg-upd{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:8px;background:var(--panel);color:var(--ink);border:1.5px solid var(--acc);border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px;width:max-content;max-width:calc(100% - 24px);animation:cgUp .25s ease-out}
+.cg-upd span{flex:1}.cg-upd button{border:0;border-radius:10px;min-height:40px;cursor:pointer;font:600 15px var(--font)}
+.cg-upd .go{background:var(--acc);color:var(--on-acc);padding:0 14px}.cg-upd .x{background:transparent;color:var(--mute);min-width:36px;font-size:16px}
+@keyframes cgUp{from{opacity:0;transform:translate(-50%,12px)}}`;
+    document.head.appendChild(s);
+    t.querySelector('.go').onclick = () => location.reload();
+    t.querySelector('.x').onclick = () => t.remove();
+    (document.body || document.documentElement).appendChild(t);
+  }
+
   window.Cogito = {
     day, arch: () => arch, realToday, shift, toDate, num, FIRST,
     dateLabel: () => label(day()), label,
