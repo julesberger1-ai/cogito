@@ -168,8 +168,8 @@ function generate(n,seed,cfg){const R=rng(seed);let best=null;
 {
 const E=new Function(document.getElementById('core').textContent+';return{generate,logic}')();
 const LVS=[{name:'Facile',n:6,L:1,sign:.35,keep:.25,tries:4},{name:'Difficile',n:6,L:2,sign:.35,tries:12},{name:'Expert',n:8,L:2,sign:.3,tries:10},{name:'Maître',n:10,L:2,sign:.25,tries:8}];
-const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" style="fill:var(--acc)"/></svg>';
-const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="4.6" width="14.8" height="14.8" rx="2.6" style="fill:var(--ink);opacity:.72"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" style="fill:var(--acc)"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3" style="fill:var(--ink);opacity:.72"/></svg>';
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let lv=Math.min(store.get('soleils.lv',0),LVS.length-1),daily=store.get('soleils.daily',true)!==false,LM=store.get('soleils.lm',false)===true,hints=0,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
