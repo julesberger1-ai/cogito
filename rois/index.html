@@ -518,6 +518,7 @@ function pregen(){if(!warmed){warmed=true;[1,2].forEach(k=>LVS[k].forEach(L=>gen
 
 function key(){return (P.K>1?'rois2.':'rois.')+'p.'+P.n+'.'+P.seed}
 function load(){
+  if(P&&!done){elapsed=Math.floor((Date.now()-t0)/1000);save()} // garde le temps de la grille quittée
   const L=CUR();let seed;
   if(daily)seed=dseed(L,K);
   else{const ck=PF()+'cur.'+L.n,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
@@ -605,7 +606,8 @@ window.addEventListener('pointercancel',()=>{if(drag){drag.ch.forEach((v,i)=>st[
 $('bUndo').onclick=()=>{if(done||!hist.length)return;hist.pop().forEach(([i,v])=>st[i]=v);hl=[];hl2=[];draw();save()};
 $('bClear').onclick=()=>{if(done)return;const ch=[];st.forEach((v,i)=>{if(v)ch.push([i,0])});setCells(ch);tip('Grille effacée. « Annuler » la rétablit.')};
 $('bWand').onclick=()=>{if(done)return;const n=P.n,sol=new Set(P.q);
-  const wk=[],wd=[];st.forEach((v,i)=>{if(v===2&&!sol.has(i))wk.push(i);if((v===1||v===3)&&sol.has(i))wd.push(i)});
+  const wk=[],wd=[];st.forEach((v,i)=>{if(v===2&&!sol.has(i))wk.push(i);if(v===1&&sol.has(i))wd.push(i)});
+  if(!wk.length)st.forEach((v,i)=>{if(v===3&&sol.has(i))wd.push(i)}); // points auto : en faute seulement s'ils ne découlent pas d'un roi mal placé
   hl=[...wk,...wd];hl2=[];draw();
   if(!hl.length)return tip('<b>Aucune erreur pour l’instant.</b> Continuez !');
   const p=[];if(wk.length)p.push(wk.length+(wk.length>1?' rois mal placés':' roi mal placé'));if(wd.length)p.push(wd.length+(wd.length>1?' points cachent un roi':' point cache un roi'));

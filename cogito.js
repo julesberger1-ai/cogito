@@ -202,14 +202,14 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['À vous', 'Trois rois sont posés. Il en manque un, et une seule case respecte toutes les règles. Touchez-la.',
         { g: ['0a11', '021b', 'c233', '2333'], L: ROIS_L, tg: [[3, 2]], put: { f: ZC[3], x: '♛' }, no: 'Non : cette case partage une ligne, une colonne ou une zone avec un roi, ou elle en touche un.', ok: 'Bravo : dernière ligne, seule colonne libre, zone verte sans roi, et aucun contact.' }],
       ['Raisonner par zone', 'Le roi bleu bloque sa ligne, sa colonne et les cases qui le touchent. Du coup, la zone violette n’a plus qu’une case possible. Touchez-la.',
-        { g: ['1100', '1b20', '3220', '3320'], L: ROIS_L, tg: [[3, 2]], put: { f: ZC[2], x: '♛' }, no: 'Pas dans la zone violette, ou bloquée par le roi bleu.', ok: 'C’est ça : quand une zone n’a plus qu’une place, le roi y va.' }],
+        { g: ['1120', 'b220', '1230', '3330'], L: ROIS_L, tg: [[0, 2]], put: { f: ZC[2], x: '♛' }, no: 'Pas dans la zone violette, ou bloquée par le roi bleu.', ok: 'C’est ça : quand une zone n’a plus qu’une place, le roi y va.' }],
       ['Dans le jeu', 'Un toucher pose un point (case exclue), un deuxième un roi : les cases qu’il bloque se marquent seules. Glissez pour poser plusieurs points. « Indice » explique la prochaine déduction, mais il est compté dans votre résultat.']
     ],
     soleils: [
       ['Le principe', 'Remplissez la grille de soleils et de lunes : autant de chaque dans chaque ligne et chaque colonne, et jamais trois identiques côte à côte.'],
       ['Jamais trois pareils', 'Deux soleils se suivent : la case suivante ne peut pas être un soleil. Et sur 4 cases il faut 2 lunes. Touchez les deux cases qui sont des lunes.',
         { g: ['SS..'], L: { S: SUN, '.': { f: '#2c343e' } }, tg: [[0, 2], [0, 3]], put: MOON, ok: 'Exact : ☀ ☀ ☾ ☾.' }],
-      ['Entre deux soleils', 'Une case entre deux soleils doit être une lune, sinon trois soleils se suivraient. Touchez les cases qui sont des lunes.',
+      ['Entre deux soleils', 'Une case entre deux soleils doit être une lune, sinon trois soleils se suivraient. Touchez les cases de la première ligne qui sont des lunes.',
         { g: ['S.S.', 'M.M.'], L: { S: SUN, M: MOON, '.': { f: '#2c343e' } }, tg: [[0, 1], [0, 3]], put: MOON, no: 'Regardez la première ligne seulement.', ok: 'Oui : la 2e case est entre deux soleils, et la ligne a déjà ses 2 soleils.' }],
       ['Les signes', '« = » entre deux cases : elles sont identiques. « × » : elles sont opposées. Touchez une case pour alterner soleil, lune et vide ; une erreur s’affiche en rouge après un court instant, le temps de passer du soleil à la lune.']
     ],
@@ -330,6 +330,7 @@ details.help{display:none!important}`;
   }
 
   function open() {
+    if (document.querySelector('.tu')) return; // déjà ouvert (ouverture auto + « Comment jouer ? »)
     const steps = T[id], det = document.querySelector('details.help');
     const all = steps.concat(det ? [['Toutes les règles', '<div class="rules">' + det.innerHTML + '</div>']] : []);
     let k = 0;

@@ -180,7 +180,8 @@ function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew')
 $('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
 
 const key=()=>'soleils.p.'+P.lv+'.'+P.seed;
-function load(){const L=CUR(),li=lv;let seed;
+function load(){if(P&&!done){elapsed=Math.floor((Date.now()-t0)/1000);save()} // garde le temps de la grille quittée
+  const L=CUR(),li=lv;let seed;
   if(daily)seed=today()*100+li*10+L.n;
   else{const ck='soleils.cur.'+li;seed=store.get(ck,null)||((Math.random()*1e9)|0);store.set(ck,seed)}
   clearInterval(tick);const bz=setTimeout(()=>$('busy').style.display='grid',100);
@@ -242,7 +243,7 @@ $('board').addEventListener('pointerup',e=>{const i=cellOf(e);if(i<0||i!==downI|
   if(P.clues.giv[i]){tip('Cette case est donnée : elle ne peut pas changer.');return}
   pop=i;set([[i,(st[i]+1)%3]],true);pop=-1;try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}});
 $('bUndo').onclick=()=>{if(done||!hist.length)return;hist.pop().forEach(([i,v])=>st[i]=v);hl=[];hl2=[];draw();save()};
-$('bClear').onclick=()=>{if(done)return;const ch=[];st.forEach((v,i)=>{if(v&&!P.clues.giv[i])ch.push([i,0])});set(ch);tip('Grille effacée. « Annuler » la rétablit.')};
+$('bClear').onclick=()=>{if(done)return;const ch=[];st.forEach((v,i)=>{if(v&&!P.clues.giv[i])ch.push([i,0])});if(!ch.length)return;set(ch);tip('Grille effacée. « Annuler » la rétablit.')};
 const wrong=()=>st.map((v,i)=>v&&v!==P.sol[i]?i:-1).filter(i=>i>=0);
 $('bCheck').onclick=()=>{if(done)return;const w=wrong();hl=w;hl2=[];draw();
   tip(w.length?`<b>${w.length>1?w.length+' symboles sont faux':'Un symbole est faux'}.</b> ${w.length>1?'Les cases concernées sont entourées.':'La case est entourée.'}`:'<b>Aucune erreur pour l’instant.</b> Continuez !')};
