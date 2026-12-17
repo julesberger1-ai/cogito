@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Soleils · Cogito</title>
+<title>Duo · Cogito</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -69,11 +69,11 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <body>
 <main>
 <a id="back" href="../">‹ Cogito</a>
-<header><div><h1>Soleils</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<header><div><h1>Duo</h1><div id="date"></div></div><div id="timer">0:00</div></header>
 <div class="lv" id="lv"></div>
 <div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button><button id="mLv" aria-pressed="false">Niveaux</button></div>
 <div id="wrap"><div id="board" aria-label="Grille"></div><div id="busy">Préparation de la grille…</div></div>
-<div id="tip">Touchez une case : un soleil, puis une lune, puis vide.</div>
+<div id="tip">Touchez une case : un rond, puis un carré, puis vide.</div>
 <div class="tools">
  <button id="bClear" aria-label="Tout effacer"><svg viewBox="0 0 24 24"><path d="M7 21h12M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM9 10l6 6"/></svg>Effacer</button>
  <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
@@ -82,8 +82,8 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 </div>
 <details class="help"><summary>Règles et niveaux</summary>
 <ul>
-<li>Remplissez chaque case avec un soleil ou une lune.</li>
-<li>Chaque ligne et chaque colonne contient autant de soleils que de lunes.</li>
+<li>Remplissez chaque case avec un rond ou un carré.</li>
+<li>Chaque ligne et chaque colonne contient autant de ronds que de carrés.</li>
 <li>Jamais plus de deux symboles identiques côte à côte, en ligne comme en colonne.</li>
 <li>Deux cases séparées par <b>=</b> portent le même symbole ; séparées par <b>×</b>, des symboles opposés.</li>
 </ul>
@@ -95,7 +95,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 
 <script type="text/plain" id="core">
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-// valeurs : 0 vide, 1 soleil, 2 lune
+// valeurs : 0 vide, 1 rond, 2 carré
 const PAT={};
 function patterns(n){if(PAT[n])return PAT[n];const out=[];
   (function rec(a,s,m){if(a.length===n){out.push(a.slice());return}
@@ -168,8 +168,8 @@ function generate(n,seed,cfg){const R=rng(seed);let best=null;
 {
 const E=new Function(document.getElementById('core').textContent+';return{generate,logic}')();
 const LVS=[{name:'Facile',n:6,L:1,sign:.35,keep:.25,tries:4},{name:'Difficile',n:6,L:2,sign:.35,tries:12},{name:'Expert',n:8,L:2,sign:.3,tries:10},{name:'Maître',n:10,L:2,sign:.25,tries:8}];
-const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><g style="stroke:var(--acc)" stroke-width="2.2" stroke-linecap="round"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8"/></g><circle cx="12" cy="12" r="5.6" style="fill:var(--acc)"/></svg>';
-const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.5 3.2z" style="fill:var(--p2)"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" style="fill:var(--acc)"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="4.6" width="14.8" height="14.8" rx="2.6" style="fill:var(--ink);opacity:.72"/></svg>';
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let lv=Math.min(store.get('soleils.lv',0),LVS.length-1),daily=store.get('soleils.daily',true)!==false,LM=store.get('soleils.lm',false)===true,hints=0,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
@@ -191,7 +191,7 @@ function LEV(n){if(LEVC[n])return LEVC[n];const [sz,g,sg]=window.LEVELS[n-1].spl
   for(let i=0;i<g.length;i++)if(g[i]!=='0')cl.giv[i]=+g[i];
   for(let i=0;i<sg.length;i+=4){const a=+sg.substr(i,2);cl.sg.push({a,b:a+(sg[i+2]==='h'?1:N),t:sg[i+3]==='e'?'=':'x'})}
   return LEVC[n]={n:N,clues:cl,sol:E.logic(N,cl,2).st}}
-function pickLv(){Cogito.levels.pick(G,{title:'Soleils',cur:Cogito.levels.cur(G),section:n=>{const z=LEV(n).n,y=LEV(n+9).n;return z+'×'+z+(y>z?' → '+y+'×'+y:'')},onPick:n=>{if(!LM){LM=true;store.set('soleils.lm',true)}syncMode();load()}})}
+function pickLv(){Cogito.levels.pick(G,{title:'Duo',cur:Cogito.levels.cur(G),section:n=>{const z=LEV(n).n,y=LEV(n+9).n;return z+'×'+z+(y>z?' → '+y+'×'+y:'')},onPick:n=>{if(!LM){LM=true;store.set('soleils.lm',true)}syncMode();load()}})}
 $('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('soleils.lm',true);syncMode();load()}};
 $('date').onclick=()=>{if(LM)pickLv()};
 syncMode();
@@ -204,7 +204,7 @@ function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);sa
     const sv=(x=>x&&x.done?null:x)(store.get(P.key,null)),N=lw.n*lw.n;
     st=sv&&sv.st&&sv.st.length===N?sv.st:new Array(N).fill(0);for(const k in P.clues.giv)st[+k]=P.clues.giv[k];
     elapsed=sv?sv.el:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];vis={bad:new Set(),badS:new Set()};syncMode();
-    tip(done?'<b>Niveau déjà réussi.</b> Ouvrez « Niveaux » pour continuer.':'Touchez une case : un soleil, puis une lune, puis vide.');
+    tip(done?'<b>Niveau déjà réussi.</b> Ouvrez « Niveaux » pour continuer.':'Touchez une case : un rond, puis un carré, puis vide.');
     build();draw();startTimer();return}
   if(daily)seed=today()*100+li*10+L.n;
   else{const ck='soleils.cur.'+li;seed=store.get(ck,null)||((Math.random()*1e9)|0);store.set(ck,seed)}
@@ -214,7 +214,7 @@ function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);sa
     const sv=store.get(key(),null),N=L.n*L.n;
     st=sv&&sv.st&&sv.st.length===N?sv.st:new Array(N).fill(0);for(const k in P.clues.giv)st[+k]=P.clues.giv[k];
     elapsed=sv?sv.el:0;hints=0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
-    tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':'Touchez une case : un soleil, puis une lune, puis vide.');
+    tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':'Touchez une case : un rond, puis un carré, puis vide.');
     build();draw();startTimer()},20)}
 function newGrid(){leaveLM();if(daily){const s=store.get('soleils.cur.'+lv,null),sv=s&&store.get('soleils.p.'+lv+'.'+s,null);if(s&&!(sv&&sv.done))return setMode(false)}store.set('soleils.cur.'+lv,(Math.random()*1e9)|0);if(daily)setMode(false);else load()}
 
@@ -240,7 +240,7 @@ function errors(){const n=P.n,bad=new Set(),badS=new Set();
   return{bad,badS}}
 let pop=-1;
 // Erreurs différées : après une touche, une nouvelle erreur n'apparaît qu'au bout d'ERR_DELAY ms sans autre touche
-// (on passe forcément par le soleil avant la lune). Les erreurs corrigées disparaissent tout de suite.
+// (on passe forcément par le rond avant le carré). Les erreurs corrigées disparaissent tout de suite.
 const ERR_DELAY=900;let vis={bad:new Set(),badS:new Set()},errT=0;
 function visErrors(defer){const e=errors();clearTimeout(errT);
   if(!defer){vis=e;return vis}
@@ -277,16 +277,16 @@ const wrong=()=>st.map((v,i)=>v&&v!==P.sol[i]?i:-1).filter(i=>i>=0);
 $('bCheck').onclick=()=>{if(done)return;const w=wrong();hl=w;hl2=[];draw();
   tip(w.length?`<b>${w.length>1?w.length+' symboles sont faux':'Un symbole est faux'}.</b> ${w.length>1?'Les cases concernées sont entourées.':'La case est entourée.'}`:'<b>Aucune erreur pour l’instant.</b> Continuez !')};
 function tip(h){$('tip').innerHTML=h}
-const NAME={1:'soleil',2:'lune'},LN=l=>l.k==='row'?'cette ligne':'cette colonne';
+const NAME={1:'rond',2:'carré'},LN=l=>l.k==='row'?'cette ligne':'cette colonne';
 $('bHint').onclick=()=>{if(done)return;hints++;save();const w=wrong();
   if(w.length){hl=[w[0]];hl2=[];draw();return tip('<b>Ce symbole est faux.</b> Retirez-le avant de continuer.')}
   const R=E.logic(P.n,P.clues,2,st),s=R.steps[0];
-  if(!s){const i=st.findIndex(v=>!v);if(i<0)return;hl=[i];hl2=[];draw();return tip(`<b>Ici, ${P.sol[i]===1?'un soleil':'une lune'}.</b>`)}
-  const one=s.cells.length===1,what=s.v===1?(one?'un soleil':'des soleils'):(one?'une lune':'des lunes');
+  if(!s){const i=st.findIndex(v=>!v);if(i<0)return;hl=[i];hl2=[];draw();return tip(`<b>Ici, ${P.sol[i]===1?'un rond':'un carré'}.</b>`)}
+  const one=s.cells.length===1,what=s.v===1?(one?'un rond':'des ronds'):(one?'un carré':'des carrés');
   hl=s.cells;hl2=s.from||(s.line?s.line.cells:[]);draw();
   const why={eq:'le signe = impose le même symbole que sa voisine.',x:'le signe × impose le symbole opposé à sa voisine.',
     three:'jamais trois symboles identiques côte à côte.',
-    half:s.line?`${LN(s.line)} a déjà ses ${P.n/2} ${s.v===1?'lunes':'soleils'}.`:'',
+    half:s.line?`${LN(s.line)} a déjà ses ${P.n/2} ${s.v===1?'carrés':'ronds'}.`:'',
     line:s.line?`toutes les façons de compléter ${LN(s.line)} en respectant les règles et les signes y placent ${what}.`:''}[s.why];
   tip(`<b>${one?'Cette case':'Ces cases'} : ${what}</b> — ${why}`)};
 $('wNext').onclick=()=>{$('win').style.display='none';if(P.key){const n=P.lvl+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
