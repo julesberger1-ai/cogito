@@ -227,7 +227,10 @@ const CORE=document.getElementById('core').textContent;
 const E=new Function(CORE+';return{genL,solveL}')();
 const LV=[{name:'Facile',n:5,k:6},{name:'Moyen',n:7,k:9},{name:'Difficile',n:8,k:10},{name:'Expert',n:10,k:14}];
 const COL=Cogito.PAL.concat([8,5,4,1,13,10].map(i=>Cogito.ZONES[i]));
-const CNAME=['ambre','bleu','vert','rose','lavande','sarcelle','sable','terre cuite','mauve','vert-de-gris','pêche','gris-bleu','olive','taupe'];
+const CNAME=['ambre','bleu','vert','rose','lavande','sarcelle','sable','terre cuite','mauve','vert-de-gris','pêche','gris-bleu','olive','taupe','jaune','azur','anis','fuchsia','violet','argent'];
+// l'Expert 10×10 peut compter jusqu'à ~18 paires : 20 couleurs nommées, puis des teintes de secours
+COL.push('#e3cf6b','#59a8d6','#c8e08a','#e08fbf','#9c8cd9','#c4c4c4');
+for(let i=COL.length;i<40;i++){COL.push(`hsl(${(i*137)%360} 45% 68%)`);CNAME.push('couleur '+(i+1))}
 const LET=i=>String.fromCharCode(65+i);
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};

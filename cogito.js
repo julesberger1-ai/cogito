@@ -215,13 +215,13 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     ],
     fil: [
       ['Le principe', 'Tracez un seul chemin qui part du 1, passe par les numéros dans l’ordre et visite toutes les cases, une seule fois chacune.'],
-      ['À vous', 'Touchez le 1, puis les cases voisines une par une. Pour revenir en arrière, touchez la dernière case du chemin. Il faut finir sur le 3 après avoir rempli les 9 cases.',
+      ['À vous', 'Touchez le 1, puis les cases voisines une par une. Pour revenir en arrière, touchez une case de votre chemin : il est coupé là. Il faut finir sur le 3 après avoir rempli les 9 cases.',
         { g: ['1.2', '...', '3..'], L: { 1: { f: '#e6e8eb', x: '1' }, 2: { f: '#e6e8eb', x: '2' }, 3: { f: '#e6e8eb', x: '3' }, '.': { f: E } }, mode: 'path', cps: [[0, 0], [0, 2], [2, 0]], col: GOLD, ok: 'Chemin complet ! Dans le jeu, on glisse le doigt au lieu de toucher case par case.' }],
       ['Dans le jeu', 'Glissez le doigt pour tracer. Repassez sur la case précédente pour effacer, ou touchez une case du chemin pour le couper là. Les murs épais ne se traversent pas.']
     ],
     liens: [
       ['Le principe', 'Reliez chaque paire de points de même couleur par un tube. Les tubes ne se croisent pas, et à la fin toutes les cases doivent être remplies.'],
-      ['À vous', 'Le tube rouge est fait. Tracez le bleu : touchez le point bleu du haut, puis les cases une par une jusqu’à l’autre point bleu, en remplissant toutes les cases vides. Touchez la dernière case pour revenir en arrière.',
+      ['À vous', 'Le tube rouge est fait. Tracez le bleu : touchez un point bleu, puis les cases une par une jusqu’à l’autre, en remplissant toutes les cases vides. Touchez une case de votre tracé pour le couper là.',
         { g: ['rrr', 'b..', '..b'], L: { r: { f: RED }, b: { f: BLUE, x: '●', c: '#cfe0ff' }, '.': { f: E } }, mode: 'path', cps: [[1, 0], [2, 2]], col: BLUE, ok: 'Bravo : relié et tout rempli. Si le tube allait tout droit, deux cases resteraient vides.' }],
       ['Dans le jeu', 'Glissez depuis un point pour tracer son tube. Passer sur un autre tube le coupe. La grille est gagnée quand toutes les paires sont reliées et toutes les cases remplies.']
     ],
@@ -299,9 +299,12 @@ details.help{display:none!important}`;
       const b = e.target.closest('b[data-k]'); if (!b || finished) return;
       const k = +b.dataset.k, r = k / C | 0, c = k % C;
       if (task.mode === 'path') {
+        // Liens : on peut partir de l'un ou l'autre point, comme dans le jeu
+        if (!path.length && id === 'liens') { const e = task.cps.at(-1); if (k === e[0] * C + e[1]) task.cps.reverse() }
         const cps = task.cps.map(([a, b]) => a * C + b), free = k => !L[task.g[k / C | 0][k % C]] || task.g[k / C | 0][k % C] === '.' || cps.includes(k);
         if (!path.length) { if (k !== cps[0]) { say('Commencez par ' + (id === 'fil' ? 'le 1.' : 'le point de départ.'), 'no'); shake(k); return } path.push(k) }
         else if (k === path.at(-1)) path.pop();
+        else if (path.includes(k)) path.length = path.indexOf(k) + 1; // comme dans le jeu : toucher une case du chemin le coupe là
         else {
           const l = path.at(-1), adj = Math.abs((l / C | 0) - r) + Math.abs(l % C - c) === 1;
           if (!adj || path.includes(k) || !free(k)) { say(!adj ? 'Une case voisine de la dernière, en haut, en bas, à gauche ou à droite.' : 'Case déjà prise.', 'no'); shake(k); return }
@@ -314,7 +317,7 @@ details.help{display:none!important}`;
         const freeN = R * C - task.g.join('').split('').filter((ch, i) => !free(i)).length;
         if (path.length && path.at(-1) === cps.at(-1)) {
           if (path.length === freeN) { finished = true; say(task.ok, 'ok'); done() }
-          else say('Arrivé, mais il reste des cases vides : touchez la dernière case pour revenir en arrière et faites un détour.', 'no');
+          else say('Arrivé, mais il reste des cases vides : touchez une case de votre tracé pour le couper là, puis faites un détour.', 'no');
         }
         draw(); return;
       }
