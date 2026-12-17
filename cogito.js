@@ -165,15 +165,17 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     PAL: ['#e0a458', '#7fa2c9', '#8fb89a', '#c98a8a', '#a69bcb', '#6fb3b0', '#d8c59a', '#c97b5a'],
     ZONES: ['#d9c7a7', '#9fb2c8', '#c4abc9', '#a9c1a8', '#d6a99a', '#a7c4c4', '#c9c09a', '#b3a9cf', '#cfa7b4', '#9fbfa0', '#c2b29e', '#a3b6d6', '#d3b98f', '#b7c7a1', '#c7a3a3', '#9ec7b8'],
     C: { bg: '#1c2127', panel: '#262d36', board: '#161a1f', cell: '#242b34', cell2: '#2c343e', line: '#2f3740', ink: '#e6e8eb', mute: '#9aa3ad', acc: '#e0a458', bad: '#d9695f', ok: '#7fb08a' },
-    fmt: s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+    fmt: s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'),
+    // Teinte sombre d'une couleur (fond de zone sur le thème ardoise) : mélange avec la couleur des cases
+    tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') }
   };
 })();
 
 /* ---------- Tutoriels interactifs (première ouverture, puis « Comment jouer ? ») ---------- */
 (function () {
   const E = '#242b34', GOLD = '#e0a458', RED = '#c97b5a', BLUE = '#7fa2c9', GREEN = '#8fb89a';
-  const ZC = { 0: '#d9c7a7', 1: '#9fb2c8', 2: '#c4abc9', 3: '#a9c1a8' };
-  const ROIS_L = { 0: { f: ZC[0] }, 1: { f: ZC[1] }, 2: { f: ZC[2] }, 3: { f: ZC[3] }, a: { f: ZC[0], x: '♛' }, b: { f: ZC[1], x: '♛' }, c: { f: ZC[2], x: '♛' }, d: { f: ZC[3], x: '♛' } };
+  const ZL = [0, 1, 2, 3].map(i => Cogito.ZONES[i]), ZC = ZL.map(c => Cogito.tint(c)), K = '#161a1f'; // zones en pastel adouci, rois sombres, comme dans le jeu
+  const ROIS_L = { 0: { f: ZC[0] }, 1: { f: ZC[1] }, 2: { f: ZC[2] }, 3: { f: ZC[3] }, a: { f: ZC[0], x: '♛', c: K }, b: { f: ZC[1], x: '♛', c: K }, c: { f: ZC[2], x: '♛', c: K }, d: { f: ZC[3], x: '♛', c: K } };
   const SUN = { f: '#2c343e', x: '☀', c: '#e0a458' }, MOON = { f: '#2c343e', x: '☾', c: '#7fa2c9' };
   const PX = { '.': { f: E }, '#': { f: GOLD }, x: { f: E, x: '✕', c: '#9aa3ad' } };
   const PXFILL = { f: GOLD };
