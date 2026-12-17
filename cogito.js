@@ -149,92 +149,176 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(40,30,10,.1)}
   };
 })();
 
-/* ---------- Tutoriel de première ouverture ---------- */
+/* ---------- Tutoriels interactifs (première ouverture, puis « Comment jouer ? ») ---------- */
 (function () {
-  const G = (n, f, extra) => { // grille n×n ; f(r,c) → {fill, txt, col}
-    let s = `<svg viewBox="0 0 ${n * 10 + 2} ${n * 10 + 2}" class="tg">`;
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      const o = f(r, c) || {};
-      s += `<rect x="${c * 10 + 1.5}" y="${r * 10 + 1.5}" width="9" height="9" rx="1.6" fill="${o.fill || '#212833'}"/>`;
-      if (o.txt) s += `<text x="${c * 10 + 6}" y="${r * 10 + 7.4}" font-size="${o.fs || 6}" text-anchor="middle" fill="${o.col || '#151a21'}" font-weight="700">${o.txt}</text>`;
-    }
-    return s + (extra || '') + '</svg>';
-  };
-  const K = '♛', X = '✕';
-  const ZC = ['#f1d9bd', '#90a4c2', '#d8b4df', '#acc7aa'];
-  const ZR = ['0011', '0211', '2233', '2333'];
-  const SUN = '☀', MOON = '☾';
+  const E = '#212833', GOLD = '#f0c36b', RED = '#e8574f', BLUE = '#4f8ff0', GREEN = '#3fbf6f';
+  const ZC = { 0: '#f1d9bd', 1: '#90a4c2', 2: '#d8b4df', 3: '#acc7aa' };
+  const ROIS_L = { 0: { f: ZC[0] }, 1: { f: ZC[1] }, 2: { f: ZC[2] }, 3: { f: ZC[3] }, a: { f: ZC[0], x: '♛' }, b: { f: ZC[1], x: '♛' }, c: { f: ZC[2], x: '♛' }, d: { f: ZC[3], x: '♛' } };
+  const SUN = { f: '#2a313c', x: '☀', c: '#f2b33d' }, MOON = { f: '#2a313c', x: '☾', c: '#8fb3e6' };
+  const PX = { '.': { f: E }, '#': { f: GOLD }, x: { f: E, x: '✕', c: '#8a93a3' } };
+  const PXFILL = { f: GOLD };
+  // Pas : [titre, texte, tâche facultative]. Tâche « tap » : toucher les bonnes cases ; « path » : tracer un chemin.
   const T = {
+    pixels: [
+      ['Le principe', 'Il faut noircir certaines cases pour faire apparaître un dessin caché. Les nombres au bord de chaque ligne (et en haut de chaque colonne) donnent la longueur des groupes de cases noires, dans l’ordre, avec au moins une case vide entre deux groupes.'],
+      ['Une ligne pleine', 'Ce « 5 » veut dire : un groupe de 5 cases noires, sur une ligne de 5 cases. Toute la ligne est donc noire. Touchez les 5 cases.',
+        { g: ['.....'], L: PX, rc: ['5'], tg: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], put: PXFILL, ok: 'C’est ça. On commence toujours par les grands nombres.' }],
+      ['Les cases sûres', '« 4 » sur 5 cases : le groupe commence en 1re ou en 2e case. Dans les deux cas, les trois cases du milieu sont noires. Touchez seulement les cases sûres.',
+        { g: ['.....'], L: PX, rc: ['4'], tg: [[0, 1], [0, 2], [0, 3]], put: PXFILL, no: 'Pas sûr : cette case n’est noire que si le groupe est placé d’un côté.', ok: 'Exact : c’est la technique de base, le chevauchement.' }],
+      ['Une seule place possible', '« 3 1 » : 3 cases, au moins une vide, puis 1 case. Ça fait 5 : il n’y a qu’une façon de les placer. Noircissez les 4 bonnes cases.',
+        { g: ['.....'], L: PX, rc: ['3 1'], tg: [[0, 0], [0, 1], [0, 2], [0, 4]], put: PXFILL, no: 'Non : cette case sépare les deux groupes, elle reste vide.', ok: 'Parfait.' }],
+      ['Une vraie grille (1/4)', 'Les lignes du haut et du bas valent « 5 » : remplissez-les entièrement.',
+        { g: ['.....', '.....', '.....', '.....', '.....'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [4, 0], [4, 1], [4, 2], [4, 3], [4, 4]], put: PXFILL, no: 'Commencez par les lignes marquées 5.', ok: 'Bien. Regardez maintenant les colonnes.' }],
+      ['Une vraie grille (2/4)', 'Les colonnes de gauche et de droite valent aussi « 5 » : complétez-les.',
+        { g: ['#####', '.....', '.....', '.....', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 0], [2, 0], [3, 0], [1, 4], [2, 4], [3, 4]], put: PXFILL, no: 'Regardez les colonnes marquées 5.', ok: 'On alterne ainsi entre lignes et colonnes.' }],
+      ['Une vraie grille (3/4)', 'La ligne du milieu vaut « 1 1 1 » : ses deux bouts sont déjà noirs. Où est le troisième groupe ? Il doit être séparé des deux autres par une case vide.',
+        { g: ['#####', '#...#', '#...#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[2, 2]], put: PXFILL, no: 'Non : cette case toucherait un groupe déjà noir.', ok: 'Oui, c’est la seule case possible.' }],
+      ['Une vraie grille (4/4)', 'Les lignes « 1 1 » (2e et 4e) sont complètes : leurs autres cases sont forcément vides. Marquez-les d’une croix pour ne plus y penser. Dans le jeu : appui long, ou bouton × puis toucher.',
+        { g: ['#####', '#...#', '#.#.#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 1], [1, 2], [1, 3], [3, 1], [3, 2], [3, 3]], put: PX.x, no: 'Cette case-là n’est pas dans les lignes 2 et 4.', ok: 'Grille résolue ! Dans le jeu, les grandes grilles cachent un vrai dessin (un chat, un phare…), et on peut toujours avancer sans deviner.' }],
+      ['Dans le jeu', 'Touchez une case pour la noircir, glissez pour peindre plusieurs cases d’un coup. Les nombres d’une ligne terminée se grisent. « Indice » montre la prochaine déduction.']
+    ],
     rois: [
-      ['Un roi par ligne, colonne et zone', G(4, (r, c) => ({ fill: ZC[+ZR[r][c]], txt: [[0, 1], [1, 3], [2, 0], [3, 2]].some(([a, b]) => a === r && b === c) ? K : '', fs: 7 })), 'Chaque ligne, chaque colonne et chaque zone de couleur contient exactement un roi (deux en mode 2 rois).'],
-      ['Les rois ne se touchent pas', G(3, (r, c) => r === 1 && c === 1 ? { fill: '#f1d9bd', txt: K, fs: 7 } : { fill: '#f1d9bd', txt: X, col: '#c9423b', fs: 5 }), 'Même en diagonale : les huit cases autour d’un roi restent vides.'],
-      ['Touchez pour marquer', G(3, (r, c) => ({ fill: '#acc7aa', txt: c === 0 ? '' : c === 1 ? '•' : K, fs: 7 })) , 'Un toucher pose un point (case exclue), un deuxième un roi. Glissez pour poser plusieurs points. « Indice » explique la prochaine déduction, mais il est compté.']
-    ],
-    cube: [
-      ['Tournez le cube', '<svg viewBox="0 0 60 50" class="tg"><path d="M30 6 50 16 30 26 10 16z" fill="#e2e6ee"/><path d="M10 16 30 26v20L10 36z" fill="#b9c0cc"/><path d="M50 16 30 26v20l20-10z" fill="#cfd5df"/><path d="M6 44q24 10 48 0" stroke="#f0c36b" stroke-width="2.4" fill="none"/><path d="m50 40 5 4-6 2" stroke="#f0c36b" stroke-width="2.4" fill="none"/></svg>', 'Glissez un doigt pour tourner le cube, pincez pour zoomer.'],
-      ['Faites sortir les flèches', G(4, (r, c) => r === 1 ? { fill: '#2a313d', txt: c === 3 ? '➜' : '–', col: '#f0c36b', fs: 6 } : {}), 'Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube, si rien ne lui barre la route.'],
-      ['Attention aux vies', '<svg viewBox="0 0 60 20" class="tg"><text x="30" y="15" text-anchor="middle" font-size="14" fill="#e0605a">♥ ♥ <tspan fill="#3a414c">♥</tspan></text></svg>', 'Une flèche qui bute contre une autre coûte une vie. Videz le cube pour gagner.']
-    ],
-    blocs: [
-      ['Glissez les pièces', G(5, (r, c) => (r === 3 && c < 3) || (r === 2 && c === 0) ? { fill: '#4f78e6' } : {}), 'Faites glisser les trois pièces du bas sur le plateau. Elles ne pivotent pas.'],
-      ['Complétez lignes et colonnes', G(5, (r, c) => r === 2 ? { fill: '#f2cf45' } : (c === 1 && r > 2 ? { fill: '#5cc46a' } : {})), 'Une ligne ou une colonne pleine disparaît. Plusieurs d’un coup, et les combos enchaînés, rapportent beaucoup plus.'],
-      ['Défi du jour', '<svg viewBox="0 0 60 24" class="tg"><text x="30" y="17" text-anchor="middle" font-size="13" fill="#f0c36b">★ même suite ★</text></svg>', 'La partie s’arrête quand plus aucune pièce ne rentre. Le défi du jour donne la même suite de pièces à tout le monde.']
+      ['Le principe', 'Placez des rois : un seul par ligne, un seul par colonne et un seul par zone de couleur. Deux rois ne se touchent jamais, même en diagonale.'],
+      ['À vous', 'Trois rois sont posés. Il en manque un, et une seule case respecte toutes les règles. Touchez-la.',
+        { g: ['0a11', '021b', 'c233', '2333'], L: ROIS_L, tg: [[3, 2]], put: { f: ZC[3], x: '♛' }, no: 'Non : cette case partage une ligne, une colonne ou une zone avec un roi, ou elle en touche un.', ok: 'Bravo : dernière ligne, seule colonne libre, zone verte sans roi, et aucun contact.' }],
+      ['Raisonner par zone', 'Le roi bleu bloque sa ligne, sa colonne et les cases qui le touchent. Du coup, la zone violette n’a plus qu’une case possible. Touchez-la.',
+        { g: ['1100', '1b20', '3220', '3320'], L: ROIS_L, tg: [[3, 2]], put: { f: ZC[2], x: '♛' }, no: 'Pas dans la zone violette, ou bloquée par le roi bleu.', ok: 'C’est ça : quand une zone n’a plus qu’une place, le roi y va.' }],
+      ['Dans le jeu', 'Un toucher pose un point (case exclue), un deuxième un roi : les cases qu’il bloque se marquent seules. Glissez pour poser plusieurs points. « Indice » explique la prochaine déduction, mais il est compté dans votre résultat.']
     ],
     soleils: [
-      ['Autant de chaque', G(4, (r, c) => ({ fill: '#2a313c', txt: 'SMSM,MSMS,SSMM,MMSS'.split(',')[r][c] === 'S' ? SUN : MOON, col: 'SMSM,MSMS,SSMM,MMSS'.split(',')[r][c] === 'S' ? '#f2b33d' : '#8fb3e6', fs: 7 })), 'Chaque ligne et chaque colonne contient autant de soleils que de lunes.'],
-      ['Jamais trois pareils', G(3, (r, c) => r === 1 ? { fill: '#2a313c', txt: SUN, col: c === 2 ? '#e0605a' : '#f2b33d', fs: 7 } : {}), 'Pas plus de deux symboles identiques côte à côte, en ligne comme en colonne.'],
-      ['Les signes = et ×', '<svg viewBox="0 0 64 22" class="tg"><rect x="2" y="2" width="18" height="18" rx="3" fill="#2a313c"/><text x="11" y="16" font-size="13" text-anchor="middle" fill="#f2b33d">☀</text><text x="25" y="16" font-size="12" text-anchor="middle" fill="#eef2fa">=</text><rect x="30" y="2" width="18" height="18" rx="3" fill="#2a313c"/><text x="39" y="16" font-size="13" text-anchor="middle" fill="#f2b33d">☀</text></svg>', '« = » relie deux cases identiques, « × » deux cases opposées. Touchez une case pour alterner soleil, lune et vide.']
+      ['Le principe', 'Remplissez la grille de soleils et de lunes : autant de chaque dans chaque ligne et chaque colonne, et jamais trois identiques côte à côte.'],
+      ['Jamais trois pareils', 'Deux soleils se suivent : la case suivante ne peut pas être un soleil. Et sur 4 cases il faut 2 lunes. Touchez les deux cases qui sont des lunes.',
+        { g: ['SS..'], L: { S: SUN, '.': { f: '#2a313c' } }, tg: [[0, 2], [0, 3]], put: MOON, ok: 'Exact : ☀ ☀ ☾ ☾.' }],
+      ['Entre deux soleils', 'Une case entre deux soleils doit être une lune, sinon trois soleils se suivraient. Touchez les cases qui sont des lunes.',
+        { g: ['S.S.', 'M.M.'], L: { S: SUN, M: MOON, '.': { f: '#2a313c' } }, tg: [[0, 1], [0, 3]], put: MOON, no: 'Regardez la première ligne seulement.', ok: 'Oui : la 2e case est entre deux soleils, et la ligne a déjà ses 2 soleils.' }],
+      ['Les signes', '« = » entre deux cases : elles sont identiques. « × » : elles sont opposées. Touchez une case pour alterner soleil, lune et vide ; une erreur s’affiche en rouge tout de suite.']
     ],
     fil: [
-      ['Partez du 1', G(4, (r, c) => r === 0 && c === 0 ? { fill: '#eef2fa', txt: '1' } : r === 3 && c === 3 ? { fill: '#eef2fa', txt: '2' } : {}), 'Posez le doigt sur le 1 et tracez un chemin case par case, en ligne droite ou en tournant.'],
-      ['Toutes les cases, dans l’ordre', G(4, (r, c) => ({ fill: '#e8a85b', txt: r === 0 && c === 0 ? '1' : r === 3 && c === 3 ? '2' : '' })), 'Le chemin passe par les numéros dans l’ordre et remplit toutes les cases, sans traverser les murs.'],
-      ['Revenez en arrière', '<svg viewBox="0 0 60 22" class="tg"><text x="30" y="16" text-anchor="middle" font-size="13" fill="#f0c36b">← ↩</text></svg>', 'Repassez sur la case précédente pour effacer le dernier segment, ou touchez une case du chemin pour le couper là.']
-    ],
-    pixels: [
-      ['Les indices', G(5, (r, c) => r === 2 && (c < 3 || c === 4) ? { fill: '#f0c36b' } : {}), 'Les nombres d’une ligne donnent la longueur des groupes de cases noires, dans l’ordre. Ici « 3 1 ».'],
-      ['Au moins une case vide entre deux groupes', G(5, (r, c) => r === 2 && c === 3 ? { fill: '#212833', txt: X, col: '#8a93a3', fs: 6 } : r === 2 && c !== 3 ? { fill: '#f0c36b' } : {}), 'Marquez d’une croix les cases sûres d’être vides (appui long ou bouton ×).'],
-      ['Révélez le dessin', G(5, (r, c) => '.#.#.|#####|#####|.###.|..#..'.split('|')[r][c] === '#' ? { fill: '#f0c36b' } : {}), 'Chaque grille cache un vrai dessin, que l’on trouve sans jamais deviner.']
-    ],
-    parking: [
-      ['Faites glisser', G(4, (r, c) => r === 1 && c < 2 ? { fill: '#e8574f' } : c === 2 && r < 3 ? { fill: '#f2cf45' } : {}), 'Chaque véhicule glisse seulement dans le sens de sa longueur.'],
-      ['Libérez la voiture rouge', G(4, (r, c) => r === 1 && c > 1 ? { fill: '#e8574f' } : c === 2 && r > 1 ? { fill: '#f2cf45' } : {}), 'Dégagez le passage pour que la voiture rouge atteigne la sortie, à droite.'],
-      ['Visez l’optimum', '<svg viewBox="0 0 60 22" class="tg"><text x="30" y="17" text-anchor="middle" font-size="16" fill="#f0c36b">★★★</text></svg>', '3 étoiles en jouant le nombre minimal de coups, 2 jusqu’à 50 % de plus.']
+      ['Le principe', 'Tracez un seul chemin qui part du 1, passe par les numéros dans l’ordre et visite toutes les cases, une seule fois chacune.'],
+      ['À vous', 'Touchez le 1, puis les cases voisines une par une. Pour revenir en arrière, touchez la dernière case du chemin. Il faut finir sur le 3 après avoir rempli les 9 cases.',
+        { g: ['1.2', '...', '3..'], L: { 1: { f: '#eef2fa', x: '1' }, 2: { f: '#eef2fa', x: '2' }, 3: { f: '#eef2fa', x: '3' }, '.': { f: E } }, mode: 'path', cps: [[0, 0], [0, 2], [2, 0]], col: GOLD, ok: 'Chemin complet ! Dans le jeu, on glisse le doigt au lieu de toucher case par case.' }],
+      ['Dans le jeu', 'Glissez le doigt pour tracer. Repassez sur la case précédente pour effacer, ou touchez une case du chemin pour le couper là. Les murs épais ne se traversent pas.']
     ],
     liens: [
-      ['Reliez les paires', G(4, (r, c) => (r === 0 && (c === 0 || c === 3)) ? { fill: '#e8524a' } : (r === 3 && (c === 0 || c === 3)) ? { fill: '#4f8ff0' } : {}), 'Tracez un tube entre les deux points de même couleur.'],
-      ['Sans croiser', G(4, (r, c) => r === 0 ? { fill: '#e8524a' } : r === 3 || (c === 0 && r > 0) || (c === 3 && r > 0) ? { fill: '#4f8ff0' } : {}), 'Les tubes ne se croisent jamais.'],
-      ['Remplissez tout', G(4, (r, c) => ({ fill: r === 0 ? '#e8524a' : (r === 1 && c > 0 && c < 3) || (r === 2 && c > 0 && c < 3) ? '#3fbf6f' : '#4f8ff0' })), 'La grille est résolue quand toutes les paires sont reliées et que toutes les cases sont remplies.']
+      ['Le principe', 'Reliez chaque paire de points de même couleur par un tube. Les tubes ne se croisent pas, et à la fin toutes les cases doivent être remplies.'],
+      ['À vous', 'Le tube rouge est fait. Tracez le bleu : touchez le point bleu du haut, puis les cases une par une jusqu’à l’autre point bleu, en remplissant toutes les cases vides. Touchez la dernière case pour revenir en arrière.',
+        { g: ['rrr', 'b..', '..b'], L: { r: { f: RED }, b: { f: BLUE, x: '●', c: '#cfe0ff' }, '.': { f: E } }, mode: 'path', cps: [[1, 0], [2, 2]], col: BLUE, ok: 'Bravo : relié et tout rempli. Si le tube allait tout droit, deux cases resteraient vides.' }],
+      ['Dans le jeu', 'Glissez depuis un point pour tracer son tube. Passer sur un autre tube le coupe. La grille est gagnée quand toutes les paires sont reliées et toutes les cases remplies.']
+    ],
+    blocs: [
+      ['Le principe', 'Posez les pièces sur le plateau. Une ligne ou une colonne entièrement remplie disparaît et rapporte des points.'],
+      ['À vous', 'Il manque deux cases à la ligne du milieu. Vous avez une pièce ■■ : touchez les deux cases où la poser pour compléter la ligne.',
+        { g: ['.....', '.p...', 'ooo..', '.g...', 'gg...'], L: { '.': { f: E }, o: { f: '#f2983a' }, p: { f: '#a066dc' }, g: { f: '#5cc46a' } }, tg: [[2, 3], [2, 4]], put: { f: '#3fb8d9' }, no: 'Pas là : visez la ligne presque pleine.', ok: 'Ligne pleine : elle disparaît. Plusieurs lignes d’un coup, ou des éliminations enchaînées (combo), rapportent beaucoup plus.' }],
+      ['Dans le jeu', 'Glissez les trois pièces du bas sur le plateau ; elles ne pivotent pas. Trois nouvelles arrivent quand elles sont toutes posées. La partie s’arrête quand plus aucune ne rentre. Le défi du jour donne la même suite de pièces à tout le monde.']
+    ],
+    parking: [
+      ['Le principe', 'Faites sortir la voiture rouge par la sortie, à droite. Chaque véhicule glisse seulement dans le sens de sa longueur.'],
+      ['À vous', 'La voiture rouge veut aller à droite. Quel véhicule lui barre la route ? Touchez-le.',
+        { g: ['..y.', 'rry.', '....', '..bb'], L: { '.': { f: E }, r: { f: RED }, y: { f: '#f2cf45' }, b: { f: '#43a862' } }, tg: [[0, 2], [1, 2]], any: true, grp: [[[0, 2], [1, 2]]], put: { f: '#f2cf45', x: '↓', c: '#151a21' }, no: 'Celui-là n’est pas sur le chemin de la voiture rouge.', ok: 'Oui, la voiture jaune. Verticale, elle ne peut que monter ou descendre : vers le haut elle bute contre le bord, il faut la descendre de deux cases… mais la voiture verte est dessous. On décale d’abord la verte à gauche : c’est tout le jeu.' }],
+      ['Dans le jeu', 'Glissez les véhicules du doigt. Le nombre minimal de coups est affiché : 3 étoiles si vous l’atteignez, 2 jusqu’à 50 % de plus. « Indice » joue le meilleur coup suivant.']
+    ],
+    cube: [
+      ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],
+      ['À vous', 'Voici une face vue de face. Touchez une flèche qui peut sortir sans rien heurter.',
+        { g: ['....', '-->.', 'vv^.', 'v...'], L: { '.': { f: E }, '-': { f: '#3a414c', x: '–', c: '#eef2fa' }, '>': { f: '#3a414c', x: '➜', c: '#eef2fa' }, v: { f: '#3a414c', x: '↓', c: '#eef2fa' }, '^': { f: '#3a414c', x: '↑', c: '#eef2fa' } }, tg: [[1, 0], [1, 1], [1, 2], [2, 0], [3, 0], [2, 1]], any: true, grp: [[[1, 0], [1, 1], [1, 2]], [[2, 0], [3, 0]]], put: { f: '#3f8f5a' }, no: 'Celle-ci est bloquée : une autre flèche est sur son chemin. Dans le jeu, ça coûte une vie.', ok: 'Oui, son chemin est libre jusqu’au bord. Une fois sortie, elle libère parfois le passage d’une autre.' }],
+      ['Dans le jeu', 'Glissez pour tourner le cube, pincez (ou + et −) pour zoomer. Certaines flèches passent d’une face à l’autre : seule la pointe décide de la sortie. Une flèche qui bute coûte une vie.']
     ]
   };
   const id = (location.pathname.match(/\/(\w+)\/(?:index\.html)?$/) || [])[1];
   if (!T[id]) return;
-  const css = `.tu{position:fixed;inset:0;z-index:50;display:none;place-items:end center;background:rgba(5,8,12,.6)}
-.tu>div{background:var(--panel);width:min(560px,100%);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+  const css = `.tu{position:fixed;inset:0;z-index:50;display:grid;place-items:end center;background:rgba(5,8,12,.6)}
+.tu>div{background:var(--panel);width:min(560px,100%);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .tu h2{font-size:28px;margin:0 0 6px;line-height:1.1}.tu p{margin:0 0 10px;color:var(--mute)}
-.tu .ill{display:grid;place-items:center;background:#151a21;border-radius:16px;padding:14px;margin:6px 0 12px;min-height:150px}
-.tu .tg{width:150px;max-height:150px;animation:tuin .35s ease-out}
-@keyframes tuin{from{opacity:0;transform:scale(.92)}}
-.tu .dots{display:flex;gap:6px;justify-content:center;margin:6px 0 12px}.tu .dots i{width:8px;height:8px;border-radius:50%;background:var(--panel2)}.tu .dots i.on{background:var(--ink)}
+.tu .ill{display:grid;place-items:center;background:#151a21;border-radius:16px;padding:14px;margin:6px 0 10px}
+.tu .tb{display:grid;gap:3px;width:min(100%,var(--w));user-select:none;-webkit-user-select:none}
+.tu .tb b{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;font-size:clamp(14px,5.5vw,26px);line-height:1;cursor:pointer;transition:transform .12s;color:#151a21}
+.tu .tb b.cl{background:transparent!important;color:#eef2fa;font-size:15px;cursor:default;aspect-ratio:auto;min-height:20px;font-weight:600;white-space:pre-line;text-align:center}
+.tu .tb b.rc{justify-items:end;padding-right:6px;aspect-ratio:auto}
+.tu .tb b.bad{animation:tush .35s}.tu .tb b.pt{box-shadow:inset 0 0 0 3px #fff}
+@keyframes tush{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.tu .msg{min-height:24px;margin:2px 0 8px;font-size:16px}.tu .msg.ok{color:#5cc46a}.tu .msg.no{color:#e8746c}
+.tu .dots{display:flex;gap:6px;justify-content:center;margin:4px 0 12px}.tu .dots i{width:8px;height:8px;border-radius:50%;background:var(--panel2)}.tu .dots i.on{background:var(--ink)}
 .tu .bt{display:grid;grid-template-columns:1fr 2fr;gap:8px}.tu button{font:inherit;border:0;border-radius:14px;min-height:48px;cursor:pointer}
-.tu .nx{background:var(--ink);color:var(--bg);font-weight:600}.tu .sk{background:transparent;color:var(--mute);border:1.5px solid var(--panel2)}
+.tu .nx{background:var(--ink);color:var(--bg);font-weight:600}.tu .nx.wait{opacity:.55}.tu .sk{background:transparent;color:var(--mute);border:1.5px solid var(--panel2)}
 .tu .rules{color:var(--mute);font-size:16px}.tu .rules summary{display:none}
 .cg-how{display:block;width:100%;margin-top:18px;background:transparent;border:1.5px solid var(--panel2)!important;border-radius:14px;min-height:46px;color:var(--ink)}
 details.help{display:none!important}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  function board(task, root, msg, done) {
+    const R = task.g.length, C = task.g[0].length, L = task.L;
+    const cell = (r, c) => L[task.g[r][c]] || { f: E };
+    const look = new Map(), path = [];
+    let finished = false;
+    const cols = (task.rc ? 1 : 0) + C, w = Math.min(300, C * 64 + (task.rc ? 70 : 0));
+    root.style.setProperty('--w', w + 'px');
+    root.style.gridTemplateColumns = (task.rc ? 'minmax(44px,auto) ' : '') + `repeat(${C},minmax(0,1fr))`;
+    const draw = () => {
+      let h = '';
+      if (task.cc) { if (task.rc) h += '<b class="cl"></b>'; task.cc.forEach(x => h += `<b class="cl">${x.split(' ').join('\n')}</b>`) }
+      for (let r = 0; r < R; r++) {
+        if (task.rc) h += `<b class="cl rc">${task.rc[r]}</b>`;
+        for (let c = 0; c < C; c++) {
+          const k = r * C + c, o = look.get(k) || cell(r, c), inP = path.includes(k);
+          const f = inP && task.mode === 'path' && !/[0-9●]/.test(o.x || '') ? task.col : o.f;
+          h += `<b data-k="${k}" class="${inP && k === path.at(-1) && !finished ? 'pt' : ''}" style="background:${f};${o.c ? 'color:' + o.c : ''}">${o.x || ''}</b>`;
+        }
+      }
+      root.innerHTML = h;
+    };
+    const say = (t, cls) => { msg.textContent = t || ''; msg.className = 'msg ' + (cls || '') };
+    const shake = k => { const el = root.querySelector(`[data-k="${k}"]`); if (el) { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad') } };
+    const tg = new Set((task.tg || []).map(([r, c]) => r * C + c));
+    const got = new Set();
+    root.onclick = e => {
+      const b = e.target.closest('b[data-k]'); if (!b || finished) return;
+      const k = +b.dataset.k, r = k / C | 0, c = k % C;
+      if (task.mode === 'path') {
+        const cps = task.cps.map(([a, b]) => a * C + b), free = k => !L[task.g[k / C | 0][k % C]] || task.g[k / C | 0][k % C] === '.' || cps.includes(k);
+        if (!path.length) { if (k !== cps[0]) { say('Commencez par ' + (id === 'fil' ? 'le 1.' : 'le point de départ.'), 'no'); shake(k); return } path.push(k) }
+        else if (k === path.at(-1)) path.pop();
+        else {
+          const l = path.at(-1), adj = Math.abs((l / C | 0) - r) + Math.abs(l % C - c) === 1;
+          if (!adj || path.includes(k) || !free(k)) { say(!adj ? 'Une case voisine de la dernière, en haut, en bas, à gauche ou à droite.' : 'Case déjà prise.', 'no'); shake(k); return }
+          // les numéros (ou le point d'arrivée) se prennent dans l'ordre
+          const nx = cps.filter(x => !path.includes(x)), ci = cps.indexOf(k);
+          if (ci >= 0 && k !== nx[0]) { say('Pas encore : passez d’abord par ' + (id === 'fil' ? 'le ' + (cps.indexOf(nx[0]) + 1) + '.' : 'toutes les autres cases.'), 'no'); shake(k); return }
+          path.push(k);
+        }
+        say('');
+        const freeN = R * C - task.g.join('').split('').filter((ch, i) => !free(i)).length;
+        if (path.length && path.at(-1) === cps.at(-1)) {
+          if (path.length === freeN) { finished = true; say(task.ok, 'ok'); done() }
+          else say('Arrivé, mais il reste des cases vides : touchez la dernière case pour revenir en arrière et faites un détour.', 'no');
+        }
+        draw(); return;
+      }
+      if (tg.has(k)) {
+        if (task.any) { const gr = (task.grp || []).map(g => g.map(([a, b]) => a * C + b)).find(g => g.includes(k)) || [k]; gr.forEach(x => look.set(x, task.put)); finished = true; say(task.ok, 'ok'); draw(); done(); return }
+        if (got.has(k)) return;
+        got.add(k); look.set(k, task.put); draw();
+        if (got.size === tg.size) { finished = true; say(task.ok, 'ok'); done() } else say('');
+      } else if (!got.has(k)) { say(task.no || 'Pas celle-ci.', 'no'); draw(); shake(k) }
+    };
+    draw();
+  }
+
   function open() {
     const steps = T[id], det = document.querySelector('details.help');
-    const all = steps.concat(det ? [['Toutes les règles', '', '<div class="rules">' + det.innerHTML + '</div>']] : []);
+    const all = steps.concat(det ? [['Toutes les règles', '<div class="rules">' + det.innerHTML + '</div>']] : []);
     let k = 0;
     const w = document.createElement('div'); w.className = 'tu'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
-    document.body.appendChild(w); w.style.display = 'grid';
-    const close = () => { w.remove(); try { localStorage.setItem('cogito.tuto.' + id, '1') } catch (e) { } };
+    document.body.appendChild(w);
+    const close = () => { w.remove(); try { localStorage.setItem('cogito.tuto2.' + id, '1') } catch (e) { } };
     const show = () => {
-      const [t, ill, txt] = all[k], last = k === all.length - 1;
-      w.innerHTML = `<div><h2>${t}</h2>${ill ? `<div class="ill">${ill}</div>` : ''}${txt.startsWith('<') ? txt : `<p>${txt}</p>`}
+      const [t, txt, task] = all[k], last = k === all.length - 1;
+      w.innerHTML = `<div><h2>${t}</h2>${txt.startsWith('<') ? txt : `<p>${txt}</p>`}${task ? '<div class="ill"><div class="tb"></div></div><div class="msg"></div>' : ''}
 <div class="dots">${all.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
-<div class="bt"><button class="sk">${k ? 'Retour' : 'Passer'}</button><button class="nx">${last ? 'À vous de jouer' : k === steps.length - 1 ? 'Voir toutes les règles' : 'Suivant'}</button></div></div>`;
+<div class="bt"><button class="sk">${k ? 'Retour' : 'Passer'}</button><button class="nx${task ? ' wait' : ''}">${last ? 'À vous de jouer' : task ? 'Passer cet exercice' : 'Suivant'}</button></div></div>`;
+      const nx = w.querySelector('.nx');
+      if (task) board(task, w.querySelector('.tb'), w.querySelector('.msg'), () => { nx.classList.remove('wait'); nx.textContent = last ? 'À vous de jouer' : 'Suivant' });
       w.querySelector('.sk').onclick = () => { if (k) { k--; show() } else close() };
-      w.querySelector('.nx').onclick = () => { if (last) close(); else { k++; show() } };
+      nx.onclick = () => { if (last) close(); else { k++; show() } };
     };
     show();
     w.addEventListener('click', e => { if (e.target === w) close() });
@@ -245,7 +329,7 @@ details.help{display:none!important}`;
       const b = document.createElement('button'); b.className = 'cg-how'; b.textContent = 'Comment jouer ?'; b.onclick = open;
       det.insertAdjacentElement('afterend', b);
     }
-    let seen = false; try { seen = !!localStorage.getItem('cogito.tuto.' + id) } catch (e) { }
+    let seen = false; try { seen = !!localStorage.getItem('cogito.tuto2.' + id) } catch (e) { }
     if (!seen) setTimeout(open, 300);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

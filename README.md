@@ -7,7 +7,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Séries et statistiques** : jours consécutifs avec au moins une grille du jour résolue le jour même, parties, temps moyens et meilleurs temps par niveau.
 - **Archives** : calendrier pour rejouer les grilles du jour passées (`?d=AAAAMMJJ` sur la page d'un jeu).
 - **Réglages** : thème automatique, sombre ou clair ; sons ; vibrations.
-- **Tutoriel** à la première ouverture de chaque jeu, à revoir avec « Comment jouer ? ».
+- **Tutoriel interactif** à la première ouverture de chaque jeu (petits exercices guidés à résoudre), à revoir avec « Comment jouer ? ».
 - Le code commun est dans `cogito.js`.
 
 ## Casse-tête
