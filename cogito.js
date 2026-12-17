@@ -193,7 +193,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
         { g: ['#####', '.....', '.....', '.....', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 0], [2, 0], [3, 0], [1, 4], [2, 4], [3, 4]], put: PXFILL, no: 'Regardez les colonnes marquées 5.', ok: 'On alterne ainsi entre lignes et colonnes.' }],
       ['Une vraie grille (3/4)', 'La ligne du milieu vaut « 1 1 1 » : ses deux bouts sont déjà noirs. Où est le troisième groupe ? Il doit être séparé des deux autres par une case vide.',
         { g: ['#####', '#...#', '#...#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[2, 2]], put: PXFILL, no: 'Non : cette case toucherait un groupe déjà noir.', ok: 'Oui, c’est la seule case possible.' }],
-      ['Une vraie grille (4/4)', 'Les lignes « 1 1 » (2e et 4e) sont complètes : leurs autres cases sont forcément vides. Marquez-les d’une croix pour ne plus y penser. Dans le jeu : appui long, ou bouton × puis toucher.',
+      ['Une vraie grille (4/4)', 'Les lignes « 1 1 » (2e et 4e) sont complètes : leurs autres cases sont forcément vides. Marquez-les d’une croix : la case est bloquée, impossible de la remplir par erreur. Dans le jeu : bouton « Vide (croix) » sous la grille, ou appui long.',
         { g: ['#####', '#...#', '#.#.#', '#...#', '#####'], L: PX, rc: ['5', '1 1', '1 1 1', '1 1', '5'], cc: ['5', '1 1', '1 1 1', '1 1', '5'], tg: [[1, 1], [1, 2], [1, 3], [3, 1], [3, 2], [3, 3]], put: PX.x, no: 'Cette case-là n’est pas dans les lignes 2 et 4.', ok: 'Grille résolue ! Dans le jeu, les grandes grilles cachent un vrai dessin (un chat, un phare…), et on peut toujours avancer sans deviner.' }],
       ['Dans le jeu', 'Touchez une case pour la noircir, glissez pour peindre plusieurs cases d’un coup. Les nombres d’une ligne terminée se grisent. « Indice » montre la prochaine déduction.']
     ],
@@ -211,7 +211,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
         { g: ['SS..'], L: { S: SUN, '.': { f: '#2c343e' } }, tg: [[0, 2], [0, 3]], put: MOON, ok: 'Exact : ☀ ☀ ☾ ☾.' }],
       ['Entre deux soleils', 'Une case entre deux soleils doit être une lune, sinon trois soleils se suivraient. Touchez les cases qui sont des lunes.',
         { g: ['S.S.', 'M.M.'], L: { S: SUN, M: MOON, '.': { f: '#2c343e' } }, tg: [[0, 1], [0, 3]], put: MOON, no: 'Regardez la première ligne seulement.', ok: 'Oui : la 2e case est entre deux soleils, et la ligne a déjà ses 2 soleils.' }],
-      ['Les signes', '« = » entre deux cases : elles sont identiques. « × » : elles sont opposées. Touchez une case pour alterner soleil, lune et vide ; une erreur s’affiche en rouge tout de suite.']
+      ['Les signes', '« = » entre deux cases : elles sont identiques. « × » : elles sont opposées. Touchez une case pour alterner soleil, lune et vide ; une erreur s’affiche en rouge après un court instant, le temps de passer du soleil à la lune.']
     ],
     fil: [
       ['Le principe', 'Tracez un seul chemin qui part du 1, passe par les numéros dans l’ordre et visite toutes les cases, une seule fois chacune.'],
