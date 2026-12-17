@@ -464,7 +464,7 @@ details.help{display:none!important}`;
 /* ---------- Orientation ----------
    Android (app installée) : verrouillage natif en portrait (manifeste + screen.orientation.lock).
    iOS ne permet pas de verrouiller : en paysage sur téléphone, la page passe sur deux colonnes,
-   la grille à gauche (à la hauteur de l'écran) et les commandes à droite. */
+   les commandes à gauche et la grille à droite (à la hauteur de l'écran). */
 (function () {
   'use strict';
   const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait'); if (p && p.catch) p.catch(() => { }) } catch (e) { } };
@@ -473,13 +473,13 @@ details.help{display:none!important}`;
   const Q = '(orientation:landscape) and (max-height:600px)';
   const st = document.createElement('style');
   st.textContent = `@media ${Q}{
-html.cg-game main{display:grid!important;grid-template-columns:var(--cg-bw) minmax(0,1fr);grid-auto-flow:row dense;column-gap:20px;align-items:start;max-width:none!important;padding:8px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))!important}
-html.cg-game main>*{grid-column:2;order:3}
+html.cg-game main{display:grid!important;grid-template-columns:minmax(0,1fr) var(--cg-bw);grid-auto-flow:row dense;column-gap:20px;align-items:start;max-width:none!important;padding:8px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))!important}
+html.cg-game main>*{grid-column:1;order:3}
 html.cg-game main>#back,html.cg-game main>header{order:0}
 html.cg-game main>#tray,html.cg-game main>.tools,html.cg-game main>.bar,html.cg-game main>.stat{order:1}
 html.cg-game main>#tip,html.cg-game main>.pm{order:2}
 html.cg-game main>#wrap{order:0}
-html.cg-game main>#wrap{grid-column:1;grid-row:1/span 40;position:sticky;top:8px;width:var(--cg-bw);margin:0!important;align-self:start}
+html.cg-game main>#wrap{grid-column:2;grid-row:1/span 40;position:sticky;top:8px;width:var(--cg-bw);margin:0!important;align-self:start}
 html.cg-game main>#back{margin-bottom:0}
 html.cg-game header{padding-top:0}
 html.cg-game h1{font-size:24px}
