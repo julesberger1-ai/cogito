@@ -461,31 +461,40 @@ details.help{display:none!important}`;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-/* ---------- Verrouillage en mode portrait ----------
-   Android (app installée) : verrouillage natif via le manifeste et screen.orientation.lock.
-   iOS et navigateurs ne permettant pas le verrouillage : en paysage sur téléphone,
-   un écran invite à revenir en portrait (le jeu reste en dessous, intact). */
+/* ---------- Orientation ----------
+   Android (app installée) : verrouillage natif en portrait (manifeste + screen.orientation.lock).
+   iOS ne permet pas de verrouiller : en paysage sur téléphone, la page passe sur deux colonnes,
+   la grille à gauche (à la hauteur de l'écran) et les commandes à droite. */
 (function () {
   'use strict';
   const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait'); if (p && p.catch) p.catch(() => { }) } catch (e) { } };
   lock();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) lock() });
+  const Q = '(orientation:landscape) and (max-height:600px)';
   const st = document.createElement('style');
-  st.textContent = `#cg-portrait{display:none}
-@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){
-#cg-portrait{display:flex;position:fixed;inset:0;z-index:2147483647;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg,#1c2127);color:var(--ink,#e8e6e1);font:600 17px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
-#cg-portrait svg{width:64px;height:64px;color:var(--acc,#e0a030);animation:cg-rot 1.6s ease-in-out infinite alternate}
-html.cg-land,html.cg-land body{overflow:hidden!important}}
-@keyframes cg-rot{from{transform:rotate(-90deg)}to{transform:rotate(0)}}`;
+  st.textContent = `@media ${Q}{
+html.cg-game main{display:grid!important;grid-template-columns:var(--cg-bw) minmax(0,1fr);grid-auto-flow:row dense;column-gap:20px;align-items:start;max-width:none!important;padding:8px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))!important}
+html.cg-game main>*{grid-column:2;order:3}
+html.cg-game main>#back,html.cg-game main>header{order:0}
+html.cg-game main>#tray,html.cg-game main>.tools,html.cg-game main>.bar,html.cg-game main>.stat{order:1}
+html.cg-game main>#tip,html.cg-game main>.pm{order:2}
+html.cg-game main>#wrap{order:0}
+html.cg-game main>#wrap{grid-column:1;grid-row:1/span 40;position:sticky;top:8px;width:var(--cg-bw);margin:0!important;align-self:start}
+html.cg-game main>#back{margin-bottom:0}
+html.cg-game header{padding-top:0}
+html.cg-game h1{font-size:24px}
+html.cg-game .tools{margin-top:4px}
+}`;
   document.head.appendChild(st);
-  const add = () => {
-    if (document.getElementById('cg-portrait')) return;
-    const d = document.createElement('div'); d.id = 'cg-portrait'; d.setAttribute('role', 'alert');
-    d.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><div>Tournez votre téléphone<br>en mode portrait</div>';
-    document.body.appendChild(d);
+  const mq = matchMedia(Q);
+  const upd = () => {
+    const r = document.documentElement;
+    r.classList.toggle('cg-game', !!document.getElementById('wrap'));
+    r.classList.toggle('cg-land', mq.matches);
+    // largeur de la grille : hauteur visible moins les marges (la grille est carrée dans la plupart des jeux)
+    r.style.setProperty('--cg-bw', Math.round(Math.min(innerHeight - 16, innerWidth * .55)) + 'px');
   };
-  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
-  const mq = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)');
-  const upd = () => document.documentElement.classList.toggle('cg-land', mq.matches);
-  upd(); mq.addEventListener ? mq.addEventListener('change', upd) : mq.addListener(upd);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upd); else upd();
+  mq.addEventListener ? mq.addEventListener('change', upd) : mq.addListener(upd);
+  addEventListener('resize', upd);
 })();
