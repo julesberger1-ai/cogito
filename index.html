@@ -84,7 +84,7 @@ const GAMES=[
    const b=[];try{for(const[p,l]of[['rois.','1 roi'],['rois2.','2 rois']])for(const n of[9,10,11,12,13,14,15]){const v=localStorage.getItem(p+'best.'+n);if(v)b.push({l,n,s:+v})}}catch(e){}
    if(!b.length)return '';const m=b.sort((a,c)=>c.n-a.n)[0];return `Record ${m.n}×${m.n} (${m.l}) : ${Math.floor(m.s/60)}:${String(m.s%60).padStart(2,'0')}`}},
  {href:'cube/',name:'Cube',desc:'Tourne le cube et fais sortir toutes les flèches, sans qu’elles se bloquent. Jusqu’à 25×25 par face.',art:'cube',rec:()=>{
-   const r=[];try{const v=+(localStorage.getItem('cube.best')||1);if(v>1)r.push(`Niveau ${v}`);
+   const r=[];try{
     for(const n of[25,20,15,12,9]){const t=+(localStorage.getItem(`cube.m${n}.best`)||0);if(t){r.push(`${n}×${n} en ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`);break}}}catch(e){}
    return r.length?'Record : '+r.join(' · '):''}},
  {href:'blocs/',name:'Blocs',desc:'Place les pièces sur un plateau 8×8, complète lignes et colonnes, enchaîne les combos.',art:'blocs',rec:()=>{
@@ -135,7 +135,7 @@ const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah"
    [P[0],P[P.length-1]].forEach(([c,r])=>s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="${f}"/>`)});
   return s+'</svg>'})()};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('list').innerHTML=GAMES.map(g=>{const r=g.rec();const id=g.href.replace('/',''),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}</div></a>`}).join('');
+document.getElementById('list').innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels.count(id),r=[g.rec(),nl?`Niveaux : ${nl}/100`:''].filter(Boolean).join(' · '),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}</div></a>`}).join('');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
 </script>

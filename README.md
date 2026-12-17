@@ -5,6 +5,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 ## Pour toute l'app
 - **Défis du jour** : chaque jeu a sa grille du jour (même grille pour tout le monde) ; l'accueil indique ceux qui sont faits.
 - **Séries et statistiques** : jours consécutifs avec au moins une grille du jour résolue le jour même, parties, temps moyens et meilleurs temps par niveau.
+- **Mode Niveaux** : dans chaque jeu, 100 niveaux fixes (les mêmes pour tous) de difficulté croissante, générés à l'avance et vérifiés (`<jeu>/levels.js`). Le niveau suivant s'ouvre quand le précédent est réussi, 1 à 3 étoiles par niveau, sélecteur par blocs de 10, progression affichée sur l'accueil (API `Cogito.levels`).
 - **Archives** : calendrier pour rejouer les grilles du jour passées (`?d=AAAAMMJJ` sur la page d'un jeu).
 - **Réglages** : thème automatique, sombre ou clair ; sons ; vibrations.
 - **Tutoriel interactif** à la première ouverture de chaque jeu (petits exercices guidés à résoudre), à revoir avec « Comment jouer ? ».
@@ -22,7 +23,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Cube** : faire sortir toutes les flèches dessinées sur les faces d'un cube en 3D, sans qu'elles se bloquent.
   - Glisser pour tourner le cube, pincer (ou + / −) pour zoomer, toucher une flèche pour la lancer ; indice
   - Cube du jour : 10×10, 4 vies, le même pour tout le monde
-  - Mode Niveaux : 3×3 à 7×7 par face, 3 vies, progression sauvegardée
+  - Mode Niveaux : 100 niveaux de 3×3 à 12×12 par face, 3 vies
   - Difficultés chronométrées avec record : Difficile 9×9 (3 vies), Expert 12×12 (4), Maître 15×15 (5), Légendaire 20×20 (5), Titan 25×25 (6)
   - Cubes toujours solubles (construits pour qu'un ordre de sortie existe)
   - Sur les grands cubes (9×9 et plus), environ un tiers des flèches passent d'une face à l'autre
@@ -52,4 +53,5 @@ Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
 1. Créer un dossier (ex. `sudoku/`) avec son `index.html`.
 2. Ajouter une ligne dans `GAMES` de `index.html` (menu).
 3. Charger `../cogito.js` dans son `<head>`, appeler `Cogito.win(...)` à la victoire et utiliser `Cogito.day()` pour la grille du jour ; ajouter ses étapes de tutoriel dans `cogito.js`.
-4. Ajouter ses fichiers à la liste `F` de `sw.js` et changer le numéro de version du cache.
+4. Ajouter ses 100 niveaux dans `levels.js` et le mode Niveaux via `Cogito.levels`.
+5. Ajouter ses fichiers à la liste `F` de `sw.js` et changer le numéro de version du cache.

@@ -10,6 +10,7 @@
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <meta name="theme-color" content="#1c2127">
 <script src="../cogito.js"></script>
+<script src="levels.js" defer></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -41,12 +42,18 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 .mode{display:flex;gap:6px;margin-bottom:12px}
 .mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
 .mode button[aria-pressed=true]{border-color:var(--ink)}
+#lvbar{display:none;gap:6px;margin-bottom:8px}
+#lvbar button{background:var(--panel);border-radius:12px;min-height:52px;line-height:1.15;display:grid;place-items:center;padding:7px 10px}
+#lvbar #lvPick{flex:1}#lvbar button small{color:var(--mute);font-size:13px}
+#lvbar #lvPrev,#lvbar #lvNext{width:52px;font-size:20px}
+#lvbar button:disabled{opacity:.35}
 </style>
 <main>
 <a id="back" href="../">‹ Cogito</a>
 <header><div><h1>Parking</h1><div id="date"></div></div><div id="timer">0:00</div></header>
 <div class="lv" id="lv"></div>
-<div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button></div>
+<div id="lvbar"><button id="lvPrev" aria-label="Niveau précédent">‹</button><button id="lvPick" aria-label="Choisir un niveau"></button><button id="lvNext" aria-label="Niveau suivant">›</button></div>
+<div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button><button id="mLev" aria-pressed="false">Niveaux</button></div>
 
 <style>
 .stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:16px}
@@ -102,13 +109,14 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <ul>
 <li>Faites glisser les voitures (2 cases) et les camions (3 cases) du bout du doigt. Chaque véhicule ne se déplace que dans le sens de sa longueur, sans en sauter un autre ni sortir de la grille.</li>
 <li>Le but : conduire la voiture <b>rouge</b> jusqu’à la sortie, à droite de la 3<sup>e</sup> ligne (la flèche dorée).</li>
+<li>Mode <b>Niveaux</b> : 100 niveaux fixes, de plus en plus longs (de 3 coups à plus de 40) avec de plus en plus de véhicules. Le niveau suivant s’ouvre quand le précédent est réussi. Étoiles : 3 à l’optimum, 2 jusqu’à +50 % de coups ; un indice utilisé plafonne à 2 étoiles, plusieurs indices à 1 étoile.</li>
 <li>Un <b>coup</b> est un glissement d’un véhicule, de une ou plusieurs cases d’un coup. Reculer un véhicule compte aussi.</li>
 </ul>
 <p>Le niveau dépend du nombre minimal de coups : Facile 5 à 9, Moyen 10 à 17, Difficile 18 à 29, Expert 30 et plus. L’« Optimum » est ce minimum, calculé par le programme.</p>
 <p>« Indice » montre le véhicule à déplacer et sa destination dans une solution la plus courte depuis la position actuelle.</p>
 </details>
 </main>
-<div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wClose">Admirer la grille</button></div></div>
+<div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLev" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
 
 <script type="text/plain" id="core">
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -281,7 +289,7 @@ const COL2=COL.map(c=>[c[0]+' clair',c[1]+(c[1]==='ambre'||c[1]==='sable'||c[1]=
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let lv=Math.min(Math.max(store.get('parking.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,hint=null,els=[];
+let lvm=false,hn=0,lvn=1,lv=Math.min(Math.max(store.get('parking.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,hint=null,els=[];
 
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();
@@ -289,8 +297,20 @@ function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-
 renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('parking.lv',lv);
   [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
-function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
-$('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
+function setMode(d){lvm=false;daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);$('mLev').setAttribute('aria-pressed',false);$('lv').style.display='';$('lvbar').style.display='none';load()}
+$('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>{if(lvm)setMode(false);else newGrid()};
+// ===== Mode Niveaux (100 niveaux fixes, window.LEVELS = ['optimum|h f l p …', …]) =====
+const LG='parking',LN=()=>(window.LEVELS||[]).length||100;
+function lvParse(n){const q=(window.LEVELS||[])[n-1];if(!q)return null;const[o,s]=q.split('|');return{opt:+o,V:s.split(' ').map(t=>({h:+t[0],f:+t[1],l:+t[2],p:+t[3]})),seed:n,lvl:'L'}}
+const lvSec=n=>{const a=LEVELS[n-1],b=LEVELS[n+8];return a&&b?a.split('|')[0]+'–'+b.split('|')[0]+' coups':''};
+function lvBar(){const u=Cogito.levels.unlocked(LG);$('lvPick').innerHTML=`Niveau ${lvn}/${Cogito.levels.N}<small>${P?P.opt+' coups au mieux · '+P.V.length+' véhicules':''}</small>`;
+  $('lvPrev').disabled=lvn<=1;$('lvNext').disabled=lvn>=u}
+function setLvm(){lvm=true;daily=false;lvn=Cogito.levels.cur(LG);$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',false);$('mLev').setAttribute('aria-pressed',true);$('lv').style.display='none';$('lvbar').style.display='flex';load()}
+function goLv(n){lvn=n;Cogito.levels.setCur(LG,n);load()}
+function openPick(){if(!window.LEVELS)return;if(tick){elapsed=Math.floor((Date.now()-t0)/1000);save()}Cogito.levels.pick(LG,{title:'Parking',cur:lvn,section:lvSec,onPick:goLv,onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
+$('mLev').onclick=()=>{if(!lvm)setLvm()};$('lvPick').onclick=openPick;
+$('lvPrev').onclick=()=>{if(lvn>1)goLv(lvn-1)};$('lvNext').onclick=()=>{if(lvn<Cogito.levels.unlocked(LG))goLv(lvn+1)};
+$('wLev').onclick=()=>{$('win').style.display='none';openPick()};
 $('cells').innerHTML=Array.from({length:36},(_,i)=>`<i${(i/6|0)===2?' class="ex"':''}></i>`).join('');
 
 // ===== Génération : cache local + worker (repli local) =====
@@ -327,6 +347,12 @@ const TIP0='Faites glisser les véhicules pour dégager la voiture <b>rouge</b> 
 function tip(h){$('tip').innerHTML=h}
 function load(){
   clearTimeout(winT);
+  if(lvm){clearInterval(tick);$('busy').style.display='none';const p=lvParse(lvn);if(!p)return;
+    P=p;const sv=store.get(key(),null);
+    pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.V.length?sv.pos:P.V.map(v=>v.p);
+    hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0;hint=null;
+    build();tip(done?'<b>Niveau déjà réussi.</b> « Recommencer » pour le rejouer.':TIP0);
+    $('opt').textContent=P.opt;stats();startTimer();lvBar();return}
   const l=lv;let seed;
   if(daily)seed=dseed(l);
   else{const ck='parking.cur.'+l,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
@@ -337,7 +363,7 @@ function load(){
     P=p;P.seed=seed;P.lvl=l;
     const sv=store.get(key(),null);
     pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.V.length?sv.pos:P.V.map(v=>v.p);
-    hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hint=null;
+    hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0;hint=null;
     build();
     tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':TIP0);
     $('opt').textContent=P.opt;stats();startTimer();pregen();
@@ -349,7 +375,7 @@ function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;s
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
 const starsOf=(m,o)=>m<=o?3:m<=Math.ceil(o*1.5)?2:1;
-function save(){if(P)store.set(key(),{pos,hist,el:elapsed,done})}
+function save(){if(P)store.set(key(),{pos,hist,el:elapsed,done,hn})}
 function stats(){$('mv').textContent=hist.length}
 
 // ===== Rendu =====
@@ -398,6 +424,8 @@ window.addEventListener('pointerup',endDrag);window.addEventListener('pointercan
 
 function win(){
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  if(lvm)return winLv();
+  $('wLev').style.display='none';$('win').querySelector('h2').textContent='Bravo\u00a0!';$('wNext').style.display='';$('wNext').textContent='Nouvelle grille';
   const bk='parking.best.'+P.lvl,bm='parking.bestm.'+P.lvl,best=store.get(bk,null),bmv=store.get(bm,null),m=hist.length;
   const rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   const recM=!bmv||m<bmv;if(recM)store.set(bm,m);
@@ -411,30 +439,43 @@ function win(){
   const r=els[0];r.classList.add('out');r.style.left='118%';
   const pw=P;winT=setTimeout(()=>{if(P===pw)$('win').style.display='grid'},800);
 }
+function winLv(){
+  const m=hist.length,cap=hn===0?3:hn===1?2:1,stars=Math.min(starsOf(m,P.opt),cap),n=lvn,last=n>=Cogito.levels.N;
+  Cogito.levels.done(LG,n,stars);Cogito.win('parking',{l:'Niveau '+n,t:elapsed});
+  $('win').querySelector('h2').textContent='Niveau '+n+' réussi';
+  $('wStars').innerHTML=[1,2,3].map(i=>`<span${i>stars?' class="off"':''}>★</span>`).join('');
+  $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 100 niveaux\u00a0!':'');
+  $('wNext').style.display=last?'none':'';$('wNext').textContent='Niveau suivant';$('wLev').style.display='';
+  try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  tip('<b>Sortie atteinte !</b>');
+  const r=els[0];r.classList.add('out');r.style.left='118%';
+  const pw=P;winT=setTimeout(()=>{if(P===pw)$('win').style.display='grid'},800);
+}
 let winT=0;
 
 // ===== Outils =====
 function applyPos(){els.forEach((el,i)=>{el.classList.remove('out','drag');el.style.opacity='';place(i,pos[i],el)})}
 $('bUndo').onclick=()=>{if(done||!hist.length||drag)return;const[i,p]=hist.pop();pos[i]=p;clearHint();applyPos();stats();save();tip(TIP0)};
-$('bReset').onclick=()=>{if(done||!hist.length||drag)return;pos=P.V.map(v=>v.p);hist=[];clearHint();applyPos();stats();save();tip('Parking remis en place. Le chronomètre continue.')};
+$('bReset').onclick=()=>{if(lvm&&done&&!drag){pos=P.V.map(v=>v.p);hist=[];elapsed=0;hn=0;done=false;clearHint();applyPos();stats();save();tip(TIP0);startTimer();return}
+  if(done||!hist.length||drag)return;pos=P.V.map(v=>v.p);hist=[];clearHint();applyPos();stats();save();tip('Parking remis en place. Le chronomètre continue.')};
 $('bHint').onclick=()=>{
   if(done||!P||drag)return;clearHint();
   const sol=E.solveFrom(P.V,pos);if(!sol||!sol.length)return;
   const[i,q]=sol[0],v=P.V[i],p=pos[i],n=Math.abs(q-p);
-  hint={i,q};els[i].classList.add('hint');
+  hint={i,q};hn++;save();els[i].classList.add('hint');
   const g=document.createElement('div');g.className='ghost';
   g.style.width=els[i].style.width;g.style.height=els[i].style.height;g.innerHTML='<i></i>';place(i,q,g);$('cars').appendChild(g);
   const dir=v.h?(q>p?'vers la droite':'vers la gauche'):(q>p?'vers le bas':'vers le haut');
   const nm=nameOf(i);
   tip(`<b>Indice :</b> déplacez ${nm} ${dir} de ${n} case${n>1?'s':''} (zone en pointillés). Il reste ${sol.length} coup${sol.length>1?'s':''} au mieux.`);
 };
-$('wNext').onclick=()=>{$('win').style.display='none';newGrid()};
-$('wClose').onclick=()=>{$('win').style.display='none';tip('<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
+$('wNext').onclick=()=>{$('win').style.display='none';if(lvm)goLv(Math.min(lvn+1,Cogito.levels.N));else newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';tip(lvm?'<b>Résolu !</b> Passez au niveau suivant ou ouvrez « Niveaux ».':'<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
 window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
 {const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 
 // accès pour les tests
-window.__parking={LV,generate:(l,s)=>E.genPuzzle(l,s),solve:(V,p)=>E.solveFrom(V,p),cur:()=>P,pos:()=>pos.slice(),hist:()=>hist.slice()};
+window.__parking={lvl:()=>({lvm,lvn}),LV,generate:(l,s)=>E.genPuzzle(l,s),solve:(V,p)=>E.solveFrom(V,p),cur:()=>P,pos:()=>pos.slice(),hist:()=>hist.slice()};
 
 load();
 }

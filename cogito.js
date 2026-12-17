@@ -167,8 +167,73 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     C: { bg: '#1c2127', panel: '#262d36', board: '#161a1f', cell: '#242b34', cell2: '#2c343e', line: '#2f3740', ink: '#e6e8eb', mute: '#9aa3ad', acc: '#e0a458', bad: '#d9695f', ok: '#7fb08a' },
     fmt: s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'),
     // Teinte sombre d'une couleur (fond de zone sur le thème ardoise) : mélange avec la couleur des cases
-    tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') }
+    tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') },
+    levels: Levels()
   };
+
+  /* ---------- Mode Niveaux : 100 niveaux fixes par jeu, difficulté croissante ----------
+     Progression : localStorage 'cogito.lv.<jeu>' = { d: { "n": étoiles (1 à 3) }, c: dernier niveau ouvert }.
+     Un niveau est ouvert quand le précédent est réussi ; les niveaux réussis se rejouent librement. */
+  function Levels() {
+    const N = 100, K = g => 'cogito.lv.' + g;
+    const get = g => { const v = LS.get(K(g), null); return v && v.d ? v : { d: {}, c: 1 } };
+    const stars = (g, n) => get(g).d[n] || 0;
+    const count = g => Object.keys(get(g).d).length;
+    const unlocked = g => { const d = get(g).d; let u = 1; while (u < N && d[u]) u++; return u };
+    const cur = g => Math.max(1, Math.min(get(g).c || 1, unlocked(g)));
+    const setCur = (g, n) => { const v = get(g); v.c = n; LS.set(K(g), v) };
+    // Niveau réussi : garde le meilleur nombre d'étoiles ; renvoie true si c'est la première réussite
+    const done = (g, n, s) => { const v = get(g), first = !v.d[n]; v.d[n] = Math.max(v.d[n] || 0, Math.min(3, s || 1)); LS.set(K(g), v); return first };
+    let cssOn = false;
+    function css() {
+      if (cssOn) return; cssOn = true;
+      const s = document.createElement('style');
+      s.textContent = `.cg-lvp{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,12,15,.65);padding:12px}
+.cg-lvp>div{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:min(440px,100%);max-height:min(640px,92vh);display:flex;flex-direction:column;overflow:hidden;color:var(--ink)}
+.cg-lvp header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);margin:0}
+.cg-lvp header b{font-size:18px}.cg-lvp header span{color:var(--mute);font-size:14px}
+.cg-lvp header button{background:var(--panel);border:0;color:var(--ink);border-radius:10px;min-width:40px;min-height:40px;font-size:18px;cursor:pointer}
+.cg-lvp .bar{height:4px;background:var(--panel2)}.cg-lvp .bar i{display:block;height:100%;background:var(--acc)}
+.cg-lvp .sc{overflow:auto;padding:4px 14px 14px;-webkit-overflow-scrolling:touch}
+.cg-lvp h4{margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.cg-lvp .g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.cg-lvp .g button{aspect-ratio:1;border:0;border-radius:11px;background:var(--panel);color:var(--ink);font:600 17px var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:0}
+.cg-lvp .g button small{font-size:10px;letter-spacing:1px;color:var(--acc);line-height:1}
+.cg-lvp .g button.ok{background:var(--panel2)}
+.cg-lvp .g button.nx{background:var(--acc);color:var(--on-acc)}.cg-lvp .g button.nx small{color:var(--on-acc)}
+.cg-lvp .g button.cur{outline:2px solid var(--acc);outline-offset:2px}
+.cg-lvp .g button:disabled{opacity:.35;cursor:default}`;
+      document.head.appendChild(s);
+    }
+    /* Sélecteur de niveau. o : { title, cur (niveau en cours), onPick(n), section(n) → libellé du bloc de 10 niveaux commençant à n (ex. « 6×6 ») } */
+    function pick(g, o) {
+      o = o || {}; css();
+      const v = get(g), u = unlocked(g), c = o.cur || cur(g), nb = count(g);
+      const w = document.createElement('div'); w.className = 'cg-lvp'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+      let h = '';
+      for (let a = 1; a <= N; a += 10) {
+        const lab = o.section ? o.section(a) : '';
+        h += `<h4>Niveaux ${a} à ${a + 9}${lab ? ' · ' + lab : ''}</h4><div class="g">`;
+        for (let n = a; n < a + 10; n++) {
+          const s = v.d[n] || 0, locked = n > u;
+          h += `<button data-n="${n}" class="${s ? 'ok' : n === u ? 'nx' : ''}${n === c ? ' cur' : ''}" ${locked ? 'disabled aria-label="Niveau ' + n + ' verrouillé"' : 'aria-label="Niveau ' + n + (s ? ', réussi' : '') + '"'}>${n}${s ? `<small>${'★'.repeat(s)}</small>` : ''}</button>`;
+        }
+        h += '</div>';
+      }
+      w.innerHTML = `<div><header><div><b>${o.title || 'Niveaux'}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb}%"></i></div><div class="sc">${h}</div></div>`;
+      const close = () => { document.removeEventListener('keydown', onKey); w.remove(); o.onClose && o.onClose() };
+      const onKey = e => { if (e.key === 'Escape') close() };
+      document.addEventListener('keydown', onKey);
+      w.onclick = e => {
+        if (e.target === w || e.target.closest('.x')) return close();
+        const b = e.target.closest('button[data-n]'); if (!b || b.disabled) return;
+        const n = +b.dataset.n; setCur(g, n); document.removeEventListener('keydown', onKey); w.remove(); o.onPick && o.onPick(n);
+      };
+      document.body.appendChild(w);
+      const t = w.querySelector(`button[data-n="${Math.min(c, u)}"]`); if (t) t.scrollIntoView({ block: 'center' });
+    }
+    return { N, get, stars, count, unlocked, cur, setCur, done, pick };
+  }
 })();
 
 /* ---------- Tutoriels interactifs (première ouverture, puis « Comment jouer ? ») ---------- */
