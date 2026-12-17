@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#151a21">
+<script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -468,10 +469,10 @@ const KING='<svg viewBox="0 0 24 24"><path d="M3 7.5 7.3 11 12 4l4.7 7L21 7.5 19
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let hl2=[],K=store.get('rois.k',1)===2?2:1,shown=[],lv=0,daily=true,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],worker=null;
+let hints=0,hl2=[],K=store.get('rois.k',1)===2?2:1,shown=[],lv=0,daily=true,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],worker=null;
 
-function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function today(){return Cogito.day()}
+$('date').textContent=Cogito.dateLabel();
 
 const PF=()=>K>1?'rois2.':'rois.';
 const CUR=()=>LVS[K][lv];
@@ -529,7 +530,7 @@ function load(){
     if(CUR()!==L)return;
     P={n:L.n,K,seed,reg:p.reg,q:p.q,lvl:p.lvl};
     const sv=store.get(key(),null);
-    st=sv?sv.st:new Array(L.n*L.n).fill(0);elapsed=sv?sv.el:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
+    st=sv?sv.st:new Array(L.n*L.n).fill(0);elapsed=sv?sv.el:0;hints=sv?sv.h||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':'Touchez une case : un point, puis un roi (les cases qu’il bloque se marquent seules). Glissez pour poser plusieurs points.');
     build();draw();startTimer();pregen();
   },K,0,f=>{pr=Math.max(pr,f);$('bBar').firstChild.style.width=Math.round(Math.min(.97,pr)*100)+'%'});
@@ -539,8 +540,8 @@ function newGrid(){const n=CUR().n,nk=PF()+'next.'+n;store.set(PF()+'cur.'+n,sto
 
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function showTime(){$('timer').textContent=fmt(elapsed)}
-function save(){store.set(key(),{st,el:elapsed,done})}
+function showTime(){$('timer').textContent=fmt(elapsed)+(hints?` · ${hints} indice${hints>1?'s':''}`:'')}
+function save(){store.set(key(),{st,el:elapsed,done,h:hints})}
 
 function build(){
   const n=P.n,b=$('board');b.style.gridTemplateColumns=b.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
@@ -575,8 +576,9 @@ function draw(){
 function check(){
   const{Q,bad}=conflicts();
   if(Q.length===P.n*P.K&&!bad.size){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
-    const bk=(P.K>1?'rois2.':'rois.')+'best.'+P.n,best=store.get(bk,null);const rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
-    $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+    const bk=(P.K>1?'rois2.':'rois.')+'best.'+P.n,best=store.get(bk,null);const rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
+    $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}`+(hints?` avec ${hints} indice${hints>1?'s':''} (le record ne compte que les grilles sans indice).`:', sans indice.')+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
+  Cogito.win('rois',{daily,l:CUR().name+' '+P.n+'×'+P.n+(P.K>1?' · 2 rois':''),t:elapsed,h:hints});
     $('win').style.display='grid'}
 }
 function autoDots(old){const n=P.n,Q=[],cr=new Int8Array(n),cc=new Int8Array(n),cg=new Int8Array(n);
@@ -612,7 +614,7 @@ $('bWand').onclick=()=>{if(done)return;const n=P.n,sol=new Set(P.q);
 function tip(h){$('tip').innerHTML=h}
 const UNIT={row:'cette ligne',col:'cette colonne',reg:'cette zone'};
 $('bHint').onclick=()=>{
-  if(done)return;const n=P.n,sol=new Set(P.q);
+  if(done)return;hints++;save();showTime();const n=P.n,sol=new Set(P.q);
   const wrongK=st.map((v,i)=>v===2&&!sol.has(i)?i:-1).filter(i=>i>=0);
   if(wrongK.length){hl=wrongK;hl2=[];draw();return tip('<b>Ce roi est mal placé.</b> Retirez-le avant de continuer.')}
   const wrongD=st.map((v,i)=>(v===1||v===3)&&sol.has(i)?i:-1).filter(i=>i>=0);

@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#151a21">
+<script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -235,8 +236,8 @@ const TIP0='Reliez chaque point à son jumeau, sans croiser les liens, et rempli
 
 let lv=Math.min(Math.max(store.get('liens.lv',0),0),LV.length-1),daily=true,P=null,paths=[],dotC=null,hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],drag=false,snap=null,cur=-1;
 
-function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function today(){return Cogito.day()}
+$('date').textContent=Cogito.dateLabel();
 const CUR=()=>LV[lv];
 function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
 renderLv();
@@ -314,7 +315,12 @@ function stepTo(c,j){ // j voisin orthogonal du bout du lien c
   if(o>=0&&o!==c){const q=paths[o];q.length=q.indexOf(j)}
   p.push(j);return true;
 }
-function moveTo(i){
+// doigt passé en diagonale (coin de case) : on tente les deux trajets en L
+function moveTo(i){if(cur<0)return false;const n=P.n;if(lineTo(i))return true;
+  const e=paths[cur][paths[cur].length-1];if(e===undefined||e===i)return false;const lr=e/n|0,lc=e%n,ir=i/n|0,ic=i%n;if(lr===ir||lc===ic)return false;
+  for(const k of[lr*n+ic,ir*n+lc]){const S=paths.map(q=>q.slice());if(lineTo(k)&&paths[cur][paths[cur].length-1]===k&&lineTo(i)&&paths[cur][paths[cur].length-1]===i)return true;paths=S}
+  return false}
+function lineTo(i){
   if(cur<0)return false;const p=paths[cur],n=P.n,last=p[p.length-1];if(i===last)return false;
   const lr=last/n|0,lc=last%n,ir=i/n|0,ic=i%n;
   if(lr!==ir&&lc!==ic)return false;
@@ -334,6 +340,7 @@ function check(){
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
   const bk='liens.best.'+P.n,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  Cogito.win('liens',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Résolu !</b>');
   $('win').style.display='grid';draw();

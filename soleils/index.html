@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#151a21">
+<script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -170,8 +171,8 @@ const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2A9 9 0
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let lv=Math.min(store.get('soleils.lv',0),LVS.length-1),daily=true,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
-function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function today(){return Cogito.day()}
+$('date').textContent=Cogito.dateLabel();
 const CUR=()=>LVS[lv];
 function renderLv(){$('lv').innerHTML=LVS.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
 renderLv();
@@ -224,6 +225,7 @@ function check(){if(st.includes(0))return;const{bad}=errors();if(bad.size)return
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
   const bk='soleils.best.'+P.lv,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`${LVS[P.lv].name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  Cogito.win('soleils',{daily,l:LVS[P.lv].name+' '+P.n+'×'+P.n,t:elapsed});
   setTimeout(()=>$('win').style.display='grid',350)}
 function set(ch){if(done||!ch.length)return;hist.push(ch.map(([i])=>[i,st[i]]));ch.forEach(([i,v])=>st[i]=v);hl=[];hl2=[];draw();save();check()}
 

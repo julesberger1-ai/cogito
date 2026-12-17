@@ -2,16 +2,26 @@
 
 Collection de casse-tête logiques, jouable dans le navigateur et installable sur téléphone (fonctionne hors-ligne).
 
+## Pour toute l'app
+- **Défis du jour** : chaque jeu a sa grille du jour (même grille pour tout le monde) ; l'accueil indique ceux qui sont faits.
+- **Séries et statistiques** : jours consécutifs avec au moins une grille du jour résolue le jour même, parties, temps moyens et meilleurs temps par niveau.
+- **Archives** : calendrier pour rejouer les grilles du jour passées (`?d=AAAAMMJJ` sur la page d'un jeu).
+- **Réglages** : thème automatique, sombre ou clair ; sons ; vibrations.
+- **Tutoriel** à la première ouverture de chaque jeu, à revoir avec « Comment jouer ? ».
+- Le code commun est dans `cogito.js`.
+
 ## Casse-tête
 - **Rois** : un roi par ligne, par colonne et par zone de couleur, sans que deux rois se touchent (même en diagonale).
   - Mode 1 roi : Difficile 12×12, Expert 13×13, Maître 14×14, Légendaire 15×15
   - Mode 2 rois : Difficile 9×9, Expert 10×10, Légendaire 11×11 (raisonnement par l'absurde parfois nécessaire, toujours sans deviner)
-  - Grilles générées à solution unique, grille du jour, indices expliqués, vérification, chronomètre et records
+  - Grilles générées à solution unique, grille du jour, indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, chronomètre et records
 - **Blocs** : poser des pièces sur un plateau 8×8 pour compléter lignes et colonnes (glisser-déposer).
   - Trois pièces à la fois, combos, bonus plateau vidé, record et partie sauvegardés automatiquement
+  - Défi du jour : la même suite de pièces pour tout le monde, meilleur score du jour
 
 - **Cube** : faire sortir toutes les flèches dessinées sur les faces d'un cube en 3D, sans qu'elles se bloquent.
   - Glisser pour tourner le cube, pincer (ou + / −) pour zoomer, toucher une flèche pour la lancer ; indice
+  - Cube du jour : 10×10, 4 vies, le même pour tout le monde
   - Mode Niveaux : 3×3 à 7×7 par face, 3 vies, progression sauvegardée
   - Difficultés chronométrées avec record : Difficile 9×9 (3 vies), Expert 12×12 (4), Maître 15×15 (5), Légendaire 20×20 (5), Titan 25×25 (6)
   - Cubes toujours solubles (construits pour qu'un ordre de sortie existe)
@@ -23,10 +33,11 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Solution unique, grille du jour, indices, chronomètre et records
 - **Pixels** : nonogramme (Picross) — noircir les cases d'après les indices des lignes et colonnes pour révéler un dessin.
   - Facile 5×5, Moyen 10×10, Difficile 12×12, Expert 15×15
-  - Solution unique trouvable ligne par ligne sans deviner, marquage ×, grille du jour, indices, chronomètre et records
+  - Chaque grille cache un vrai dessin (45 dessins, aussi en miroir), tous vérifiés : solution unique trouvable ligne par ligne sans deviner
+  - Marquage ×, grille du jour, indices, chronomètre et records
 - **Parking** : dans l'esprit de Rush Hour — faire glisser voitures et camions pour faire sortir la voiture rouge.
   - Facile, Moyen, Difficile, Expert (selon le nombre minimal de coups)
-  - Nombre de coups optimal affiché, indice (prochain coup optimal), annulation, chronomètre et records
+  - Note sur 3 étoiles (3 à l'optimum, 2 jusqu'à 50 % de coups en plus), nombre de coups optimal affiché, indice (prochain coup optimal), annulation, chronomètre et records
 - **Liens** : dans l'esprit de Flow — relier chaque paire de couleurs sans croiser les tubes, en remplissant toute la grille.
   - Facile 5×5, Moyen 7×7, Difficile 8×8, Expert 10×10
   - Solution unique, grille du jour, indices, chronomètre et records
@@ -39,4 +50,5 @@ Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
 ## Ajouter un casse-tête
 1. Créer un dossier (ex. `sudoku/`) avec son `index.html`.
 2. Ajouter une ligne dans `GAMES` de `index.html` (menu).
-3. Ajouter ses fichiers à la liste `F` de `sw.js` et changer le numéro de version du cache.
+3. Charger `../cogito.js` dans son `<head>`, appeler `Cogito.win(...)` à la victoire et utiliser `Cogito.day()` pour la grille du jour ; ajouter ses étapes de tutoriel dans `cogito.js`.
+4. Ajouter ses fichiers à la liste `F` de `sw.js` et changer le numéro de version du cache.

@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#151a21">
+<script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -230,8 +231,8 @@ const TIP0='Tracez un chemin depuis le <b>1</b> : passez par les numéros dans l
 
 let lv=Math.min(Math.max(store.get('fil.lv',0),0),LV.length-1),daily=true,P=null,path=[],hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],drag=false,snap=null;
 
-function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function today(){return Cogito.day()}
+$('date').textContent=Cogito.dateLabel();
 const CUR=()=>LV[lv];
 function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
 renderLv();
@@ -304,7 +305,12 @@ function stepTo(c){ // c voisin orthogonal du bout du chemin
   const m=P.nums[c];if(m&&m!==r+1)return false;
   path.push(c);return true;
 }
-function moveTo(i){
+// doigt passé en diagonale (coin de case) : on tente les deux trajets en L
+function moveTo(i){const n=P.n;if(lineTo(i))return true;
+  const e=path[path.length-1];if(e===undefined||e===i)return false;const lr=e/n|0,lc=e%n,ir=i/n|0,ic=i%n;if(lr===ir||lc===ic)return false;
+  for(const k of[lr*n+ic,ir*n+lc]){const S=path.slice();if(lineTo(k)&&path[path.length-1]===k&&lineTo(i)&&path[path.length-1]===i)return true;path=S}
+  return false}
+function lineTo(i){
   if(!path.length)return false;const n=P.n,last=path[path.length-1];if(i===last)return false;
   const lr=last/n|0,lc=last%n,ir=i/n|0,ic=i%n;
   if(lr!==ir&&lc!==ic)return false;
@@ -323,6 +329,7 @@ function check(){
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
   const bk='fil.best.'+P.n,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  Cogito.win('fil',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Résolu !</b>');
   $('win').style.display='grid';draw();

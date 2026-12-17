@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#151a21">
+<script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -30,7 +31,9 @@ main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
 h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 #date{color:var(--mute);font-size:16px}
-#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#wStars{font-size:40px;letter-spacing:6px;line-height:1.1;margin:2px 0 4px;color:var(--acc)}
+#wStars .off{color:var(--panel2)}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
 .lv button small{color:var(--mute);font-size:14px}
@@ -106,7 +109,7 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 <p>« Indice » montre le véhicule à déplacer et sa destination dans une solution la plus courte depuis la position actuelle.</p>
 </details>
 </main>
-<div id="win"><div><h2>Bravo&nbsp;!</h2><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wClose">Admirer la grille</button></div></div>
+<div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wClose">Admirer la grille</button></div></div>
 
 <script type="text/plain" id="core">
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -280,8 +283,8 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 
 let lv=Math.min(Math.max(store.get('parking.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,hint=null,els=[];
 
-function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function today(){return Cogito.day()}
+$('date').textContent=Cogito.dateLabel();
 function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.r} coups</small></button>`).join('')}
 renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('parking.lv',lv);
@@ -344,6 +347,7 @@ function newGrid(){const nk='parking.next.'+lv;store.set('parking.cur.'+lv,store
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
+const starsOf=(m,o)=>m<=o?3:m<=Math.ceil(o*1.5)?2:1;
 function save(){if(P)store.set(key(),{pos,hist,el:elapsed,done})}
 function stats(){$('mv').textContent=hist.length}
 
@@ -396,7 +400,10 @@ function win(){
   const bk='parking.best.'+P.lvl,bm='parking.bestm.'+P.lvl,best=store.get(bk,null),bmv=store.get(bm,null),m=hist.length;
   const rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   const recM=!bmv||m<bmv;if(recM)store.set(bm,m);
-  $('wTxt').textContent=`${LV[P.lvl].name} résolu en ${m} coup${m>1?'s':''} (optimum : ${P.opt})`+(m<=P.opt?', parfait\u00a0!':'.')+` Temps : ${fmt(elapsed)}.`+(rec?' Nouveau record de temps\u00a0!':` Record : ${fmt(best)}.`)+(recM&&!(m<=P.opt)?' Meilleur nombre de coups\u00a0!':'');
+  const sk='parking.stars.'+P.lvl,stars=starsOf(m,P.opt);
+  $('wStars').innerHTML=[1,2,3].map(i=>`<span${i>stars?' class="off"':''}>★</span>`).join('');
+  $('wTxt').textContent=`${LV[P.lvl].name} : ${m} coup${m>1?'s':''} / ${P.opt} optimal`+(m<=P.opt?', parfait\u00a0!':` (${m-P.opt} de plus). 3 étoiles à ${P.opt} coups, 2 jusqu’à ${Math.ceil(P.opt*1.5)}.`)+` Temps : ${fmt(elapsed)}.`+(rec?' Nouveau record de temps\u00a0!':` Record : ${fmt(best)}.`)+(recM&&!(m<=P.opt)?' Meilleur nombre de coups\u00a0!':'');
+  Cogito.win('parking',{daily,l:LV[P.lvl].name,t:elapsed,stars});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Sortie atteinte !</b>');
   // la voiture rouge quitte le parking

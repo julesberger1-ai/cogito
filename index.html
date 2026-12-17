@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#151a21">
+<script src="cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -27,6 +28,40 @@ a.card:active{transform:scale(.985)}
 .card h2{font-size:28px;line-height:1.05;margin:0 0 4px}
 .card p{margin:0;color:var(--mute);font-size:16px}
 .card .rec{margin-top:6px;color:var(--ink);font-size:15px}
+.card h2 .bd{font-size:14px;font-weight:600;vertical-align:middle;margin-left:8px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--mute);white-space:nowrap}
+.card h2 .bd.ok{background:#3f8f5a;color:#fff}
+.today{background:var(--panel);border-radius:18px;padding:14px 16px;margin:0 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.today b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.today span{color:var(--mute);font-size:15px}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.nav button,.sh button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:46px;cursor:pointer}
+dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:17px/1.45 "Crimson Pro",Georgia,serif}
+dialog.sh::backdrop{background:rgba(5,8,12,.6)}
+.sh .in{padding:18px 16px calc(24px + env(safe-area-inset-bottom));overflow:auto;max-height:88vh}
+.sh .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sh h3{font-size:30px;margin:0;line-height:1.1}
+.sh .x{width:44px;min-height:44px;font-size:22px}
+.sh h4{font-size:21px;margin:18px 0 6px}
+.sh table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+.sh td,.sh th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right}
+.sh td:first-child,.sh th:first-child{text-align:left}
+.sh th{color:var(--mute);font-weight:400}
+.sh .mute{color:var(--mute);font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:6px 0 4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sw{width:58px;min-height:34px!important;border-radius:20px!important;position:relative;background:var(--line)!important}
+.sw::after{content:'';position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--mute);transition:left .15s}
+.sw[aria-checked=true]{background:#3f8f5a!important}.sw[aria-checked=true]::after{left:28px;background:#fff}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .h{color:var(--mute);font-size:14px}
+.cal button{min-height:42px!important;border-radius:10px!important;padding:0;position:relative}
+.cal button[disabled]{opacity:.3;cursor:default}
+.cal button.sel{outline:2px solid var(--ink)}
+.cal button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#3f8f5a}
+.mnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
+.mnav button{width:48px}
+.dl a{display:flex;justify-content:space-between;align-items:center;min-height:46px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
 .soon{border:1.5px dashed var(--line);border-radius:20px;padding:18px;color:var(--mute);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -35,9 +70,12 @@ a.card:active{transform:scale(.985)}
 <main>
 <h1>Cogito</h1>
 <p class="sub">Casse-tête logiques et jeux de réflexion.</p>
+<div class="today" id="today"></div>
+<div class="nav"><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
 <div class="g" id="list"></div>
 <p class="soon">D’autres casse-tête arrivent bientôt.</p>
 </main>
+<dialog class="sh" id="sheet"><div class="in" id="shIn"></div></dialog>
 <script>
 {
 // Pour ajouter un casse-tête : un dossier (ex. « sudoku/index.html ») et une ligne ici.
@@ -97,8 +135,69 @@ const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah"
    [P[0],P[P.length-1]].forEach(([c,r])=>s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="${f}"/>`)});
   return s+'</svg>'})()};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('list').innerHTML=GAMES.map(g=>{const r=g.rec();return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}</h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}</div></a>`}).join('');
+document.getElementById('list').innerHTML=GAMES.map(g=>{const r=g.rec();const id=g.href.replace('/',''),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}</div></a>`}).join('');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+}
+</script>
+<script>
+/* Défis du jour, statistiques, archives et réglages */
+{
+const C=Cogito,$=id=>document.getElementById(id);
+const G=[['rois','Rois'],['cube','Cube'],['blocs','Blocs'],['soleils','Soleils'],['fil','Fil'],['pixels','Pixels'],['parking','Parking'],['liens','Liens']];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jours=n=>n+(n>1?' jours':' jour');
+function summary(){const d=C.doneOn(C.realToday()),n=G.filter(([id])=>d[id]).length,s=C.streaks();
+ $('today').innerHTML=`<div><b>${n}/${G.length}</b><span>défis du jour faits</span></div><div><b>${s.cur?'🔥 '+s.cur:'0'}</b><span>${s.cur?jours(s.cur)+' de suite':'série en cours'}${s.best>s.cur?` · record ${s.best}`:''}</span></div>`}
+summary();
+
+const sh=$('sheet'),inn=$('shIn');
+function open(title,html,after){inn.innerHTML=`<div class="top"><h3>${title}</h3><button class="x" aria-label="Fermer">✕</button></div>`+html;
+ inn.querySelector('.x').onclick=()=>sh.close();if(!sh.open)sh.showModal?sh.showModal():sh.setAttribute('open','');after&&after()}
+sh.addEventListener('click',e=>{if(e.target===sh)sh.close()});
+sh.addEventListener('close',summary);
+
+/* Statistiques */
+function stats(){const s=C.streaks(),L=C.log(),since=localStorage.getItem('cogito.since');
+ let h=`<div class="today" style="background:var(--panel)"><div><b>${s.cur}</b><span>série actuelle</span></div><div><b>${s.best}</b><span>meilleure série</span></div><div><b>${L.length}</b><span>parties terminées</span></div><div><b>${L.filter(e=>e.pd).length}</b><span>grilles du jour</span></div></div>`;
+ if(!L.length)h+=`<p class="mute">Les statistiques se remplissent à chaque grille résolue. Une série compte les jours consécutifs où tu as résolu au moins une grille du jour, le jour même.</p>`;
+ G.forEach(([id,name])=>{const g=C.gameStats(id);if(!g.n)return;
+  const lv=Object.entries(g.levels),sc=lv.some(([,x])=>x.ns);
+  h+=`<h4>${name}</h4><p class="mute" style="margin:0 0 4px">${g.n} partie${g.n>1?'s':''} · ${g.daily} du jour · série ${g.streak.cur} (record ${g.streak.best})</p><table><tr><th>Niveau</th><th>Parties</th>${sc?'<th>Moyenne</th><th>Meilleur</th>':'<th>Temps moyen</th><th>Meilleur</th>'}</tr>`+
+   lv.map(([k,x])=>`<tr><td>${esc(k)}</td><td>${x.n}</td>${x.ns?`<td>${Math.round(x.sumS/x.ns).toLocaleString('fr-FR')}</td><td>${x.bestS.toLocaleString('fr-FR')}</td>`:`<td>${x.nt?C.fmt(Math.round(x.sum/x.nt)):'–'}</td><td>${x.best!=null?C.fmt(x.best):'–'}</td>`}</tr>`).join('')+'</table>'});
+ if(since)h+=`<p class="mute" style="margin-top:16px">Statistiques enregistrées depuis le ${C.label(JSON.parse(since),{day:'numeric',month:'long',year:'numeric'})}. Les records affichés sur l’accueil incluent les parties plus anciennes.</p>`;
+ open('Statistiques',h)}
+
+/* Archives */
+let ym=null,sel=null;
+function arch(){const T=C.realToday();if(!ym)ym=Math.floor(T/100);if(!sel)sel=C.shift(T,-1);
+ const y=Math.floor(ym/100),m=ym%100,first=new Date(y,m-1,1),nd=new Date(y,m,0).getDate(),off=(first.getDay()+6)%7;
+ const doneDays=new Set(C.log().filter(e=>e.pd).map(e=>e.pd));
+ let c='<div class="cal">'+['L','M','M','J','V','S','D'].map(x=>`<span class="h">${x}</span>`).join('')+'<span></span>'.repeat(off);
+ for(let d=1;d<=nd;d++){const n=ym*100+d,ok=n>=C.FIRST&&n<T;
+  c+=`<button data-n="${n}"${ok?'':' disabled'}${n===sel?' class="sel"':''}>${d}${doneDays.has(n)?'<i></i>':''}</button>`}
+ c+='</div>';
+ const mlab=first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),prev=ym%100===1?ym-89:ym-1,next=ym%100===12?ym+89:ym+1;
+ let list='';
+ if(sel&&sel<T){const dn=C.doneOn(sel);
+  list=`<h4>Grilles du ${C.label(sel)}</h4><div class="dl">`+G.map(([id,name])=>`<a href="${id}/?d=${sel}"><span>${name}</span><span class="mute">${dn[id]?'✓ '+esc(dn[id].join(', ')):'À jouer ›'}</span></a>`).join('')+'</div>'}
+ open('Archives',`<div class="mnav"><button id="mp" aria-label="Mois précédent"${prev*100+31<C.FIRST?' disabled':''}>‹</button><b>${mlab}</b><button id="mn" aria-label="Mois suivant"${next>Math.floor(T/100)?' disabled':''}>›</button></div>`+c+list+
+  '<p class="mute">Une grille d’archive compte dans les statistiques, pas dans la série.</p>',()=>{
+  $('mp').onclick=()=>{ym=prev;arch()};$('mn').onclick=()=>{ym=next;arch()};
+  inn.querySelectorAll('.cal button[data-n]').forEach(b=>b.onclick=()=>{if(b.disabled)return;sel=+b.dataset.n;arch()})})}
+
+/* Réglages */
+function sets(){const s=C.settings(),T=[['auto','Automatique'],['dark','Sombre'],['light','Clair']];
+ const sw=(k,on)=>`<button class="sw" role="switch" data-k="${k}" aria-checked="${on}" aria-label="${k}"></button>`;
+ open('Réglages',`<h4 style="margin-top:4px">Thème</h4><div class="seg" id="th">${T.map(([k,l])=>`<button data-t="${k}" aria-pressed="${s.theme===k}">${l}</button>`).join('')}</div>
+<p class="mute" style="margin:2px 0 8px">Automatique suit le réglage du téléphone. Les plateaux de jeu restent sombres.</p>
+<div class="row"><span>Sons<br><span class="mute">Petit son à chaque coup marquant et en fin de partie</span></span>${sw('sound',s.sound)}</div>
+<div class="row"><span>Vibrations<br><span class="mute">Non prises en charge sur iPhone</span></span>${sw('vib',s.vib)}</div>`,()=>{
+  $('th').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.setSetting('theme',b.dataset.t);[...$('th').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  inn.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';C.setSetting(b.dataset.k,v);b.setAttribute('aria-checked',v);
+   if(b.dataset.k==='sound'&&v)C.sfx('win',1);if(b.dataset.k==='vib'&&v)try{navigator.vibrate(20)}catch(e){}})})}
+
+document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({stats,arch,set:sets})[b.dataset.s]()};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 </script>
 <script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>

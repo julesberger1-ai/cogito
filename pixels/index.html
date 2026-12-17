@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#151a21">
+<script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
@@ -157,7 +158,16 @@ function generate(n,seed){
 </script>
 <script>
 {
-const E=new Function(document.getElementById('core').textContent+';return{generate,lineSolve,runsOf}')();
+const E=new Function(document.getElementById('core').textContent+';return{generate,lineSolve,runsOf,cluesOf,rng}')();
+// Dessins (chacun vérifié : solution unique trouvable ligne par ligne, y compris en miroir)
+const PICS={"5":[["un cœur",".#.#.##########.###...#.."],["une flèche","..#...###.#.#.#..#....#.."],["un sapin","..#...###.#####.###...#.."],["un sourire",".#.#..#.#......##..#.###."],["une tasse",".....####.#########..##.."],["une note de musique","..##...#.#..#..###..##..."],["un champignon",".###.##.#######..#...###."],["une clé","###..#.######.#.........."],["une cloche","..#...###..###.#####..#.."],["un bateau","..#....##...#..#####.###."],["un chat","#...###.###.#.######.###."],["une étoile","..#..#####.###..#.#.#...#"]],"10":[["un chat",".#....#....##..##....######....#.##.#....######..#..####...#..######.#.########..########..##.##.##."],["une maison","......##.....##.##....######...########.##########.#......#..#.##.#.#..#.##.#.#..#....#.#..########."],["un arbre","...####.....######...########.####################.########...######......##........##......######.."],["une tasse de café","..#..#.......#..#.....#..#..............#######...#######.#########..########.##.#####....##########"],["un cœur",".##....##.####..##################################.########...######.....####.......##.............."],["un bateau à voile","....#.........##........###.......####......#####.....#.....##########.########...######..##########"],["une fusée","....##.......####......#..#......#..#......####......####....#######...##.##.##..#..##..#.....##...."],["un champignon","...####....###..###.####..###############..####..#...#..#......#..#......#..#......####............."],["un poisson",".............####....#######.###.#################.#######.#...####................................."],["une clé",".###......#...#.....#..########...#.#.#..###..#.#..................................................."],["un escargot",".............#####.....#....#...#..##..#..#.#..#.#..#.#.##.##.#..#..#..#########.#########.........."],["une ampoule","..#####.....#....##..#......#..#......#..#......#...##...#.....#..#......####.....#####.......##...."],["un parapluie","....##......######...########.###########.#.##.#.#....##........##........##.....#..##......##......"],["une étoile","....##........##.......####...##########.########...######....######...###..###..##....##..#......#."],["un lapin","..#..#......#..#......#..#.....######....#.##.#....######.....####.....######....######.#..######..."]],"12":[["un chat assis",".#...#.......##.##.......#####.......#.#.#.......#####........###........#####......#######..##.#######...#.#######..#..########.#...#######...."],["un sapin de Noël",".....##..........##.........####.......######.......####......########.....######....##########.############.....##..........##........######..."],["une voiture","..........................#######.....#..#...#...#...#....#.####################################..##....##...#..#..#..#...##....##.............."],["un avion",".....##..........##.........####......########..########################.....##..........##..........##.........####.......######..............."],["un hibou",".##......##..##########.##############..####..###.##.##.##.##.##.##.##.###..#..#..##.####..####..##########..##########...########....#.#..#.#.."],["une maison","........##......##..##.....######.....########...##########.############.#........#..#.##..##.#..#.##..##.#..#........#..#....##..#.############"],["une guitare","..........##.........##.........##.........##........###......######.....#######....#####.##....####.####...#########....#######......####......"],["une baleine","...................#.#..........#.............##...######..#.#########.####.#######.########################.##########....######..............."],["un sablier","############.##########...#......#.........##.......#..#.........##..........##.........####.......######.....########...##########.############"]],"15":[["un chat endormi","...............................................#...#..........##.##..........#####.........#######........#.#.#.#..#####.##########...#.#############..#############################.##############.............................."],["un phare","......###...........#####..........#####..#.#.##..#...#..##......#####...........###............###............#.#............###...........#####..........#...#..........#####.........#######.....###########...###############"],["un renard",".#.........#....##.......##....###.....###....#############..#############..##..#####..##..#############...####...####.....####.####.......#######.........#####...........###.............#....................................."],["une fleur",".....###...........#####........##.###.##.....####.#.####....###########.....##.###.##........#####...........###.............#..............#..##.....##...#.###.....###..#.##.......###.###..........#.#............#####......"],["un bonhomme de neige","......###...........#####.........#######.........#####........##.....#.......#..#.#..#......#.......#......#..###..#.......#.....#.....#.#########.#...##.......##....#....#....#...#.....#.....#..#.....#.....#..############.."],["une ancre","......###...........#.#.#..........#...#...........###.............#..........#########..........#..............#..............#........#.....#...#.#.###....#....###.#.....#.....#...###..#...##......#######..........###......"],["un cactus",".......###...........#####......##..#####.....####.#####.....####.#####.##..####.#####.###.###########.##..##########.##......########.......#######........#####..........#####......###########.....#########.......#######...."],["un oiseau","....................###...........#####.........##.###.......#########........#######.........#######...#....#########.#.....#########.......#######.........####............#.#...........##.##................................."],["un château","#.#.#.....#.#.######.....#####.###..#.#..###..###.#####.###..###########.#..#############..#############..##.#######.##..#############..#############..#####...#####..####.....####..####.....####..####.....####.###############"]]};
+function picOf(n,seed){const L=PICS[n],R=E.rng(seed),i=Math.floor(R()*L.length),m=R()<.5,[name,a]=L[i],sol=[];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)sol.push(a[r*n+(m?n-1-c:c)]==='#'?1:0);
+  const cl=E.cluesOf(n,sol);return{n,seed,sol,rows:cl.rows,cols:cl.cols,name,idx:i}}
+// nouvelle grille : un dessin pas encore vu (on repart à zéro quand tout a été vu)
+function freshSeed(n){const k='pixels.seen.'+n;let seen=store.get(k,[]);if(seen.length>=PICS[n].length)seen=[];
+  let s=0;for(let t=0;t<200;t++){s=(Math.random()*1e9)|0;if(!seen.includes(picOf(n,s).idx))break}
+  seen.push(picOf(n,s).idx);store.set(k,seen);return s}
 const LV=[{name:'Facile',n:5},{name:'Moyen',n:10},{name:'Difficile',n:12},{name:'Expert',n:15}];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -168,8 +178,8 @@ const ICON_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Cro
 let lv=Math.min(Math.max(store.get('pixels.lv',0),0),LV.length-1),daily=true,P=null,st=[],hist=[],elapsed=0,t0=0,tick=null,done=false;
 let xmode=false,cur=-1,hl=-1,hlLine=null,bad=new Set(),G=null;
 
-function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function today(){return Cogito.day()}
+$('date').textContent=Cogito.dateLabel();
 const CUR=()=>LV[lv];
 function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
 renderLv();
@@ -179,14 +189,14 @@ $('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
 function setX(v){xmode=v;$('bMode').innerHTML=v?ICON_X:ICON_FILL;$('bMode').setAttribute('aria-pressed',v)}
 setX(false);$('bMode').onclick=()=>setX(!xmode);
 
-const key=()=>'pixels.p.'+P.n+'.'+P.seed;
+const key=()=>'pixels.p2.'+P.n+'.'+P.seed;
 function load(){
   const L=CUR(),li=lv;let seed;
   if(daily)seed=today()*100+L.n;
-  else{const ck='pixels.cur.'+L.n;seed=store.get(ck,null)||((Math.random()*1e9)|0);store.set(ck,seed)}
+  else{const ck='pixels.cur2.'+L.n;seed=store.get(ck,null)||freshSeed(L.n);store.set(ck,seed)}
   clearInterval(tick);const bz=setTimeout(()=>$('busy').style.display='grid',100);
   setTimeout(()=>{
-    let p=E.generate(L.n,seed);for(let k=1;!p&&k<5;k++)p=E.generate(L.n,seed+k);
+    let p=picOf(L.n,seed);
     clearTimeout(bz);$('busy').style.display='none';if(lv!==li)return;
     P=p;const N=L.n*L.n,sv=store.get(key(),null);
     st=sv&&Array.isArray(sv.st)&&sv.st.length===N?sv.st:new Array(N).fill(0);
@@ -195,7 +205,7 @@ function load(){
     fit();startTimer();
   },20);
 }
-function newGrid(){const n=CUR().n;store.set('pixels.cur.'+n,(Math.random()*1e9)|0);if(daily)setMode(false);else load()}
+function newGrid(){const n=CUR().n;store.set('pixels.cur2.'+n,freshSeed(n));if(daily)setMode(false);else load()}
 
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -214,6 +224,8 @@ function check(){
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();bad=new Set();hl=-1;hlLine=null;save();
   const bk='pixels.best.'+P.n,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  $('wTxt').textContent=`C’était ${P.name} ! `+$('wTxt').textContent;
+  Cogito.win('pixels',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Résolu !</b>');draw();
   setTimeout(()=>$('win').style.display='grid',350);
