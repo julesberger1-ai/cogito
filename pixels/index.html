@@ -317,9 +317,6 @@ function draw(){
     else if(!v&&!done&&(rs[r]||cs[c])){ctx.fillStyle=Cogito.C.mute;ctx.beginPath();ctx.arc(x+s/2,y+s/2,Math.max(1.5,s*.07),0,7);ctx.fill()}
     if(bad.has(i)){ctx.strokeStyle=Cogito.C.bad;ctx.lineWidth=Math.max(2,s*.1);rr(x+g+1,y+g+1,s-2*g-2,s-2*g-2,s*.1);ctx.stroke();
       ctx.beginPath();ctx.moveTo(x+s*.25,y+s*.25);ctx.lineTo(x+s*.75,y+s*.75);ctx.stroke()}}
-  // séparateurs tous les 5
-  ctx.strokeStyle=Cogito.C.line;ctx.lineWidth=1.5;ctx.lineCap='butt';
-  for(let k=5;k<n;k+=5){ctx.beginPath();ctx.moveTo(X(k),Y(0));ctx.lineTo(X(k),Y(n));ctx.moveTo(X(0),Y(k));ctx.lineTo(X(n),Y(k));ctx.stroke()}
   if(hl>=0){const x=X(hl%n),y=Y(hl/n|0);ctx.strokeStyle=Cogito.C.acc;ctx.lineWidth=3;rr(x+g+1.5,y+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}
   ctx.restore();
   if(V.z>1.01){ // repères : ombre sur les bords quand la grille déborde
