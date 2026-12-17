@@ -27,27 +27,43 @@
   const label = (n, opt) => toDate(n).toLocaleDateString('fr-FR', opt || { weekday: 'long', day: 'numeric', month: 'long' });
 
   /* ---------- Réglages ---------- */
-  const DEF = { theme: 'auto', sound: false, vib: true };
+  const DEF = { theme: 'dark', sound: false, vib: true };
   const settings = () => Object.assign({}, DEF, LS.get('cogito.settings', {}));
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   function applyTheme() {
     const t = settings().theme, light = t === 'light' || (t === 'auto' && mq && mq.matches);
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', light ? '#f4f1ea' : '#151a21');
+    if (m) m.setAttribute('content', light ? '#f3f1ec' : '#1c2127');
   }
   function setSetting(k, v) { const s = settings(); s[k] = v; LS.set('cogito.settings', s); if (k === 'theme') applyTheme() }
 
-  // Thème clair : seul l'habillage change, les plateaux de jeu gardent leur fond sombre
+  /* Thème « Ardoise ambre » : toutes les couleurs et la police communes à l'app.
+     Les jeux n'utilisent que ces variables (ou Cogito.PAL pour les canvas).
+     Thème clair : seul l'habillage change, les plateaux de jeu gardent leur fond sombre. */
   const css = `
-html[data-theme=light]{color-scheme:light;--line:#ddd6c8;--bg:#f4f1ea;--panel:#ffffff;--panel2:#d9d2c3;--ink:#1f2630;--mute:#646d7b;--acc:#d4962a;--bad:#c9423b}
+:root{color-scheme:dark;--font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+--bg:#1c2127;--panel:#262d36;--panel2:#313a45;--line:#2f3740;--ink:#e6e8eb;--mute:#9aa3ad;
+--acc:#e0a458;--on-acc:#1c2127;--bad:#d9695f;--ok:#7fb08a;--board:#161a1f;--cell:#242b34;--cell2:#2c343e;
+--p1:#e0a458;--p2:#7fa2c9;--p3:#8fb89a;--p4:#c98a8a;--p5:#a69bcb;--p6:#6fb3b0;--p7:#d8c59a;--p8:#c97b5a;
+--z1:#d9c7a7;--z2:#9fb2c8;--z3:#c4abc9;--z4:#a9c1a8;--z5:#d6a99a;--z6:#a7c4c4;--z7:#c9c09a;--z8:#b3a9cf;
+--z9:#cfa7b4;--z10:#9fbfa0;--z11:#c2b29e;--z12:#a3b6d6;--z13:#d3b98f;--z14:#b7c7a1;--z15:#c7a3a3;--z16:#9ec7b8}
+html[data-theme=light]{color-scheme:light;--line:#dcd8cf;--bg:#f3f1ec;--panel:#ffffff;--panel2:#e2ded5;--ink:#1f252c;--mute:#646d78;--acc:#c2863a;--on-acc:#ffffff;--bad:#c4473e;--ok:#4f8a5c}
+body{font-family:var(--font)!important;font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:-.005em}
+button,input,select,textarea,dialog{font-family:var(--font)!important}
+h1,h2,h3,h4{letter-spacing:-.02em;font-weight:600}
 html[data-theme=light] .tools svg{stroke:var(--ink)}
-html[data-theme=light] .tools button,html[data-theme=light] .lv button{box-shadow:0 1px 3px rgba(40,30,10,.12)}
+html[data-theme=light] .tools button,html[data-theme=light] .lv button{box-shadow:0 1px 3px rgba(30,30,30,.1)}
 html[data-theme=light] .lv button[aria-pressed=true] small{color:#c3c9d3}
 html[data-theme=light] #modes button[aria-pressed="true"]{color:var(--bg)}
-html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(40,30,10,.1)}
+html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .cg-arch{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1.5px solid var(--acc);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:16px}
 .cg-arch a{color:var(--ink);font-weight:600;white-space:nowrap;min-height:36px;display:flex;align-items:center}`;
+  if (!document.querySelector('link[data-cg-font]')) {
+    const lf = document.createElement('link'); lf.rel = 'stylesheet'; lf.dataset.cgFont = '1';
+    lf.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+    (document.head || document.documentElement).appendChild(lf);
+  }
   const st = document.createElement('style'); st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
   applyTheme();
@@ -145,17 +161,21 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(40,30,10,.1)}
     dateLabel: () => label(day()), label,
     settings, setSetting, sfx,
     win, log, doneOn, streaks, gameStats,
+    // Palette commune (pièces, tubes, voitures…) et couleurs de zones (Rois), à lire dans les canvas
+    PAL: ['#e0a458', '#7fa2c9', '#8fb89a', '#c98a8a', '#a69bcb', '#6fb3b0', '#d8c59a', '#c97b5a'],
+    ZONES: ['#d9c7a7', '#9fb2c8', '#c4abc9', '#a9c1a8', '#d6a99a', '#a7c4c4', '#c9c09a', '#b3a9cf', '#cfa7b4', '#9fbfa0', '#c2b29e', '#a3b6d6', '#d3b98f', '#b7c7a1', '#c7a3a3', '#9ec7b8'],
+    C: { bg: '#1c2127', panel: '#262d36', board: '#161a1f', cell: '#242b34', cell2: '#2c343e', line: '#2f3740', ink: '#e6e8eb', mute: '#9aa3ad', acc: '#e0a458', bad: '#d9695f', ok: '#7fb08a' },
     fmt: s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
   };
 })();
 
 /* ---------- Tutoriels interactifs (première ouverture, puis « Comment jouer ? ») ---------- */
 (function () {
-  const E = '#212833', GOLD = '#f0c36b', RED = '#e8574f', BLUE = '#4f8ff0', GREEN = '#3fbf6f';
-  const ZC = { 0: '#f1d9bd', 1: '#90a4c2', 2: '#d8b4df', 3: '#acc7aa' };
+  const E = '#242b34', GOLD = '#e0a458', RED = '#c97b5a', BLUE = '#7fa2c9', GREEN = '#8fb89a';
+  const ZC = { 0: '#d9c7a7', 1: '#9fb2c8', 2: '#c4abc9', 3: '#a9c1a8' };
   const ROIS_L = { 0: { f: ZC[0] }, 1: { f: ZC[1] }, 2: { f: ZC[2] }, 3: { f: ZC[3] }, a: { f: ZC[0], x: '♛' }, b: { f: ZC[1], x: '♛' }, c: { f: ZC[2], x: '♛' }, d: { f: ZC[3], x: '♛' } };
-  const SUN = { f: '#2a313c', x: '☀', c: '#f2b33d' }, MOON = { f: '#2a313c', x: '☾', c: '#8fb3e6' };
-  const PX = { '.': { f: E }, '#': { f: GOLD }, x: { f: E, x: '✕', c: '#8a93a3' } };
+  const SUN = { f: '#2c343e', x: '☀', c: '#e0a458' }, MOON = { f: '#2c343e', x: '☾', c: '#7fa2c9' };
+  const PX = { '.': { f: E }, '#': { f: GOLD }, x: { f: E, x: '✕', c: '#9aa3ad' } };
   const PXFILL = { f: GOLD };
   // Pas : [titre, texte, tâche facultative]. Tâche « tap » : toucher les bonnes cases ; « path » : tracer un chemin.
   const T = {
@@ -188,15 +208,15 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(40,30,10,.1)}
     soleils: [
       ['Le principe', 'Remplissez la grille de soleils et de lunes : autant de chaque dans chaque ligne et chaque colonne, et jamais trois identiques côte à côte.'],
       ['Jamais trois pareils', 'Deux soleils se suivent : la case suivante ne peut pas être un soleil. Et sur 4 cases il faut 2 lunes. Touchez les deux cases qui sont des lunes.',
-        { g: ['SS..'], L: { S: SUN, '.': { f: '#2a313c' } }, tg: [[0, 2], [0, 3]], put: MOON, ok: 'Exact : ☀ ☀ ☾ ☾.' }],
+        { g: ['SS..'], L: { S: SUN, '.': { f: '#2c343e' } }, tg: [[0, 2], [0, 3]], put: MOON, ok: 'Exact : ☀ ☀ ☾ ☾.' }],
       ['Entre deux soleils', 'Une case entre deux soleils doit être une lune, sinon trois soleils se suivraient. Touchez les cases qui sont des lunes.',
-        { g: ['S.S.', 'M.M.'], L: { S: SUN, M: MOON, '.': { f: '#2a313c' } }, tg: [[0, 1], [0, 3]], put: MOON, no: 'Regardez la première ligne seulement.', ok: 'Oui : la 2e case est entre deux soleils, et la ligne a déjà ses 2 soleils.' }],
+        { g: ['S.S.', 'M.M.'], L: { S: SUN, M: MOON, '.': { f: '#2c343e' } }, tg: [[0, 1], [0, 3]], put: MOON, no: 'Regardez la première ligne seulement.', ok: 'Oui : la 2e case est entre deux soleils, et la ligne a déjà ses 2 soleils.' }],
       ['Les signes', '« = » entre deux cases : elles sont identiques. « × » : elles sont opposées. Touchez une case pour alterner soleil, lune et vide ; une erreur s’affiche en rouge tout de suite.']
     ],
     fil: [
       ['Le principe', 'Tracez un seul chemin qui part du 1, passe par les numéros dans l’ordre et visite toutes les cases, une seule fois chacune.'],
       ['À vous', 'Touchez le 1, puis les cases voisines une par une. Pour revenir en arrière, touchez la dernière case du chemin. Il faut finir sur le 3 après avoir rempli les 9 cases.',
-        { g: ['1.2', '...', '3..'], L: { 1: { f: '#eef2fa', x: '1' }, 2: { f: '#eef2fa', x: '2' }, 3: { f: '#eef2fa', x: '3' }, '.': { f: E } }, mode: 'path', cps: [[0, 0], [0, 2], [2, 0]], col: GOLD, ok: 'Chemin complet ! Dans le jeu, on glisse le doigt au lieu de toucher case par case.' }],
+        { g: ['1.2', '...', '3..'], L: { 1: { f: '#e6e8eb', x: '1' }, 2: { f: '#e6e8eb', x: '2' }, 3: { f: '#e6e8eb', x: '3' }, '.': { f: E } }, mode: 'path', cps: [[0, 0], [0, 2], [2, 0]], col: GOLD, ok: 'Chemin complet ! Dans le jeu, on glisse le doigt au lieu de toucher case par case.' }],
       ['Dans le jeu', 'Glissez le doigt pour tracer. Repassez sur la case précédente pour effacer, ou touchez une case du chemin pour le couper là. Les murs épais ne se traversent pas.']
     ],
     liens: [
@@ -208,41 +228,46 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(40,30,10,.1)}
     blocs: [
       ['Le principe', 'Posez les pièces sur le plateau. Une ligne ou une colonne entièrement remplie disparaît et rapporte des points.'],
       ['À vous', 'Il manque deux cases à la ligne du milieu. Vous avez une pièce ■■ : touchez les deux cases où la poser pour compléter la ligne.',
-        { g: ['.....', '.p...', 'ooo..', '.g...', 'gg...'], L: { '.': { f: E }, o: { f: '#f2983a' }, p: { f: '#a066dc' }, g: { f: '#5cc46a' } }, tg: [[2, 3], [2, 4]], put: { f: '#3fb8d9' }, no: 'Pas là : visez la ligne presque pleine.', ok: 'Ligne pleine : elle disparaît. Plusieurs lignes d’un coup, ou des éliminations enchaînées (combo), rapportent beaucoup plus.' }],
+        { g: ['.....', '.p...', 'ooo..', '.g...', 'gg...'], L: { '.': { f: E }, o: { f: '#d8c59a' }, p: { f: '#a69bcb' }, g: { f: '#8fb89a' } }, tg: [[2, 3], [2, 4]], put: { f: '#6fb3b0' }, no: 'Pas là : visez la ligne presque pleine.', ok: 'Ligne pleine : elle disparaît. Plusieurs lignes d’un coup, ou des éliminations enchaînées (combo), rapportent beaucoup plus.' }],
       ['Dans le jeu', 'Glissez les trois pièces du bas sur le plateau ; elles ne pivotent pas. Trois nouvelles arrivent quand elles sont toutes posées. La partie s’arrête quand plus aucune ne rentre. Le défi du jour donne la même suite de pièces à tout le monde.']
     ],
     parking: [
       ['Le principe', 'Faites sortir la voiture rouge par la sortie, à droite. Chaque véhicule glisse seulement dans le sens de sa longueur.'],
       ['À vous', 'La voiture rouge veut aller à droite. Quel véhicule lui barre la route ? Touchez-le.',
-        { g: ['..y.', 'rry.', '....', '..bb'], L: { '.': { f: E }, r: { f: RED }, y: { f: '#f2cf45' }, b: { f: '#43a862' } }, tg: [[0, 2], [1, 2]], any: true, grp: [[[0, 2], [1, 2]]], put: { f: '#f2cf45', x: '↓', c: '#151a21' }, no: 'Celui-là n’est pas sur le chemin de la voiture rouge.', ok: 'Oui, la voiture jaune. Verticale, elle ne peut que monter ou descendre : vers le haut elle bute contre le bord, il faut la descendre de deux cases… mais la voiture verte est dessous. On décale d’abord la verte à gauche : c’est tout le jeu.' }],
+        { g: ['..y.', 'rry.', '....', '..bb'], L: { '.': { f: E }, r: { f: RED }, y: { f: '#e0a458' }, b: { f: '#43a862' } }, tg: [[0, 2], [1, 2]], any: true, grp: [[[0, 2], [1, 2]]], put: { f: '#e0a458', x: '↓', c: '#1c2127' }, no: 'Celui-là n’est pas sur le chemin de la voiture rouge.', ok: 'Oui, la voiture jaune. Verticale, elle ne peut que monter ou descendre : vers le haut elle bute contre le bord, il faut la descendre de deux cases… mais la voiture verte est dessous. On décale d’abord la verte à gauche : c’est tout le jeu.' }],
       ['Dans le jeu', 'Glissez les véhicules du doigt. Le nombre minimal de coups est affiché : 3 étoiles si vous l’atteignez, 2 jusqu’à 50 % de plus. « Indice » joue le meilleur coup suivant.']
     ],
     cube: [
       ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],
       ['À vous', 'Voici une face vue de face. Touchez une flèche qui peut sortir sans rien heurter.',
-        { g: ['....', '-->.', 'vv^.', 'v...'], L: { '.': { f: E }, '-': { f: '#3a414c', x: '–', c: '#eef2fa' }, '>': { f: '#3a414c', x: '➜', c: '#eef2fa' }, v: { f: '#3a414c', x: '↓', c: '#eef2fa' }, '^': { f: '#3a414c', x: '↑', c: '#eef2fa' } }, tg: [[1, 0], [1, 1], [1, 2], [2, 0], [3, 0], [2, 1]], any: true, grp: [[[1, 0], [1, 1], [1, 2]], [[2, 0], [3, 0]]], put: { f: '#3f8f5a' }, no: 'Celle-ci est bloquée : une autre flèche est sur son chemin. Dans le jeu, ça coûte une vie.', ok: 'Oui, son chemin est libre jusqu’au bord. Une fois sortie, elle libère parfois le passage d’une autre.' }],
+        { g: ['....', '-->.', 'vv^.', 'v...'], L: { '.': { f: E }, '-': { f: '#313a45', x: '–', c: '#e6e8eb' }, '>': { f: '#313a45', x: '➜', c: '#e6e8eb' }, v: { f: '#313a45', x: '↓', c: '#e6e8eb' }, '^': { f: '#313a45', x: '↑', c: '#e6e8eb' } }, tg: [[1, 0], [1, 1], [1, 2], [2, 0], [3, 0], [2, 1]], any: true, grp: [[[1, 0], [1, 1], [1, 2]], [[2, 0], [3, 0]]], put: { f: '#7fb08a' }, no: 'Celle-ci est bloquée : une autre flèche est sur son chemin. Dans le jeu, ça coûte une vie.', ok: 'Oui, son chemin est libre jusqu’au bord. Une fois sortie, elle libère parfois le passage d’une autre.' }],
       ['Dans le jeu', 'Glissez pour tourner le cube, pincez (ou + et −) pour zoomer. Certaines flèches passent d’une face à l’autre : seule la pointe décide de la sortie. Une flèche qui bute coûte une vie.']
     ]
   };
   const id = (location.pathname.match(/\/(\w+)\/(?:index\.html)?$/) || [])[1];
   if (!T[id]) return;
-  const css = `.tu{position:fixed;inset:0;z-index:50;display:grid;place-items:end center;background:rgba(5,8,12,.6)}
+  const css = `.tu{position:fixed;inset:0;z-index:50;display:grid;place-items:end center;background:rgba(10,12,15,.6)}
 .tu>div{background:var(--panel);width:min(560px,100%);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .tu h2{font-size:28px;margin:0 0 6px;line-height:1.1}.tu p{margin:0 0 10px;color:var(--mute)}
-.tu .ill{display:grid;place-items:center;background:#151a21;border-radius:16px;padding:14px;margin:6px 0 10px}
+.tu .ill{display:grid;place-items:center;background:#1c2127;border-radius:16px;padding:14px;margin:6px 0 10px}
 .tu .tb{display:grid;gap:3px;width:min(100%,var(--w));user-select:none;-webkit-user-select:none}
-.tu .tb b{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;font-size:clamp(14px,5.5vw,26px);line-height:1;cursor:pointer;transition:transform .12s;color:#151a21}
-.tu .tb b.cl{background:transparent!important;color:#eef2fa;font-size:15px;cursor:default;aspect-ratio:auto;min-height:20px;font-weight:600;white-space:pre-line;text-align:center}
+.tu .tb b{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;font-size:clamp(14px,5.5vw,26px);line-height:1;cursor:pointer;transition:transform .12s;color:#1c2127}
+.tu .tb b.cl{background:transparent!important;color:#e6e8eb;font-size:15px;cursor:default;aspect-ratio:auto;min-height:20px;font-weight:600;white-space:pre-line;text-align:center}
 .tu .tb b.rc{justify-items:end;padding-right:6px;aspect-ratio:auto}
 .tu .tb b.bad{animation:tush .35s}.tu .tb b.pt{box-shadow:inset 0 0 0 3px #fff}
 @keyframes tush{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-.tu .msg{min-height:24px;margin:2px 0 8px;font-size:16px}.tu .msg.ok{color:#5cc46a}.tu .msg.no{color:#e8746c}
+.tu .msg{min-height:24px;margin:2px 0 8px;font-size:16px}.tu .msg.ok{color:#8fb89a}.tu .msg.no{color:#d9695f}
 .tu .dots{display:flex;gap:6px;justify-content:center;margin:4px 0 12px}.tu .dots i{width:8px;height:8px;border-radius:50%;background:var(--panel2)}.tu .dots i.on{background:var(--ink)}
 .tu .bt{display:grid;grid-template-columns:1fr 2fr;gap:8px}.tu button{font:inherit;border:0;border-radius:14px;min-height:48px;cursor:pointer}
 .tu .nx{background:var(--ink);color:var(--bg);font-weight:600}.tu .nx.wait{opacity:.55}.tu .sk{background:transparent;color:var(--mute);border:1.5px solid var(--panel2)}
 .tu .rules{color:var(--mute);font-size:16px}.tu .rules summary{display:none}
 .cg-how{display:block;width:100%;margin-top:18px;background:transparent;border:1.5px solid var(--panel2)!important;border-radius:14px;min-height:46px;color:var(--ink)}
 details.help{display:none!important}`;
+  if (!document.querySelector('link[data-cg-font]')) {
+    const lf = document.createElement('link'); lf.rel = 'stylesheet'; lf.dataset.cgFont = '1';
+    lf.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+    (document.head || document.documentElement).appendChild(lf);
+  }
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   function board(task, root, msg, done) {

@@ -6,19 +6,16 @@
 <title>Parking · Cogito</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#151a21">
+<meta name="theme-color" content="#1c2127">
 <script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
 <meta name="claude:search" content="Jeu de logique Parking, dans l’esprit de Rush Hour : faites glisser voitures et camions sur une grille 6×6 pour libérer la voiture rouge et la conduire jusqu’à la sortie. Quatre niveaux (Facile, Moyen, Difficile, Expert) classés par nombre de coups minimal, grilles générées et résolues par le programme, grille du jour, indice, annulation, recommencer, chronomètre et records. Thème sombre, glisser au doigt, pensé pour le tactile.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
-:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--panel2:#2f3640;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b;--bad:#e0605a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -27,18 +24,18 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <body>
 <style>
 main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
-#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:-4px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
-h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
-#date{color:var(--mute);font-size:16px}
-#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-#wStars{font-size:40px;letter-spacing:6px;line-height:1.1;margin:2px 0 4px;color:var(--acc)}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:14px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#wStars{font-size:36px;letter-spacing:6px;line-height:1.1;margin:2px 0 4px;color:var(--acc)}
 #wStars .off{color:var(--panel2)}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
-.lv button small{color:var(--mute);font-size:14px}
+.lv button small{color:var(--mute);font-size:13px}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.lv button[aria-pressed=true] small{color:#4a5260}
+.lv button[aria-pressed=true] small{color:var(--bg);opacity:.7}
 .mode{display:flex;gap:6px;margin-bottom:12px}
 .mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
 .mode button[aria-pressed=true]{border-color:var(--ink)}
@@ -50,43 +47,43 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 <div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button></div>
 
 <style>
-.stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:18px}
+.stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:16px}
 .stat b{color:var(--ink);font-variant-numeric:tabular-nums}
 #wrap{position:relative;margin-right:12px}
-#board{position:relative;width:100%;aspect-ratio:1;border-radius:12px;background:#0e1217;box-shadow:0 0 0 5px #343c48;touch-action:none}
+#board{position:relative;width:100%;aspect-ratio:1;border-radius:12px;background:var(--board);box-shadow:0 0 0 5px var(--panel2);touch-action:none}
 #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);gap:3px;padding:3px}
-#cells i{background:#1d242d;border-radius:8px}
-#cells i.ex{background:#2b2819}
+#cells i{background:var(--cell);border-radius:8px}
+#cells i.ex{background:var(--cell2)}
 .exit{position:absolute;right:-8px;top:calc(100%/3);height:calc(100%/6);width:12px;background:var(--bg);z-index:4;pointer-events:none}
 .exit::after{content:'';position:absolute;right:-8px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:11px solid var(--acc);border-right:0}
 #cars{position:absolute;inset:0}
 .car{position:absolute;padding:3px;touch-action:none;cursor:grab;transition:left .14s ease,top .14s ease}
 .car.drag{transition:none;z-index:3;cursor:grabbing}
-.car i{position:relative;display:block;width:100%;height:100%;border-radius:11px;background:var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.22),0 2px 4px rgba(0,0,0,.4)}
-.car b{position:absolute;border-radius:7px;background:rgba(10,14,20,.34);box-shadow:inset 0 0 0 2px rgba(255,255,255,.1)}
+.car i{position:relative;display:block;width:100%;height:100%;border-radius:11px;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.14)}
+.car b{position:absolute;border-radius:7px;background:rgba(28,33,39,.38)}
 .car.h b{inset:20% 16% 26% 16%}
 .car.v b{inset:16% 20% 16% 20%}
-.car.t.h b{inset:20% 8% 26% 8%;background:rgba(255,255,255,.14)}
-.car.t.v b{inset:8% 20% 8% 20%;background:rgba(255,255,255,.14)}
-.car.red i{background:linear-gradient(180deg,#f0564e,#cf3a33);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.3),0 0 0 2px var(--acc),0 2px 6px rgba(0,0,0,.5)}
-.car.red b{background:rgba(10,14,20,.5)}
+.car.t.h b{inset:20% 8% 26% 8%;background:rgba(255,255,255,.12)}
+.car.t.v b{inset:8% 20% 8% 20%;background:rgba(255,255,255,.12)}
+.car.red i{background:var(--bad);box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.14),0 0 0 2px var(--acc)}
+.car.red b{background:rgba(28,33,39,.45)}
 .car.hint i{animation:pulse .9s ease-in-out infinite}
-@keyframes pulse{50%{filter:brightness(1.35);transform:scale(1.04)}}
+@keyframes pulse{50%{filter:brightness(1.2);transform:scale(1.04)}}
 .ghost{position:absolute;padding:3px;pointer-events:none;z-index:2}
-.ghost i{display:block;width:100%;height:100%;border:3px dashed var(--acc);border-radius:11px;background:rgba(240,195,107,.14)}
+.ghost i{display:block;width:100%;height:100%;border:3px dashed var(--acc);border-radius:11px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .car.out{transition:left .75s cubic-bezier(.5,0,1,.6),opacity .75s ease-in;opacity:0}
-#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.82);border-radius:12px;font-size:22px}
-#tip{min-height:52px;margin:16px 2px 4px;color:var(--mute);font-size:17px}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(28,33,39,.82);border-radius:12px;font-size:20px}
+#tip{min-height:52px;margin:16px 2px 4px;color:var(--mute);font-size:15px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
-.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
-.tools svg{width:30px;height:30px;stroke:#c9ced8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.help{margin-top:22px;color:var(--mute);font-size:16px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:14px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:9;padding:20px}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
-#win h2{font-size:38px;margin:0 0 4px;line-height:1.05}
+#win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
@@ -277,7 +274,8 @@ const CORE=document.getElementById('core').textContent;
 const E=new Function(CORE+';return{genPuzzle,solveFrom,analyse,occ,LVL}')();
 const LV=[{name:'Facile',r:'5–9'},{name:'Moyen',r:'10–17'},{name:'Difficile',r:'18–29'},{name:'Expert',r:'30+'}];
 // [masculin, féminin, couleur] ; le rouge est réservé à la voiture du joueur
-const COL=[['bleu','bleue','#4f8de0'],['vert','verte','#43a862'],['jaune','jaune','#e8c13c'],['orange','orange','#ec8a34'],['violet','violette','#9a6bd6'],['rose','rose','#e57fb0'],['turquoise','turquoise','#34b7b0'],['gris','grise','#8d97a6'],['marron','marron','#a0714a'],['blanc','blanche','#e4e8ef'],['vert clair','verte claire','#a5d65a'],['bleu clair','bleue claire','#86c1ee']];
+const COL=[['ambre','ambre','var(--p1)'],['bleu','bleue','var(--p2)'],['vert','verte','var(--p3)'],['rose','rose','var(--p4)'],['violet','violette','var(--p5)'],['turquoise','turquoise','var(--p6)'],['sable','sable','var(--p7)']];
+const COL2=COL.map(c=>[c[0]+' clair',c[1]+(c[1]==='ambre'||c[1]==='sable'||c[1]==='rose'?' clair':' claire'),`color-mix(in srgb,${c[2]},#fff 35%)`]);COL.push(...COL2);
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 

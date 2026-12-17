@@ -6,34 +6,31 @@
 <title>Blocs · Cogito</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#151a21">
+<meta name="theme-color" content="#1c2127">
 <script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
-:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--panel2:#2f3640;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{max-width:520px;margin:0 auto;padding:12px 14px 28px}
 #back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:6px 2px 10px}
-h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 #best{color:var(--mute);font-size:16px;font-variant-numeric:tabular-nums}
-#score{font-size:40px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+#score{font-size:34px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 #combo{color:var(--acc);font-size:15px;text-align:right;min-height:20px}
 #wrap{position:relative}
 #board{display:block;width:100%;aspect-ratio:1;touch-action:none}
 #tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;touch-action:none}
 #tray canvas{display:block;width:100%;touch-action:none;cursor:grab}
-#drag{position:fixed;left:0;top:0;pointer-events:none;z-index:20;display:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
-.fl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-weight:700;font-size:30px;text-shadow:0 2px 6px rgba(0,0,0,.6);white-space:nowrap;animation:rise .95s ease-out forwards;z-index:5;text-align:center;line-height:1.05}
-.fl small{display:block;font-size:20px;color:var(--acc)}
+#drag{position:fixed;left:0;top:0;pointer-events:none;z-index:20;display:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.fl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-weight:600;font-size:26px;text-shadow:0 1px 3px rgba(0,0,0,.5);white-space:nowrap;animation:rise .95s ease-out forwards;z-index:5;text-align:center;line-height:1.05}
+.fl small{display:block;font-size:17px;color:var(--acc)}
 @keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
 .mode{display:flex;gap:6px;margin:0 0 10px}
 .mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
@@ -43,12 +40,12 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 .help{margin-top:18px;color:var(--mute);font-size:16px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#over{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:30;padding:20px}
+#over{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:30;padding:20px}
 #over div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
-#over h2{font-size:36px;margin:0 0 4px;line-height:1.05}
-#over .big{font-size:52px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#over h2{font-size:30px;margin:0 0 4px;line-height:1.05}
+#over .big{font-size:44px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
 #over p{margin:4px 0 16px;color:var(--mute)}
-#over button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#over button{background:var(--acc);color:var(--on-acc);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -86,7 +83,7 @@ const N=8;let daily=!!Cogito.arch()||localStorage.getItem('blocs.mode')==='d';
 const KEY=()=>daily?'blocs.dstate':'blocs.state',BKEY=()=>daily?'blocs.dbest.'+Cogito.day():'blocs.best';
 // tirage pseudo-aléatoire reproductible (défi du jour)
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const PAL=['#e8574f','#f2983a','#f2cf45','#5cc46a','#3fb8d9','#4f78e6','#a066dc'];
+const PAL=Cogito.PAL;
 const mix=(h,f)=>{const n=parseInt(h.slice(1),16),t=f<0?0:255,p=Math.abs(f);return `rgb(${[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(t-v)*p)).join(',')})`};
 const PX=PAL.map(c=>({b:c,d:mix(c,-.32)}));
 
@@ -128,13 +125,13 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 function cell(c,x,y,s,ci,a=1){const p=PX[ci],g=s*.05,w=s-2*g;c.globalAlpha=a;
  rr(c,x+g,y+g,w,w,s*.16);c.fillStyle=p.d;c.fill();
  rr(c,x+g,y+g,w,w-s*.09,s*.16);c.fillStyle=p.b;c.fill();
- rr(c,x+g+s*.13,y+g+s*.09,w-s*.26,s*.13,s*.065);c.fillStyle='rgba(255,255,255,.3)';c.fill();c.globalAlpha=1}
+ rr(c,x+g+s*.13,y+g+s*.09,w-s*.26,s*.13,s*.065);c.fillStyle='rgba(255,255,255,.18)';c.fill();c.globalAlpha=1}
 function setCanvas(cv,w,h){cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);const c=cv.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);return c}
 function layout(){DPR=Math.min(window.devicePixelRatio||1,3);W=bd.parentElement.clientWidth;
  PAD=Math.round(W*.018);CS=(W-2*PAD)/N;setCanvas(bd,W,W);
  const sw=W/3,sh=Math.min(CS*2.7,sw);slots.forEach(cv=>setCanvas(cv,sw,sh));drawAll()}
-function drawBoard(now){const c=bx;c.clearRect(0,0,W,W);rr(c,0,0,W,W,14);c.fillStyle='#0e1217';c.fill();
- for(let i=0;i<N*N;i++){const r=i/N|0,k=i%N;rr(c,PAD+k*CS+CS*.05,PAD+r*CS+CS*.05,CS*.9,CS*.9,CS*.14);c.fillStyle='#212833';c.fill()}
+function drawBoard(now){const c=bx;c.clearRect(0,0,W,W);rr(c,0,0,W,W,14);c.fillStyle=Cogito.C.board;c.fill();
+ for(let i=0;i<N*N;i++){const r=i/N|0,k=i%N;rr(c,PAD+k*CS+CS*.05,PAD+r*CS+CS*.05,CS*.9,CS*.9,CS*.14);c.fillStyle=Cogito.C.cell;c.fill()}
  const disp=S.g.slice(),gh=new Set();let hi=null;
  if(ghost){const{p,r,c:cc}=ghost,t=S.g.slice();p.cells.forEach(([a,b])=>{t[(r+a)*N+cc+b]=p.col;gh.add((r+a)*N+cc+b)});const L=lines(t);
   if(L.rows.length||L.cols.length){hi=new Set();L.rows.forEach(i=>{for(let j=0;j<N;j++)hi.add(i*N+j)});L.cols.forEach(i=>{for(let j=0;j<N;j++)hi.add(j*N+i)})}}
@@ -142,7 +139,7 @@ function drawBoard(now){const c=bx;c.clearRect(0,0,W,W);rr(c,0,0,W,W,14);c.fillS
   if(disp[i]>=0)cell(c,x,y,CS,hi&&hi.has(i)?ghost.p.col:disp[i]);
   else if(gh.has(i))cell(c,x,y,CS,ghost.p.col,hi&&hi.has(i)?1:.42)}
  let live=false;anims=anims.filter(a=>{const t=(now-a.t0-a.d)/320;if(t>=1)return false;live=true;if(t<0){a.cells.forEach(([i,ci])=>cell(c,PAD+(i%N)*CS,PAD+(i/N|0)*CS,CS,ci));return true}
-  const s=CS*(1-t*.8),o=(CS-s)/2;a.cells.forEach(([i,ci])=>{const x=PAD+(i%N)*CS+o,y=PAD+(i/N|0)*CS+o;cell(c,x,y,s,ci,1-t);c.globalAlpha=(1-t)*.6;rr(c,x+s*.05,y+s*.05,s*.9,s*.9,s*.16);c.fillStyle='#fff';c.fill();c.globalAlpha=1});return true});
+  const s=CS*(1-t*.8),o=(CS-s)/2;a.cells.forEach(([i,ci])=>{const x=PAD+(i%N)*CS+o,y=PAD+(i/N|0)*CS+o;cell(c,x,y,s,ci,1-t);c.globalAlpha=(1-t)*.6;rr(c,x+s*.05,y+s*.05,s*.9,s*.9,s*.16);c.fillStyle=Cogito.C.ink;c.fill();c.globalAlpha=1});return true});
  return live}
 function drawSlot(i,hide){const cv=slots[i],c=cv.getContext('2d'),w=parseFloat(cv.style.width),h=parseFloat(cv.style.height);c.clearRect(0,0,w,h);
  const p=S.tray[i];if(!p||hide)return;const m=Math.min(CS*.52,(w-10)/p.w,(h-10)/p.h),ox=(w-p.w*m)/2,oy=(h-p.h*m)/2,ok=canPlace(S.g,p);

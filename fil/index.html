@@ -6,19 +6,16 @@
 <title>Fil · Cogito</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#151a21">
+<meta name="theme-color" content="#1c2127">
 <script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
 <meta name="claude:search" content="Jeu de logique Fil, dans l’esprit de Zip : tracer d’un seul geste un chemin continu qui part du 1, passe par tous les numéros dans l’ordre et remplit chaque case de la grille. Quatre niveaux de 6×6 à 9×9, murs dans les niveaux difficiles, grilles générées à solution unique, grille du jour, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
-:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--panel2:#2f3640;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b;--bad:#e0605a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -27,16 +24,16 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <body>
 <style>
 main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
-#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:-4px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
-h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
-#date{color:var(--mute);font-size:16px}
-#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:14px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
-.lv button small{color:var(--mute);font-size:14px}
+.lv button small{color:var(--mute);font-size:13px}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.lv button[aria-pressed=true] small{color:#4a5260}
+.lv button[aria-pressed=true] small{color:var(--panel2)}
 .mode{display:flex;gap:6px;margin-bottom:12px}
 .mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
 .mode button[aria-pressed=true]{border-color:var(--ink)}
@@ -49,19 +46,19 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 
 <style>
 #wrap{position:relative}
-#board{display:block;width:100%;aspect-ratio:1;border-radius:14px;touch-action:none;background:#0e1217}
-#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.82);border-radius:14px;font-size:22px}
-#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#board{display:block;width:100%;aspect-ratio:1;border-radius:14px;touch-action:none;background:var(--board)}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(28,33,39,.82);border-radius:14px;font-size:20px}
+#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:15px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
-.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
-.tools svg{width:30px;height:30px;stroke:#c9ced8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.help{margin-top:22px;color:var(--mute);font-size:16px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:14px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.8);z-index:9;padding:20px}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
-#win h2{font-size:38px;margin:0 0 4px;line-height:1.05}
+#win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
@@ -342,44 +339,41 @@ function fit(){const w=Math.floor($('wrap').clientWidth);if(!w)return;const d=Ma
   W=w;const px=Math.round(w*d);if(cv.width!==px){cv.width=cv.height=px}draw()}
 if(window.ResizeObserver)new ResizeObserver(fit).observe($('wrap'));else window.addEventListener('resize',fit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>draw());
-const C1=[240,195,107],C2=[226,98,72];
-function pc(t){return`rgb(${C1.map((a,i)=>Math.round(a+(C2[i]-a)*t)).join(',')})`}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function draw(){
   if(!P||!W)return;
   const n=P.n,N=n*n,d=cv.width/W,s=W/n,g=Math.max(1,s*.035);
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,W);
-  ctx.fillStyle='#0e1217';ctx.fillRect(0,0,W,W);
-  ctx.fillStyle='#212833';
+  ctx.fillStyle=Cogito.C.board;ctx.fillRect(0,0,W,W);
+  ctx.fillStyle=Cogito.C.cell;
   for(let i=0;i<N;i++){const x=(i%n)*s,y=(i/n|0)*s;rr(x+g,y+g,s-2*g,s-2*g,s*.14);ctx.fill()}
   const cx=i=>(i%n+.5)*s,cy=i=>((i/n|0)+.5)*s,tt=i=>N>1?i/(N-1):0;
   // chemin
   ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=s*.34;
   for(let i=0;i+1<path.length;i++){
-    const a=path[i],b=path[i+1],gr=ctx.createLinearGradient(cx(a),cy(a),cx(b),cy(b));
-    gr.addColorStop(0,pc(tt(i)));gr.addColorStop(1,pc(tt(i+1)));
-    ctx.strokeStyle=gr;ctx.beginPath();ctx.moveTo(cx(a),cy(a));ctx.lineTo(cx(b),cy(b));ctx.stroke()}
-  if(path.length===1){ctx.fillStyle=pc(0);ctx.beginPath();ctx.arc(cx(path[0]),cy(path[0]),s*.17,0,7);ctx.fill()}
+    const a=path[i],b=path[i+1];
+    ctx.strokeStyle=Cogito.C.acc;ctx.beginPath();ctx.moveTo(cx(a),cy(a));ctx.lineTo(cx(b),cy(b));ctx.stroke()}
+  if(path.length===1){ctx.fillStyle=Cogito.C.acc;ctx.beginPath();ctx.arc(cx(path[0]),cy(path[0]),s*.17,0,7);ctx.fill()}
   // murs
   ctx.lineCap='round';
   for(const pass of[0,1]){
-    ctx.strokeStyle=pass?'#000':'rgba(238,242,250,.3)';ctx.lineWidth=pass?Math.max(5,s*.11):Math.max(5,s*.11)+3;
+    ctx.strokeStyle=pass?Cogito.C.mute:Cogito.C.board;ctx.lineWidth=pass?Math.max(5,s*.11):Math.max(5,s*.11)+3;
     for(const[a,b]of P.walls){const lo=Math.min(a,b),hi=Math.max(a,b);ctx.beginPath();
       if(hi===lo+1){const x=(hi%n)*s,y=(lo/n|0)*s;ctx.moveTo(x,y+g);ctx.lineTo(x,y+s-g)}
       else{const x=(lo%n)*s,y=(hi/n|0)*s;ctx.moveTo(x+g,y);ctx.lineTo(x+s-g,y)}
       ctx.stroke()}}
   // numéros
   const r=reached(),idx=new Map();path.forEach((c,i)=>idx.set(c,i));
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${Math.round(s*.36)}px "Crimson Pro",Georgia,serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${Math.round(s*.34)}px ${getComputedStyle(document.documentElement).getPropertyValue('--font')||'Inter,sans-serif'}`;
   for(let i=0;i<N;i++){const m=P.nums[i];if(!m)continue;
-    ctx.fillStyle=idx.has(i)?pc(tt(idx.get(i))):'#eef2fa';
+    ctx.fillStyle=idx.has(i)?Cogito.C.acc:Cogito.C.ink;
     ctx.beginPath();ctx.arc(cx(i),cy(i),s*.3,0,7);ctx.fill();
-    if(!done&&m===r+1){ctx.strokeStyle='#f0c36b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx(i),cy(i),s*.37,0,7);ctx.stroke()}
-    ctx.fillStyle='#151a21';ctx.fillText(m,cx(i),cy(i)+s*.02)}
+    if(!done&&m===r+1){ctx.strokeStyle=Cogito.C.acc;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx(i),cy(i),s*.37,0,7);ctx.stroke()}
+    ctx.fillStyle=Cogito.C.panel;ctx.fillText(m,cx(i),cy(i)+s*.02)}
   // tête du chemin
-  if(path.length>1&&!done){const h=path[path.length-1];if(!P.nums[h]){ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(cx(h),cy(h),s*.1,0,7);ctx.fill()}}
+  if(path.length>1&&!done){const h=path[path.length-1];if(!P.nums[h]){ctx.fillStyle=Cogito.C.ink;ctx.beginPath();ctx.arc(cx(h),cy(h),s*.1,0,7);ctx.fill()}}
   // surbrillances
-  for(const[list,colr]of[[hl2,'#f0c36b'],[hl,'#e0605a']]){ctx.strokeStyle=colr;ctx.lineWidth=3;
+  for(const[list,colr]of[[hl2,Cogito.C.acc],[hl,Cogito.C.bad]]){ctx.strokeStyle=colr;ctx.lineWidth=3;
     for(const i of list){rr((i%n)*s+g+1.5,(i/n|0)*s+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}}
 }
 

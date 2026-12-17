@@ -6,59 +6,57 @@
 <title>Cogito</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#151a21">
+<meta name="theme-color" content="#1c2127">
 <script src="cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
-:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--line:#2f3640;--ink:#eef2fa;--mute:#9aa3b2}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:560px;margin:0 auto;padding:28px 16px 40px}
-h1{font-size:52px;line-height:1.05;margin:0}
+h1{font-size:40px;line-height:1.05;margin:0}
 .sub{color:var(--mute);margin:4px 0 26px}
 .g{display:grid;gap:14px}
 a.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;background:var(--panel);border-radius:20px;padding:14px;color:inherit;text-decoration:none;min-height:124px}
 a.card:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 a.card:active{transform:scale(.985)}
 .card svg{width:96px;height:96px;display:block}
-.card h2{font-size:28px;line-height:1.05;margin:0 0 4px}
+.card h2{font-size:22px;line-height:1.05;margin:0 0 4px}
 .card p{margin:0;color:var(--mute);font-size:16px}
 .card .rec{margin-top:6px;color:var(--ink);font-size:15px}
 .card h2 .bd{font-size:14px;font-weight:600;vertical-align:middle;margin-left:8px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--mute);white-space:nowrap}
-.card h2 .bd.ok{background:#3f8f5a;color:#fff}
+.card h2 .bd.ok{background:var(--ok);color:var(--bg)}
 .today{background:var(--panel);border-radius:18px;padding:14px 16px;margin:0 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
-.today b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.today b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
 .today span{color:var(--mute);font-size:15px}
 .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .nav button,.sh button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:46px;cursor:pointer}
-dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:17px/1.45 "Crimson Pro",Georgia,serif}
-dialog.sh::backdrop{background:rgba(5,8,12,.6)}
+dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:16px/1.5 var(--font)}
+dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 .sh .in{padding:18px 16px calc(24px + env(safe-area-inset-bottom));overflow:auto;max-height:88vh}
 .sh .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.sh h3{font-size:30px;margin:0;line-height:1.1}
+.sh h3{font-size:24px;margin:0;line-height:1.1}
 .sh .x{width:44px;min-height:44px;font-size:22px}
-.sh h4{font-size:21px;margin:18px 0 6px}
+.sh h4{font-size:18px;margin:18px 0 6px}
 .sh table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
 .sh td,.sh th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right}
 .sh td:first-child,.sh th:first-child{text-align:left}
 .sh th{color:var(--mute);font-weight:400}
 .sh .mute{color:var(--mute);font-size:15px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:6px 0 4px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .sw{width:58px;min-height:34px!important;border-radius:20px!important;position:relative;background:var(--line)!important}
 .sw::after{content:'';position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--mute);transition:left .15s}
-.sw[aria-checked=true]{background:#3f8f5a!important}.sw[aria-checked=true]::after{left:28px;background:#fff}
+.sw[aria-checked=true]{background:var(--acc)!important}.sw[aria-checked=true]::after{left:28px;background:#fff}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .cal .h{color:var(--mute);font-size:14px}
 .cal button{min-height:42px!important;border-radius:10px!important;padding:0;position:relative}
 .cal button[disabled]{opacity:.3;cursor:default}
 .cal button.sel{outline:2px solid var(--ink)}
-.cal button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#3f8f5a}
+.cal button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--ok)}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
 .mnav button{width:48px}
 .dl a{display:flex;justify-content:space-between;align-items:center;min-height:46px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
@@ -100,37 +98,37 @@ const GAMES=[
  {href:'liens/',name:'Liens',desc:'Relie chaque paire de couleurs sans croiser les tubes, en remplissant toute la grille.',art:'liens',rec:()=>{
    try{for(const n of[10,8,7,5]){const v=+(localStorage.getItem('liens.best.'+n)||0);if(v)return `Record ${n}×${n} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}}
 ];
-const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0 4 2 0 4z" fill="#1b212b"/></marker></defs><path d="M2.5.35 4.4 1.4 2.5 2.45.6 1.4z" fill="#e6eaf1"/><path d="M.6 1.4 2.5 2.45V4.65L.6 3.6z" fill="#c3cad6"/><path d="M2.5 2.45 4.4 1.4V3.6L2.5 4.65z" fill="#d6dbe4"/><g fill="none" stroke="#1b212b" stroke-width=".2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"><path d="M1.55 1.05 2.95 1.85"/><path d="M3.3.95 2.4 1.45"/><path d="M1.1 2.15V3.35"/><path d="M1.95 4.05V3.05L1.45 2.75"/><path d="M2.95 4.1 3.95 3.55V2.65"/></g><path d="M2.5.35 4.4 1.4V3.6L2.5 4.65.6 3.6V1.4z M2.5 2.45V4.65M.6 1.4 2.5 2.45 4.4 1.4" fill="none" stroke="#0e1217" stroke-width=".09" stroke-linejoin="round"/></svg>',rois:(()=>{const C=['#f1d9bd','#90a4c2','#d8b4df','#acc7aa','#9fcfd3'],R=[[0,0,1,1,1],[0,2,2,1,1],[0,2,3,3,4],[0,0,3,4,4],[0,3,3,4,4]],K=[[0,1],[1,3],[2,0],[3,2],[4,4]];
+const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0 4 2 0 4z" fill="#242b34"/></marker></defs><path d="M2.5.35 4.4 1.4 2.5 2.45.6 1.4z" fill="#e6e8eb"/><path d="M.6 1.4 2.5 2.45V4.65L.6 3.6z" fill="#b9c0c9"/><path d="M2.5 2.45 4.4 1.4V3.6L2.5 4.65z" fill="#d0d5dc"/><g fill="none" stroke="#242b34" stroke-width=".2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"><path d="M1.55 1.05 2.95 1.85"/><path d="M3.3.95 2.4 1.45"/><path d="M1.1 2.15V3.35"/><path d="M1.95 4.05V3.05L1.45 2.75"/><path d="M2.95 4.1 3.95 3.55V2.65"/></g><path d="M2.5.35 4.4 1.4V3.6L2.5 4.65.6 3.6V1.4z M2.5 2.45V4.65M.6 1.4 2.5 2.45 4.4 1.4" fill="none" stroke="#161a1f" stroke-width=".09" stroke-linejoin="round"/></svg>',rois:(()=>{const C=['#d9c7a7','#9fb2c8','#c4abc9','#a9c1a8','#a7c4c4'],R=[[0,0,1,1,1],[0,2,2,1,1],[0,2,3,3,4],[0,0,3,4,4],[0,3,3,4,4]],K=[[0,1],[1,3],[2,0],[3,2],[4,4]];
   let s='<svg viewBox="0 0 5 5" aria-hidden="true"><defs><clipPath id="r"><rect width="5" height="5" rx=".45"/></clipPath></defs><g clip-path="url(#r)">';
   R.forEach((row,r)=>row.forEach((g,c)=>s+=`<rect x="${c}" y="${r}" width="1" height="1" fill="${C[g]}"/>`));
   K.forEach(([r,c])=>s+=`<path transform="translate(${c+.18},${r+.2}) scale(.027)" d="M3 7.5 7.3 11 12 4l4.7 7L21 7.5 19.5 18a2.5 2.5 0 0 1-2.5 2H7a2.5 2.5 0 0 1-2.5-2z" fill="#111"/>`);
   return s+'</g><rect width="5" height="5" rx=".45" fill="none" stroke="#000" stroke-width=".12"/></svg>'})(),
- blocs:(()=>{const P=['#e8574f','#f2983a','#f2cf45','#5cc46a','#3fb8d9','#4f78e6','#a066dc'],G=['.....','.66..','..4..','1.433','11533'];
-  let s='<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".45" fill="#0e1217"/>';
-  G.forEach((row,r)=>[...row].forEach((ch,c)=>{const x=c+.06,y=r+.06;s+=ch==='.'?`<rect x="${x}" y="${y}" width=".88" height=".88" rx=".14" fill="#212833"/>`:`<rect x="${x}" y="${y}" width=".88" height=".88" rx=".14" fill="${P[+ch]}"/><rect x="${x+.12}" y="${y+.08}" width=".64" height=".12" rx=".06" fill="#fff" opacity=".3"/>`}));
+ blocs:(()=>{const P=['#c97b5a','#d8c59a','#e0a458','#8fb89a','#6fb3b0','#7fa2c9','#a69bcb'],G=['.....','.66..','..4..','1.433','11533'];
+  let s='<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".45" fill="#161a1f"/>';
+  G.forEach((row,r)=>[...row].forEach((ch,c)=>{const x=c+.06,y=r+.06;s+=ch==='.'?`<rect x="${x}" y="${y}" width=".88" height=".88" rx=".14" fill="#242b34"/>`:`<rect x="${x}" y="${y}" width=".88" height=".88" rx=".14" fill="${P[+ch]}"/>`}));
   return s+'</svg>'})(),
- soleils:(()=>{const S='<g stroke="#f2b33d" stroke-width=".09" stroke-linecap="round"><path d="M0-.36V-.29M0 .29V.36M-.36 0H-.29M.29 0H.36M-.25-.25-.2-.2M.2.2.25.25M-.25.25-.2.2M.2-.2.25-.25"/></g><circle r=".2" fill="#f2b33d"/>',
-   M='<path d="M.1-.3A.32.32 0 1 0 .32.12 .26.26 0 0 1 .1-.3z" fill="#8fb3e6"/>',G=['SMSM','MSMS','SSMM','MMSS'];
-  let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#0e1217"/>';
-  G.forEach((row,r)=>[...row].forEach((ch,c)=>{s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="#2a313c"/><g transform="translate(${c+.5},${r+.5})">${ch==='S'?S:M}</g>`}));
-  return s+'<circle cx="2" cy="2.5" r=".17" fill="#0e1217"/><path d="M1.93 2.43l.14.14M2.07 2.43l-.14.14" stroke="#eef2fa" stroke-width=".045" stroke-linecap="round"/></svg>'})(),
+ soleils:(()=>{const S='<g stroke="#e0a458" stroke-width=".09" stroke-linecap="round"><path d="M0-.36V-.29M0 .29V.36M-.36 0H-.29M.29 0H.36M-.25-.25-.2-.2M.2.2.25.25M-.25.25-.2.2M.2-.2.25-.25"/></g><circle r=".2" fill="#e0a458"/>',
+   M='<path d="M.1-.3A.32.32 0 1 0 .32.12 .26.26 0 0 1 .1-.3z" fill="#7fa2c9"/>',G=['SMSM','MSMS','SSMM','MMSS'];
+  let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#161a1f"/>';
+  G.forEach((row,r)=>[...row].forEach((ch,c)=>{s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="#2c343e"/><g transform="translate(${c+.5},${r+.5})">${ch==='S'?S:M}</g>`}));
+  return s+'<circle cx="2" cy="2.5" r=".17" fill="#161a1f"/><path d="M1.93 2.43l.14.14M2.07 2.43l-.14.14" stroke="#e6e8eb" stroke-width=".045" stroke-linecap="round"/></svg>'})(),
  fil:(()=>{const P=[[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[1,2],[2,2],[2,3],[3,3],[3,2]];
-  let s='<svg viewBox="0 0 4 4" aria-hidden="true"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c36b"/><stop offset="1" stop-color="#e8744f"/></linearGradient></defs><rect width="4" height="4" rx=".4" fill="#0e1217"/>';
-  for(let r=0;r<4;r++)for(let c=0;c<4;c++)s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="#212833"/>`;
-  s+=`<path d="M${P.map(([c,r])=>`${c+.5} ${r+.5}`).join('L')}" fill="none" stroke="url(#fg)" stroke-width=".34" stroke-linecap="round" stroke-linejoin="round"/>`;
-  [[0,1],[7,2],[11,3],[15,4]].forEach(([k,v])=>{const[c,r]=P[k];s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="#eef2fa"/><text x="${c+.5}" y="${r+.62}" font-size=".38" font-weight="700" text-anchor="middle" fill="#151a21" font-family="Georgia,serif">${v}</text>`});
+  let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#161a1f"/>';
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++)s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="#242b34"/>`;
+  s+=`<path d="M${P.map(([c,r])=>`${c+.5} ${r+.5}`).join('L')}" fill="none" stroke="#e0a458" stroke-width=".34" stroke-linecap="round" stroke-linejoin="round"/>`;
+  [[0,1],[7,2],[11,3],[15,4]].forEach(([k,v])=>{const[c,r]=P[k];s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="#e6e8eb"/><text x="${c+.5}" y="${r+.62}" font-size=".38" font-weight="700" text-anchor="middle" fill="#1c2127" font-family="Inter,system-ui,sans-serif">${v}</text>`});
   return s+'</svg>'})() ,
  pixels:(()=>{const G=['.###.','#####','#.#.#','#####','.#.#.'];
-  let s='<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".45" fill="#0e1217"/>';
-  G.forEach((row,r)=>[...row].forEach((ch,c)=>s+=`<rect x="${c+.07}" y="${r+.07}" width=".86" height=".86" rx=".12" fill="${ch==='#'?'#eef2fa':'#212833'}"/>`));
+  let s='<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".45" fill="#161a1f"/>';
+  G.forEach((row,r)=>[...row].forEach((ch,c)=>s+=`<rect x="${c+.07}" y="${r+.07}" width=".86" height=".86" rx=".12" fill="${ch==='#'?'#e6e8eb':'#242b34'}"/>`));
   return s+'</svg>'})(),
- parking:(()=>{let s='<svg viewBox="0 0 6 6" aria-hidden="true"><rect width="6" height="6" rx=".5" fill="#0e1217"/><rect x="5.85" y="2.1" width=".3" height=".8" fill="#151a21"/>';
-  for(let r=0;r<6;r++)for(let c=0;c<6;c++)s+=`<rect x="${c+.1}" y="${r+.1}" width=".8" height=".8" rx=".12" fill="#1b212b"/>`;
-  [[1,2,2,1,'#e8574f'],[3,0,1,3,'#f2cf45'],[0,0,2,1,'#5cc46a'],[4,3,1,2,'#3fb8d9'],[0,4,3,1,'#a066dc'],[5,0,1,2,'#f2983a']].forEach(([x,y,w,h,f])=>s+=`<rect x="${x+.12}" y="${y+.12}" width="${w-.24}" height="${h-.24}" rx=".22" fill="${f}"/>`);
+ parking:(()=>{let s='<svg viewBox="0 0 6 6" aria-hidden="true"><rect width="6" height="6" rx=".5" fill="#161a1f"/><rect x="5.85" y="2.1" width=".3" height=".8" fill="#1c2127"/>';
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++)s+=`<rect x="${c+.1}" y="${r+.1}" width=".8" height=".8" rx=".12" fill="#242b34"/>`;
+  [[1,2,2,1,'#c97b5a'],[3,0,1,3,'#e0a458'],[0,0,2,1,'#8fb89a'],[4,3,1,2,'#6fb3b0'],[0,4,3,1,'#a69bcb'],[5,0,1,2,'#d8c59a']].forEach(([x,y,w,h,f])=>s+=`<rect x="${x+.12}" y="${y+.12}" width="${w-.24}" height="${h-.24}" rx=".22" fill="${f}"/>`);
   return s+'</svg>'})(),
- liens:(()=>{let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#0e1217"/>';
-  for(let r=0;r<4;r++)for(let c=0;c<4;c++)s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="#212833"/>`;
-  [['#e8574f',[[0,0],[1,0],[2,0],[3,0],[3,1]]],['#3fb8d9',[[0,1],[0,2],[0,3],[1,3]]],['#5cc46a',[[1,1],[2,1],[2,2],[1,2]]],['#f2cf45',[[2,3],[3,3],[3,2]]]].forEach(([f,P])=>{
+ liens:(()=>{let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#161a1f"/>';
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++)s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="#242b34"/>`;
+  [['#c97b5a',[[0,0],[1,0],[2,0],[3,0],[3,1]]],['#6fb3b0',[[0,1],[0,2],[0,3],[1,3]]],['#8fb89a',[[1,1],[2,1],[2,2],[1,2]]],['#e0a458',[[2,3],[3,3],[3,2]]]].forEach(([f,P])=>{
    s+=`<path d="M${P.map(([c,r])=>`${c+.5} ${r+.5}`).join('L')}" fill="none" stroke="${f}" stroke-width=".3" stroke-linecap="round" stroke-linejoin="round"/>`;
    [P[0],P[P.length-1]].forEach(([c,r])=>s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="${f}"/>`)});
   return s+'</svg>'})()};

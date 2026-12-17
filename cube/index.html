@@ -6,18 +6,15 @@
 <title>Cube · Cogito</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#151a21">
+<meta name="theme-color" content="#1c2127">
 <script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
-:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b;--bad:#e8574f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{max-width:520px;margin:0 auto;padding:12px 14px 28px}
@@ -25,20 +22,20 @@ main{max-width:520px;margin:0 auto;padding:12px 14px 28px}
 #modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 2px}
 #modes button{background:var(--panel);border-radius:12px;min-height:46px;padding:4px 2px;line-height:1.1;color:var(--mute);font-size:14px}
 #modes button b{display:block;font-size:16px;color:var(--ink)}
-#modes button[aria-pressed="true"]{background:var(--ink);color:#3a414c}
+#modes button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 #modes button[aria-pressed="true"] b{color:var(--bg)}
 #modes button[data-m=day]{grid-column:1/-1;min-height:40px}
 #modes button[data-m=day] b{display:inline;margin-right:6px}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:8px 2px 4px}
-h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 #lvl{color:var(--mute);font-size:16px;font-variant-numeric:tabular-nums}
 #lives{font-size:26px;line-height:1;text-align:right;letter-spacing:1px;color:var(--bad)}
-#lives .off{color:#3a414c}
+#lives .off{color:var(--panel2)}
 #left{color:var(--mute);font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
 #wrap{position:relative}
 #cv{display:block;width:100%;touch-action:none;cursor:grab}
 #zoom{position:absolute;right:4px;bottom:4px;display:grid;gap:8px}
-#zoom button{width:44px;height:44px;border-radius:50%;background:rgba(38,44,53,.88);color:var(--ink);font-size:24px;line-height:1}
+#zoom button{width:44px;height:44px;border-radius:50%;background:rgba(38,45,54,.88);color:var(--ink);font-size:24px;line-height:1}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .bar.three{grid-template-columns:1fr 1fr 1fr}
 .bar button{background:var(--panel);border-radius:16px;min-height:52px;color:var(--mute)}
@@ -46,9 +43,9 @@ h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
 .help{margin-top:18px;color:var(--mute);font-size:16px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#over{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:30;padding:20px}
+#over{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:30;padding:20px}
 #over div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
-#over h2{font-size:36px;margin:0 0 4px;line-height:1.05}
+#over h2{font-size:30px;margin:0 0 4px;line-height:1.05}
 #over p{margin:4px 0 16px;color:var(--mute)}
 #over button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #busy{position:absolute;inset:0;display:none;place-items:center;color:var(--mute)}
@@ -195,7 +192,7 @@ function clampPan(){const m=(Z-1)*Math.min(W,Hh)*.55;panX=Math.max(-m,Math.min(m
 function cam(){const n=G.n,r=n*Math.sqrt(3)/2;D=n*3.4;FF=Math.min(W,Hh)*.47*(D-r)/r*Z;CX=W/2+panX;CY=Hh/2+panY}
 const pr=p=>{const v=mv(M,p),k=FF/(D-v[2]);return[CX+v[0]*k,CY-v[1]*k]};
 const vis=(f,m=0)=>{const vn=mv(M,AX[f]);return dot(vn,nrm(sub([0,0,D],sc(vn,G.h))))>m};
-const LIGHT=nrm([-.45,.65,.65]);
+const LIGHT=nrm([-.45,.65,.65]),FACE=(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)))(Cogito.C.cell2);
 
 function drawArrow(c,a,s,col,alpha,V,lw){
  const s0=s,s1=s+a.body;let tip=null,tdir=null,tf=0,open=false;c.beginPath();
@@ -217,19 +214,19 @@ function draw(now){const c=cx2;c.clearRect(0,0,W,Hh);if(!G)return false;let live
  cam();const V=AX.map((_,f)=>vis(f)),VA=AX.map((_,f)=>vis(f,.2)),h=G.h,unit=FF/D;
  AX.forEach((nr,f)=>{if(!V[f])return;const[u,v]=G.FU[f];
   const cs=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>pr(add(add(sc(nr,h),sc(u,i*h)),sc(v,j*h))));
-  const l=.72+.28*Math.max(0,dot(mv(M,nr),LIGHT)),g=Math.round(150+86*l);
+  const l=.74+.26*Math.max(0,dot(mv(M,nr),LIGHT)),fc=FACE.map(v=>Math.round(v*l));
   c.beginPath();cs.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();
-  c.fillStyle=`rgb(${g-8},${g-3},${g+4})`;c.fill();c.strokeStyle='#0e1217';c.lineWidth=2;c.stroke()});
- if(unit>5){c.fillStyle='rgba(20,26,36,.18)';const r=Math.max(1,unit*.06);c.beginPath();
+  c.fillStyle=`rgb(${fc})`;c.fill();c.strokeStyle=Cogito.C.board;c.lineWidth=2;c.stroke()});
+ if(unit>5){c.fillStyle='rgba(230,232,235,.16)';const r=Math.max(1,unit*.06);c.beginPath();
   G.cells.forEach((x,i)=>{if(!VA[x.f]||occ[i]>=0)return;const p=pr(x.p);if(p[0]<-5||p[1]<-5||p[0]>W+5||p[1]>Hh+5)return;c.moveTo(p[0]+r,p[1]);c.arc(p[0],p[1],r,0,7)});c.fill()}
  const lw=Math.max(1.6,unit*.2);
- for(const a of A){let s=0,alpha=1,col='#1b212b';
+ for(const a of A){let s=0,alpha=1,col=Cogito.C.ink;
   if(a.anim){const t=(now-a.anim.t0)/1000;
    if(a.anim.k==='fly'){s=t*(9+Math.min(G.n,8))+t*t*30;alpha=Math.max(0,1-Math.max(0,s-a.body)/(Math.min(G.n,8)+3));if(alpha<=0){a.anim=null;continue}live=true}
    else{const T=.34;if(t>=T)a.anim=null;else{s=a.anim.d*Math.sin(Math.PI*t/T);live=true}}}
   else if(a.gone)continue;
-  if(a.flash>now){col='#d8453c';live=true}
-  else if(hintA===a&&hintT>now){col=Math.floor((hintT-now)/220)%2?'#c98a12':'#f0b23a';live=true}
+  if(a.flash>now){col=Cogito.C.bad;live=true}
+  else if(hintA===a&&hintT>now){col=Math.floor((hintT-now)/220)%2?Cogito.PAL[6]:Cogito.C.acc;live=true}
   drawArrow(c,a,s,col,alpha,VA,lw)}
  if(!live&&over==='win'&&!A.some(a=>a.anim)){over='shown';setTimeout(showWin,250)}
  return live||!!turnTo}
@@ -274,7 +271,7 @@ $('zout').onclick=()=>{zoomAt(Z/1.4,W/2,Hh/2);if(Z<=1.01){panX=panY=0;tick()}};
 /* ---------- interface ---------- */
 function hud(){const m=curMode();
  $('lvl').textContent=mode==='lv'?`Niveau ${L} · ${G.n}×${G.n}`:mode==='day'?`Cube du jour · 10×10 · ${fmt(time())}`:`${m.t} ${m.s} · ${fmt(time())}`;
- $('lives').innerHTML=Array.from({length:maxLives},(_,i)=>`<span${i<lives?'':' class="off"'}>♥</span>`).join('');
+ $('lives').innerHTML=Array.from({length:maxLives},(_,i)=>`<span${i<lives?'':' class="off"'}>♥&#xFE0E;</span>`).join('');
  const n=A.filter(a=>!a.gone).length;$('left').textContent=n+(n>1?' flèches':' flèche')}
 setInterval(()=>{if(A&&mode!=='lv'&&!over&&!document.hidden)hud()},1000);
 setInterval(()=>{if(A&&mode!=='lv'&&!over)save()},10000);

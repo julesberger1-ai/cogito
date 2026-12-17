@@ -6,52 +6,49 @@
 <title>Pixels · Cogito</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#151a21">
+<meta name="theme-color" content="#1c2127">
 <script src="../cogito.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
 <meta name="claude:search" content="Jeu de logique Pixels, un nonogram (Picross) : remplissez les cases d’une grille d’après les nombres indiqués en tête de chaque ligne et de chaque colonne, qui donnent la longueur des blocs de cases pleines. Quatre niveaux de 5×5 à 15×15, grilles générées à solution unique et résolubles par la logique seule, grille du jour, croix, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
-:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--panel2:#2f3640;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b;--bad:#e0605a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
-#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:-4px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
-h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
-#date{color:var(--mute);font-size:16px}
-#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:14px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
-.lv button small{color:var(--mute);font-size:14px}
+.lv button small{color:var(--mute);font-size:13px}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.lv button[aria-pressed=true] small{color:#4a5260}
+.lv button[aria-pressed=true] small{color:var(--bg);opacity:.7}
 .mode{display:flex;gap:6px;margin-bottom:12px}
 .mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
 .mode button[aria-pressed=true]{border-color:var(--ink)}
 #wrap{position:relative}
-#board{display:block;width:100%;height:300px;border-radius:14px;touch-action:none;background:#0e1217}
-#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.82);border-radius:14px;font-size:22px}
-#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#board{display:block;width:100%;height:300px;border-radius:14px;touch-action:none;background:var(--board)}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(28,33,39,.82);border-radius:14px;font-size:20px}
+#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:15px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
-.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
-.tools svg{width:28px;height:28px;stroke:#c9ced8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:12px;color:var(--mute);padding:8px 0}
+.tools svg{width:28px;height:28px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tools button[aria-pressed=true] svg{stroke:var(--bg)}
-.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help{margin-top:22px;color:var(--mute);font-size:14px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:9;padding:20px}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
-#win h2{font-size:38px;margin:0 0 4px;line-height:1.05}
+#win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
@@ -172,7 +169,7 @@ const LV=[{name:'Facile',n:5},{name:'Moyen',n:10},{name:'Difficile',n:12},{name:
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const TIP0='Touchez pour <b>remplir</b>, glissez pour peindre une ligne. Appui long ou bouton <b>×</b> : marquer une case vide.';
-const ICON_FILL='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="#c9ced8"/></svg>Remplir';
+const ICON_FILL='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>Remplir';
 const ICON_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Croix';
 
 let lv=Math.min(Math.max(store.get('pixels.lv',0),0),LV.length-1),daily=true,P=null,st=[],hist=[],elapsed=0,t0=0,tick=null,done=false;
@@ -248,33 +245,33 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 function draw(){
   if(!P||!G)return;
   const{W,H,s,RW,CH,fs,sw,fh,d}=G,n=P.n,cr=cur>=0?cur/n|0:-1,cc=cur>=0?cur%n:-1;
-  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#0e1217';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle=Cogito.C.board;ctx.fillRect(0,0,W,H);
   const{rs,cs}=sat();
   // bandes de la ligne et de la colonne courantes
-  ctx.fillStyle='rgba(240,195,107,.11)';
+  ctx.fillStyle=Cogito.C.cell2;
   if(cr>=0&&!done){ctx.fillRect(0,CH+cr*s,W,s);ctx.fillRect(RW+cc*s,0,s,H)}
-  if(hlLine){ctx.fillStyle='rgba(240,195,107,.2)';if(hlLine.k==='r')ctx.fillRect(0,CH+hlLine.i*s,W,s);else ctx.fillRect(RW+hlLine.i*s,0,s,H)}
+  if(hlLine){ctx.fillStyle=Cogito.C.line;if(hlLine.k==='r')ctx.fillRect(0,CH+hlLine.i*s,W,s);else ctx.fillRect(RW+hlLine.i*s,0,s,H)}
   // indices
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${fs}px "Crimson Pro",Georgia,serif`;
-  for(let r=0;r<n;r++){const a=P.rows[r],k=a.length||1;ctx.fillStyle=rs[r]?'#5b6472':'#eef2fa';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${fs*.92}px Inter,system-ui,sans-serif`;
+  for(let r=0;r<n;r++){const a=P.rows[r],k=a.length||1;ctx.fillStyle=rs[r]?Cogito.C.mute:Cogito.C.ink;
     if(!a.length)ctx.fillText('0',RW-4-sw/2,CH+(r+.5)*s+1);
     a.forEach((v,i)=>ctx.fillText(v,RW-4-(a.length-1-i)*sw-sw/2,CH+(r+.5)*s+1))}
-  for(let c=0;c<n;c++){const a=P.cols[c];ctx.fillStyle=cs[c]?'#5b6472':'#eef2fa';
+  for(let c=0;c<n;c++){const a=P.cols[c];ctx.fillStyle=cs[c]?Cogito.C.mute:Cogito.C.ink;
     if(!a.length)ctx.fillText('0',RW+(c+.5)*s,CH-3-fh/2);
     a.forEach((v,i)=>ctx.fillText(v,RW+(c+.5)*s,CH-3-(a.length-1-i)*fh-fh/2+1))}
   // cases
   const g=Math.max(.6,s*.04);
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){const i=r*n+c,x=RW+c*s,y=CH+r*s,v=st[i];
-    ctx.fillStyle=v===1?(done?'#f0c36b':'#e8bb5e'):((cr===r||cc===c)&&!done?'#2a313d':'#212833');
+    ctx.fillStyle=v===1?(done?Cogito.C.ok:Cogito.C.acc):((cr===r||cc===c)&&!done?Cogito.C.cell2:Cogito.C.cell);
     rr(x+g,y+g,s-2*g,s-2*g,s*.12);ctx.fill();
-    if(v===2){ctx.strokeStyle='#8a93a3';ctx.lineWidth=Math.max(1.5,s*.09);ctx.lineCap='round';const m=s*.3;
+    if(v===2){ctx.strokeStyle=Cogito.C.mute;ctx.lineWidth=Math.max(1.5,s*.09);ctx.lineCap='round';const m=s*.3;
       ctx.beginPath();ctx.moveTo(x+m,y+m);ctx.lineTo(x+s-m,y+s-m);ctx.moveTo(x+s-m,y+m);ctx.lineTo(x+m,y+s-m);ctx.stroke()}
-    if(bad.has(i)){ctx.strokeStyle='#e0605a';ctx.lineWidth=Math.max(2,s*.1);rr(x+g+1,y+g+1,s-2*g-2,s-2*g-2,s*.1);ctx.stroke();
+    if(bad.has(i)){ctx.strokeStyle=Cogito.C.bad;ctx.lineWidth=Math.max(2,s*.1);rr(x+g+1,y+g+1,s-2*g-2,s-2*g-2,s*.1);ctx.stroke();
       ctx.beginPath();ctx.moveTo(x+s*.25,y+s*.25);ctx.lineTo(x+s*.75,y+s*.75);ctx.stroke()}}
   // séparateurs tous les 5
-  ctx.strokeStyle='#4a5362';ctx.lineWidth=1.5;ctx.lineCap='butt';
+  ctx.strokeStyle=Cogito.C.line;ctx.lineWidth=1.5;ctx.lineCap='butt';
   for(let k=5;k<n;k+=5){ctx.beginPath();ctx.moveTo(RW+k*s,CH);ctx.lineTo(RW+k*s,CH+n*s);ctx.moveTo(RW,CH+k*s);ctx.lineTo(RW+n*s,CH+k*s);ctx.stroke()}
-  if(hl>=0){const x=RW+(hl%n)*s,y=CH+(hl/n|0)*s;ctx.strokeStyle='#f0c36b';ctx.lineWidth=3;rr(x+g+1.5,y+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}
+  if(hl>=0){const x=RW+(hl%n)*s,y=CH+(hl/n|0)*s;ctx.strokeStyle=Cogito.C.acc;ctx.lineWidth=3;rr(x+g+1.5,y+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}
 }
 
 // ===== Interaction =====
