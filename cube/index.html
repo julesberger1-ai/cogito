@@ -203,7 +203,7 @@ function geom(a){const segs=[];for(let k=0;k<a.cells.length-1;k++){const P=G.cel
 /* ---------- vue ---------- */
 const cv=$('cv'),cx2=cv.getContext('2d');
 let W=0,Hh=0,DPR=1,M=mm(rot([1,0,0],.55),rot([0,1,0],-.62)),D=0,FF=0,CX=0,CY=0,Z=1,panX=0,panY=0,raf=0,vel=[0,0],hintA=null,hintT=0,turnTo=null;
-function layout(){DPR=Math.min(window.devicePixelRatio||1,3);W=cv.parentElement.clientWidth;Hh=Math.round(Math.min(W*1.02,window.innerHeight*.6));
+function layout(){DPR=Math.min(window.devicePixelRatio||1,3);W=cv.parentElement.clientWidth;Hh=document.documentElement.classList.contains('cg-land')?W:Math.round(Math.min(W*1.02,window.innerHeight*.6));
  cv.style.height=Hh+'px';cv.width=Math.round(W*DPR);cv.height=Math.round(Hh*DPR);cx2.setTransform(DPR,0,0,DPR,0,0);tick()}
 function clampPan(){const m=(Z-1)*Math.min(W,Hh)*.55;panX=Math.max(-m,Math.min(m,panX));panY=Math.max(-m,Math.min(m,panY))}
 function cam(){const n=G.n,r=n*Math.sqrt(3)/2;D=n*3.4;FF=Math.min(W,Hh)*.47*(D-r)/r*Z;CX=W/2+panX;CY=Hh/2+panY}

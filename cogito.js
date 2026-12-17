@@ -473,17 +473,20 @@ details.help{display:none!important}`;
   const Q = '(orientation:landscape) and (max-height:600px)';
   const st = document.createElement('style');
   st.textContent = `@media ${Q}{
-html.cg-game main{display:grid!important;grid-template-columns:minmax(0,1fr) var(--cg-bw);grid-auto-flow:row dense;column-gap:20px;align-items:start;max-width:none!important;padding:8px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left))!important}
+html.cg-land body{padding:0!important}
+html.cg-game main{display:grid!important;grid-template-columns:minmax(0,1fr) var(--cg-bw);grid-auto-flow:row dense;column-gap:16px;align-items:start;max-width:none!important;margin:0!important;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important}
 html.cg-game main>*{grid-column:1;order:3}
 html.cg-game main>#back,html.cg-game main>header{order:0}
 html.cg-game main>#tray,html.cg-game main>.tools,html.cg-game main>.bar,html.cg-game main>.stat{order:1}
 html.cg-game main>#tip,html.cg-game main>.pm{order:2}
 html.cg-game main>#wrap{order:0}
-html.cg-game main>#wrap{grid-column:2;grid-row:1/span 40;position:sticky;top:8px;width:var(--cg-bw);margin:0!important;align-self:start}
+html.cg-game main>#wrap{grid-column:2;grid-row:1/span 40;position:sticky;top:max(6px,env(safe-area-inset-top));width:var(--cg-bw);margin:0!important;align-self:start}
 html.cg-game main>#back{margin-bottom:0}
 html.cg-game header{padding-top:0}
 html.cg-game h1{font-size:24px}
 html.cg-game .tools{margin-top:4px}
+html.cg-land:not(.cg-game) main{max-width:none!important;padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))!important}
+html.cg-land:not(.cg-game) .g{grid-template-columns:repeat(2,minmax(0,1fr))}
 }`;
   document.head.appendChild(st);
   const mq = matchMedia(Q);
@@ -492,9 +495,12 @@ html.cg-game .tools{margin-top:4px}
     r.classList.toggle('cg-game', !!document.getElementById('wrap'));
     r.classList.toggle('cg-land', mq.matches);
     // largeur de la grille : hauteur visible moins les marges (la grille est carrée dans la plupart des jeux)
-    r.style.setProperty('--cg-bw', Math.round(Math.min(innerHeight - 16, innerWidth * .55)) + 'px');
+    const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
+    document.documentElement.appendChild(pr); const cs = getComputedStyle(pr), ins = Math.max(6, parseFloat(cs.paddingTop) || 0) + Math.max(6, parseFloat(cs.paddingBottom) || 0); pr.remove();
+    r.style.setProperty('--cg-bw', Math.floor(Math.min(innerHeight - ins, innerWidth * .6)) + 'px');
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upd); else upd();
+  const first = () => { upd(); dispatchEvent(new Event('resize')) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', first); else upd();
   mq.addEventListener ? mq.addEventListener('change', upd) : mq.addListener(upd);
   addEventListener('resize', upd);
 })();
