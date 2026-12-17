@@ -460,3 +460,32 @@ details.help{display:none!important}`;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* ---------- Verrouillage en mode portrait ----------
+   Android (app installée) : verrouillage natif via le manifeste et screen.orientation.lock.
+   iOS et navigateurs ne permettant pas le verrouillage : en paysage sur téléphone,
+   un écran invite à revenir en portrait (le jeu reste en dessous, intact). */
+(function () {
+  'use strict';
+  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait'); if (p && p.catch) p.catch(() => { }) } catch (e) { } };
+  lock();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) lock() });
+  const st = document.createElement('style');
+  st.textContent = `#cg-portrait{display:none}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){
+#cg-portrait{display:flex;position:fixed;inset:0;z-index:2147483647;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg,#1c2127);color:var(--ink,#e8e6e1);font:600 17px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
+#cg-portrait svg{width:64px;height:64px;color:var(--acc,#e0a030);animation:cg-rot 1.6s ease-in-out infinite alternate}
+html.cg-land,html.cg-land body{overflow:hidden!important}}
+@keyframes cg-rot{from{transform:rotate(-90deg)}to{transform:rotate(0)}}`;
+  document.head.appendChild(st);
+  const add = () => {
+    if (document.getElementById('cg-portrait')) return;
+    const d = document.createElement('div'); d.id = 'cg-portrait'; d.setAttribute('role', 'alert');
+    d.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><div>Tournez votre téléphone<br>en mode portrait</div>';
+    document.body.appendChild(d);
+  };
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+  const mq = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)');
+  const upd = () => document.documentElement.classList.toggle('cg-land', mq.matches);
+  upd(); mq.addEventListener ? mq.addEventListener('change', upd) : mq.addListener(upd);
+})();
