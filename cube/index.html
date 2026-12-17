@@ -87,7 +87,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 {
 const $=id=>document.getElementById(id);
 const MODES=[{id:'day',t:'10×10 · même cube pour tous',s:'Cube du jour',n:10,lives:4},{id:'lv',t:'Niveaux',s:'3→7'},{id:9,t:'Difficile',s:'9×9',lives:3},{id:12,t:'Expert',s:'12×12',lives:4},{id:15,t:'Maître',s:'15×15',lives:5},{id:20,t:'Légendaire',s:'20×20',lives:5},{id:25,t:'Titan',s:'25×25',lives:6}];
-const KEY=m=>m==='lv'?'cube.state':`cube.m${m}.state`,BKEY='cube.best',TKEY=m=>`cube.m${m}.best`,MKEY='cube.mode';
+const KEY=m=>m==='lv'?'cube.state':m==='day'&&Cogito.arch()?'cube.mday.state.'+Cogito.day():`cube.m${m}.state`,BKEY='cube.best',TKEY=m=>`cube.m${m}.best`,MKEY='cube.mode';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 
@@ -157,6 +157,7 @@ let mode=ls.get(MKEY)||'lv';if(mode!=='lv'&&mode!=='day')mode=+mode;if(Cogito.ar
 let L=1,seed=0,lives=3,maxLives=3,best=+(ls.get(BKEY)||1),G,A,occ,over=false,elapsed=0,tStart=0;
 const curMode=()=>MODES.find(m=>m.id===mode);
 function start(o){// o : {L} ou {seed}, plus rem/lives/t éventuels
+ if(o.lives!==undefined&&o.lives<=0)o={...o,lives:0,rem:[],t:0}; // partie perdue : on repart de zéro, comme « Réessayer »
  $('over').style.display='none';
  if(mode==='lv'){L=o.L;seed=L*9973+7}else if(mode==='day')seed=Cogito.day()*31+17;else seed=o.seed;
  const n=mode==='lv'?sizeFor(L):mode==='day'?10:mode,g=gen(seed,n);G=g.G;
@@ -171,7 +172,7 @@ const newSeed=()=>Math.floor(Math.random()*2**31);
 const time=()=>elapsed+(over||document.hidden?0:(performance.now()-tStart)/1000);
 function save(){const st={v:3,lives,rem:A.filter(a=>a.gone).map(a=>a.i)};
  if(mode==='lv')st.L=L;else{st.seed=seed;st.t=time();if(mode==='day')st.d=Cogito.day()}
- ls.set(KEY(mode),JSON.stringify(st));ls.set(BKEY,String(best));ls.set(MKEY,String(mode))}
+ ls.set(KEY(mode),JSON.stringify(st));ls.set(BKEY,String(best));if(!Cogito.arch())ls.set(MKEY,String(mode))}
 function loadMode(m){mode=m;let st=null;try{st=JSON.parse(ls.get(KEY(m)))}catch(e){}
  renderModes();$('bar').className=m==='lv'?'bar':'bar three';
  const go=()=>{if(m==='lv')start(st&&st.L>=1?st:{L:1});else if(m==='day')start(st&&st.d===Cogito.day()?st:{});else start(st&&st.seed!=null?st:{seed:newSeed()})};
@@ -240,7 +241,7 @@ function pick(x,y){cam();const V=AX.map((_,f)=>vis(f,.2)),thr=Math.max(14,FF/D*.
  for(const a of A){if(a.gone)continue;for(const g of a.segs){if(g.air||!V[g.f])continue;const p=pr(g.a),q=pr(g.b),dx=q[0]-p[0],dy=q[1]-p[1],L2=dx*dx+dy*dy;
   const t=L2?Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/L2)):0,d=Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy);if(d<bd){bd=d;best=a}}}
  return best}
-function tap(a){if(over)return;const now=performance.now(),k=a.ray.findIndex(c=>occ[c]>=0);
+function tap(a){if(over||a.anim&&a.anim.k==='bump')return;const now=performance.now(),k=a.ray.findIndex(c=>occ[c]>=0);
  if(k<0){a.gone=true;a.cells.forEach(c=>occ[c]=-1);a.anim={k:'fly',t0:now};if(hintA===a)hintT=0;
   if(navigator.vibrate)navigator.vibrate(8);
   if(A.every(x=>x.gone)){elapsed=time();over='win';if(mode==='lv'&&L+1>best)best=L+1}save();hud()}
@@ -303,6 +304,6 @@ if(document.fonts)document.fonts.ready.then(layout);
 window.__cube={get G(){return G},get A(){return A},tap,pick,stuckSet,gen,start,loadMode};
 }
 </script>
-<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
 </body>
 </html>

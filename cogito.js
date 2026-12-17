@@ -228,7 +228,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     blocs: [
       ['Le principe', 'Posez les pièces sur le plateau. Une ligne ou une colonne entièrement remplie disparaît et rapporte des points.'],
       ['À vous', 'Il manque deux cases à la ligne du milieu. Vous avez une pièce ■■ : touchez les deux cases où la poser pour compléter la ligne.',
-        { g: ['.....', '.p...', 'ooo..', '.g...', 'gg...'], L: { '.': { f: E }, o: { f: '#d8c59a' }, p: { f: '#a69bcb' }, g: { f: '#8fb89a' } }, tg: [[2, 3], [2, 4]], put: { f: '#6fb3b0' }, no: 'Pas là : visez la ligne presque pleine.', ok: 'Ligne pleine : elle disparaît. Plusieurs lignes d’un coup, ou des éliminations enchaînées (combo), rapportent beaucoup plus.' }],
+        { g: ['.....', '.p...', 'ooo..', '.g...', 'gg...'], L: { '.': { f: E }, o: { f: '#d8c59a' }, p: { f: '#a69bcb' }, g: { f: '#8fb89a' } }, tg: [[2, 3], [2, 4]], put: { f: '#6fb3b0' }, clr: [2], no: 'Pas là : visez la ligne presque pleine.', ok: 'Ligne pleine : elle disparaît. Plusieurs lignes d’un coup, ou des éliminations enchaînées (combo), rapportent beaucoup plus.' }],
       ['Dans le jeu', 'Glissez les trois pièces du bas sur le plateau ; elles ne pivotent pas. Trois nouvelles arrivent quand elles sont toutes posées. La partie s’arrête quand plus aucune ne rentre. Le défi du jour donne la même suite de pièces à tout le monde.']
     ],
     parking: [
@@ -240,7 +240,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     cube: [
       ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],
       ['À vous', 'Voici une face vue de face. Touchez une flèche qui peut sortir sans rien heurter.',
-        { g: ['....', '-->.', 'vv^.', 'v...'], L: { '.': { f: E }, '-': { f: '#313a45', x: '–', c: '#e6e8eb' }, '>': { f: '#313a45', x: '➜', c: '#e6e8eb' }, v: { f: '#313a45', x: '↓', c: '#e6e8eb' }, '^': { f: '#313a45', x: '↑', c: '#e6e8eb' } }, tg: [[1, 0], [1, 1], [1, 2], [2, 0], [3, 0], [2, 1]], any: true, grp: [[[1, 0], [1, 1], [1, 2]], [[2, 0], [3, 0]]], put: { f: '#7fb08a' }, no: 'Celle-ci est bloquée : une autre flèche est sur son chemin. Dans le jeu, ça coûte une vie.', ok: 'Oui, son chemin est libre jusqu’au bord. Une fois sortie, elle libère parfois le passage d’une autre.' }],
+        { g: ['....', '-->.', '|v^.', 'v...'], L: { '.': { f: E }, '|': { f: '#313a45', x: '│', c: '#e6e8eb' }, '-': { f: '#313a45', x: '–', c: '#e6e8eb' }, '>': { f: '#313a45', x: '➜', c: '#e6e8eb' }, v: { f: '#313a45', x: '↓', c: '#e6e8eb' }, '^': { f: '#313a45', x: '↑', c: '#e6e8eb' } }, tg: [[1, 0], [1, 1], [1, 2], [2, 0], [3, 0], [2, 1]], any: true, grp: [[[1, 0], [1, 1], [1, 2]], [[2, 0], [3, 0]]], put: { f: '#7fb08a' }, no: 'Celle-ci est bloquée : une autre flèche est sur son chemin. Dans le jeu, ça coûte une vie.', noE: 'Case vide : touchez une flèche.', ok: 'Oui, son chemin est libre jusqu’au bord. Une fois sortie, elle libère parfois le passage d’une autre.' }],
       ['Dans le jeu', 'Glissez pour tourner le cube, pincez (ou + et −) pour zoomer. Certaines flèches passent d’une face à l’autre : seule la pointe décide de la sortie. Une flèche qui bute coûte une vie.']
     ]
   };
@@ -322,8 +322,9 @@ details.help{display:none!important}`;
         if (task.any) { const gr = (task.grp || []).map(g => g.map(([a, b]) => a * C + b)).find(g => g.includes(k)) || [k]; gr.forEach(x => look.set(x, task.put)); finished = true; say(task.ok, 'ok'); draw(); done(); return }
         if (got.has(k)) return;
         got.add(k); look.set(k, task.put); draw();
-        if (got.size === tg.size) { finished = true; say(task.ok, 'ok'); done() } else say('');
-      } else if (!got.has(k)) { say(task.no || 'Pas celle-ci.', 'no'); draw(); shake(k) }
+        if (got.size === tg.size) { finished = true; say(task.ok, 'ok'); done();
+          if (task.clr) setTimeout(() => { task.clr.forEach(rr => { for (let cc = 0; cc < C; cc++) look.set(rr * C + cc, { f: E }) }); draw() }, 450) } else say('');
+      } else if (!got.has(k)) { say((task.noE && task.g[r][c] === '.' ? task.noE : task.no) || 'Pas celle-ci.', 'no'); draw(); shake(k) }
     };
     draw();
   }
@@ -343,7 +344,8 @@ details.help{display:none!important}`;
       const nx = w.querySelector('.nx');
       if (task) board(task, w.querySelector('.tb'), w.querySelector('.msg'), () => { nx.classList.remove('wait'); nx.textContent = last ? 'À vous de jouer' : 'Suivant' });
       w.querySelector('.sk').onclick = () => { if (k) { k--; show() } else close() };
-      nx.onclick = () => { if (last) close(); else { k++; show() } };
+      const shownAt = Date.now(); // un double-tap sur « Suivant » ne doit pas sauter l'étape suivante
+      nx.onclick = () => { if (Date.now() - shownAt < 350) return; if (last) close(); else { k++; show() } };
     };
     show();
     w.addEventListener('click', e => { if (e.target === w) close() });
