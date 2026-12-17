@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pixels · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#151a21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<meta name="claude:search" content="Jeu de logique Pixels, un nonogram (Picross) : remplissez les cases d’une grille d’après les nombres indiqués en tête de chaque ligne et de chaque colonne, qui donnent la longueur des blocs de cases pleines. Quatre niveaux de 5×5 à 15×15, grilles générées à solution unique et résolubles par la logique seule, grille du jour, croix, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--panel2:#2f3640;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b;--bad:#e0605a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:#4a5260}
+.mode{display:flex;gap:6px;margin-bottom:12px}
+.mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
+.mode button[aria-pressed=true]{border-color:var(--ink)}
+#wrap{position:relative}
+#board{display:block;width:100%;height:300px;border-radius:14px;touch-action:none;background:#0e1217}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.82);border-radius:14px;font-size:22px}
+#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
+.tools svg{width:28px;height:28px;stroke:#c9ced8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools button[aria-pressed=true] svg{stroke:var(--bg)}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:9;padding:20px}
+#win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-size:38px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+</style>
+</head>
+<body>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Pixels</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="lv" id="lv"></div>
+<div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button></div>
+<div id="wrap"><canvas id="board" aria-label="Grille"></canvas><div id="busy">Préparation de la grille…</div></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bMode" aria-label="Mode : remplir ou croix" aria-pressed="false"></button>
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bCheck" aria-label="Vérifier la grille"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>Vérifier</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+ <button id="bClear" aria-label="Tout effacer"><svg viewBox="0 0 24 24"><path d="M7 21h12M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM9 10l6 6"/></svg>Effacer</button>
+</div>
+<details class="help"><summary>Règles</summary>
+<ul>
+<li>Les nombres en tête de chaque ligne et de chaque colonne donnent la longueur des blocs de cases <b>pleines</b>, dans l’ordre.</li>
+<li>Deux blocs d’une même ligne sont toujours séparés par au moins une case vide. Ainsi « 3 1 » = un bloc de 3, puis un seul carré, avec un vide entre les deux.</li>
+<li>Un nombre devient gris quand sa ligne ou sa colonne est correctement remplie.</li>
+</ul>
+<p>Touchez une case pour la remplir. Le bouton <b>×</b> (ou un appui long) sert à marquer une case que vous savez vide : une croix ne compte pas comme remplie. Glissez le doigt pour peindre toute une ligne ou une colonne du même geste.</p>
+<p>Chaque grille a une solution unique, trouvable par la logique seule, sans deviner : examinez une ligne à la fois et déduisez les cases forcées.</p>
+</details>
+</main>
+<div id="win"><div><h2>Bravo&nbsp;!</h2><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wClose">Admirer la grille</button></div></div>
+
+<script type="text/plain" id="core">
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Solveur de ligne (programmation dynamique). cl = blocs ; c = cases (-1 inconnue, 0 vide, 1 pleine).
+// Renvoie la ligne avec toutes les cases forcées renseignées, ou null en cas de contradiction.
+function lineSolve(cl,c){
+  const n=c.length,k=cl.length,out=new Int8Array(n);
+  if(!k){for(let i=0;i<n;i++){if(c[i]===1)return null;out[i]=0}return out}
+  const W=n+2,f=new Uint8Array((k+1)*W),g=new Uint8Array((k+1)*W),z=new Int32Array(n+1);
+  for(let i=0;i<n;i++)z[i+1]=z[i]+(c[i]===0?1:0);
+  f[0]=1;for(let i=1;i<=n;i++)f[i]=(f[i-1]&&c[i-1]!==1)?1:0;
+  for(let j=1;j<=k;j++){const L=cl[j-1],o=j*W;
+    for(let i=1;i<=n;i++){let v=0;
+      if(c[i-1]!==1&&f[o+i-1])v=1;
+      else{const s=i-L;
+        if(s>=0&&z[i]-z[s]===0){if(j===1){if(f[s])v=1}else if(s>=1&&c[s-1]!==1&&f[o-W+s-1])v=1}}
+      f[o+i]=v}}
+  const ko=k*W;g[ko+n]=1;for(let i=n-1;i>=0;i--)g[ko+i]=(g[ko+i+1]&&c[i]!==1)?1:0;
+  for(let j=k-1;j>=0;j--){const L=cl[j],o=j*W;
+    for(let i=n-1;i>=0;i--){let v=0;
+      if(c[i]!==1&&g[o+i+1])v=1;
+      else{const e=i+L;
+        if(e<=n&&z[e]-z[i]===0){if(j===k-1){if(g[ko+e])v=1}else if(e<n&&c[e]!==1&&g[o+W+e+1])v=1}}
+      g[o+i]=v}}
+  if(!g[0])return null;
+  const d=new Int32Array(n+1),canE=new Uint8Array(n);
+  for(let p=0;p<n;p++){if(c[p]===1)continue;for(let j=0;j<=k;j++)if(f[j*W+p]&&g[j*W+p+1]){canE[p]=1;break}}
+  for(let j=0;j<k;j++){const L=cl[j],o=j*W;
+    for(let s=0;s+L<=n;s++){const e=s+L;if(z[e]-z[s])continue;
+      const left=j===0?f[s]:(s>=1&&c[s-1]!==1&&f[o+s-1]);
+      const right=j===k-1?g[ko+e]:(e<n&&c[e]!==1&&g[o+W+e+1]);
+      if(left&&right){d[s]++;d[e]--}}}
+  let run=0;
+  for(let p=0;p<n;p++){run+=d[p];const cf=run>0,ce=canE[p];
+    if(!cf&&!ce)return null;out[p]=cf&&ce?-1:cf?1:0}
+  return out}
+function runsOf(a){const r=[];let k=0;for(const v of a){if(v===1)k++;else if(k){r.push(k);k=0}}if(k)r.push(k);return r}
+function cluesOf(n,sol){const rows=[],cols=[];
+  for(let r=0;r<n;r++)rows.push(runsOf(Array.from({length:n},(_,c)=>sol[r*n+c])));
+  for(let c=0;c<n;c++)cols.push(runsOf(Array.from({length:n},(_,r)=>sol[r*n+c])));
+  return{rows,cols}}
+// Résolution par la logique des lignes seule jusqu'au point fixe
+function solveGrid(n,rows,cols){
+  const st=new Int8Array(n*n).fill(-1);let ch=true;
+  while(ch){ch=false;
+    for(let r=0;r<n;r++){const ln=new Int8Array(n);for(let c=0;c<n;c++)ln[c]=st[r*n+c];
+      const o=lineSolve(rows[r],ln);if(!o)return{ok:false,st};
+      for(let c=0;c<n;c++)if(o[c]!==-1&&st[r*n+c]===-1){st[r*n+c]=o[c];ch=true}}
+    for(let c=0;c<n;c++){const ln=new Int8Array(n);for(let r=0;r<n;r++)ln[r]=st[r*n+c];
+      const o=lineSolve(cols[c],ln);if(!o)return{ok:false,st};
+      for(let r=0;r<n;r++)if(o[r]!==-1&&st[r*n+c]===-1){st[r*n+c]=o[r];ch=true}}}
+  return{ok:!st.includes(-1),st}}
+function emptyLine(n,sol){for(let i=0;i<n;i++){let a=0,b=0;for(let j=0;j<n;j++){a+=sol[i*n+j];b+=sol[j*n+i]}if(!a||!b)return true}return false}
+// Génère une grille à solution unique, résoluble par la logique des lignes
+function generate(n,seed){
+  const R=rng(seed),N=n*n;
+  for(let att=0;att<2000;att++){
+    const dens=.55+R()*.05,sol=new Uint8Array(N);
+    for(let i=0;i<N;i++)sol[i]=R()<dens?1:0;
+    for(let i=0;i<n;i++){ // pas de ligne ni de colonne vide
+      let a=0,b=0;for(let j=0;j<n;j++){a+=sol[i*n+j];b+=sol[j*n+i]}
+      if(!a)sol[i*n+(R()*n|0)]=1;if(!b)sol[(R()*n|0)*n+i]=1}
+    for(let rep=0;rep<40;rep++){
+      const cl=cluesOf(n,sol),r=solveGrid(n,cl.rows,cl.cols);
+      if(r.ok){let s=0;for(let i=0;i<N;i++)s+=sol[i];
+        if(s/N>.45&&s/N<.7&&!emptyLine(n,sol))return{n,seed,sol:Array.from(sol),rows:cl.rows,cols:cl.cols};break}
+      // réparation : on retourne une case encore indéterminée
+      const und=[];for(let i=0;i<N;i++)if(r.st[i]===-1)und.push(i);
+      if(!und.length)break;
+      const i=und[R()*und.length|0];sol[i]^=1;
+      if(emptyLine(n,sol))sol[i]^=1}}
+  return null}
+</script>
+<script>
+{
+const E=new Function(document.getElementById('core').textContent+';return{generate,lineSolve,runsOf}')();
+const LV=[{name:'Facile',n:5},{name:'Moyen',n:10},{name:'Difficile',n:12},{name:'Expert',n:15}];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const TIP0='Touchez pour <b>remplir</b>, glissez pour peindre une ligne. Appui long ou bouton <b>×</b> : marquer une case vide.';
+const ICON_FILL='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="#c9ced8"/></svg>Remplir';
+const ICON_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Croix';
+
+let lv=Math.min(Math.max(store.get('pixels.lv',0),0),LV.length-1),daily=true,P=null,st=[],hist=[],elapsed=0,t0=0,tick=null,done=false;
+let xmode=false,cur=-1,hl=-1,hlLine=null,bad=new Set(),G=null;
+
+function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const CUR=()=>LV[lv];
+function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('pixels.lv',lv);renderLv();load()};
+function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+$('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
+function setX(v){xmode=v;$('bMode').innerHTML=v?ICON_X:ICON_FILL;$('bMode').setAttribute('aria-pressed',v)}
+setX(false);$('bMode').onclick=()=>setX(!xmode);
+
+const key=()=>'pixels.p.'+P.n+'.'+P.seed;
+function load(){
+  const L=CUR(),li=lv;let seed;
+  if(daily)seed=today()*100+L.n;
+  else{const ck='pixels.cur.'+L.n;seed=store.get(ck,null)||((Math.random()*1e9)|0);store.set(ck,seed)}
+  clearInterval(tick);const bz=setTimeout(()=>$('busy').style.display='grid',100);
+  setTimeout(()=>{
+    let p=E.generate(L.n,seed);for(let k=1;!p&&k<5;k++)p=E.generate(L.n,seed+k);
+    clearTimeout(bz);$('busy').style.display='none';if(lv!==li)return;
+    P=p;const N=L.n*L.n,sv=store.get(key(),null);
+    st=sv&&Array.isArray(sv.st)&&sv.st.length===N?sv.st:new Array(N).fill(0);
+    elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hist=[];cur=-1;hl=-1;hlLine=null;bad=new Set();
+    tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':TIP0);
+    fit();startTimer();
+  },20);
+}
+function newGrid(){const n=CUR().n;store.set('pixels.cur.'+n,(Math.random()*1e9)|0);if(daily)setMode(false);else load()}
+
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showTime(){$('timer').textContent=fmt(elapsed)}
+function save(){if(P)store.set(key(),{st,el:elapsed,done})}
+function tip(h){$('tip').innerHTML=h}
+
+// ===== Logique =====
+const rowOf=(r)=>Array.from({length:P.n},(_,c)=>st[r*P.n+c]===1?1:0);
+const colOf=(c)=>Array.from({length:P.n},(_,r)=>st[r*P.n+c]===1?1:0);
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function sat(){const n=P.n,rs=[],cs=[];for(let i=0;i<n;i++){rs.push(same(E.runsOf(rowOf(i)),P.rows[i]));cs.push(same(E.runsOf(colOf(i)),P.cols[i]))}return{rs,cs}}
+function solved(){const{rs,cs}=sat();return rs.every(Boolean)&&cs.every(Boolean)}
+function check(){
+  if(done||!solved())return;
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();bad=new Set();hl=-1;hlLine=null;save();
+  const bk='pixels.best.'+P.n,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
+  $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  tip('<b>Résolu !</b>');draw();
+  setTimeout(()=>$('win').style.display='grid',350);
+}
+
+// ===== Dessin (canvas) =====
+const cv=$('board'),ctx=cv.getContext('2d');
+function fit(){
+  if(!P)return;const w=Math.floor($('wrap').clientWidth);if(!w)return;
+  const d=Math.min(window.devicePixelRatio||1,3),n=P.n;
+  const mr=Math.max(1,...P.rows.map(a=>a.length)),mc=Math.max(1,...P.cols.map(a=>a.length));
+  const s0=w/(n+mr*.62+.2),fs=Math.min(Math.max(s0*.52,9),22),sw=fs*1.12,fh=fs*1.18;
+  const RW=Math.ceil(mr*sw+8),CH=Math.ceil(mc*fh+6),s=(w-RW)/n,H=Math.ceil(CH+n*s+2);
+  G={W:w,H,s,RW,CH,fs,sw,fh,d};
+  cv.style.height=H+'px';cv.width=Math.round(w*d);cv.height=Math.round(H*d);draw();
+}
+if(window.ResizeObserver)new ResizeObserver(fit).observe($('wrap'));else window.addEventListener('resize',fit);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>draw());
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){
+  if(!P||!G)return;
+  const{W,H,s,RW,CH,fs,sw,fh,d}=G,n=P.n,cr=cur>=0?cur/n|0:-1,cc=cur>=0?cur%n:-1;
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#0e1217';ctx.fillRect(0,0,W,H);
+  const{rs,cs}=sat();
+  // bandes de la ligne et de la colonne courantes
+  ctx.fillStyle='rgba(240,195,107,.11)';
+  if(cr>=0&&!done){ctx.fillRect(0,CH+cr*s,W,s);ctx.fillRect(RW+cc*s,0,s,H)}
+  if(hlLine){ctx.fillStyle='rgba(240,195,107,.2)';if(hlLine.k==='r')ctx.fillRect(0,CH+hlLine.i*s,W,s);else ctx.fillRect(RW+hlLine.i*s,0,s,H)}
+  // indices
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${fs}px "Crimson Pro",Georgia,serif`;
+  for(let r=0;r<n;r++){const a=P.rows[r],k=a.length||1;ctx.fillStyle=rs[r]?'#5b6472':'#eef2fa';
+    if(!a.length)ctx.fillText('0',RW-4-sw/2,CH+(r+.5)*s+1);
+    a.forEach((v,i)=>ctx.fillText(v,RW-4-(a.length-1-i)*sw-sw/2,CH+(r+.5)*s+1))}
+  for(let c=0;c<n;c++){const a=P.cols[c];ctx.fillStyle=cs[c]?'#5b6472':'#eef2fa';
+    if(!a.length)ctx.fillText('0',RW+(c+.5)*s,CH-3-fh/2);
+    a.forEach((v,i)=>ctx.fillText(v,RW+(c+.5)*s,CH-3-(a.length-1-i)*fh-fh/2+1))}
+  // cases
+  const g=Math.max(.6,s*.04);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const i=r*n+c,x=RW+c*s,y=CH+r*s,v=st[i];
+    ctx.fillStyle=v===1?(done?'#f0c36b':'#e8bb5e'):((cr===r||cc===c)&&!done?'#2a313d':'#212833');
+    rr(x+g,y+g,s-2*g,s-2*g,s*.12);ctx.fill();
+    if(v===2){ctx.strokeStyle='#8a93a3';ctx.lineWidth=Math.max(1.5,s*.09);ctx.lineCap='round';const m=s*.3;
+      ctx.beginPath();ctx.moveTo(x+m,y+m);ctx.lineTo(x+s-m,y+s-m);ctx.moveTo(x+s-m,y+m);ctx.lineTo(x+m,y+s-m);ctx.stroke()}
+    if(bad.has(i)){ctx.strokeStyle='#e0605a';ctx.lineWidth=Math.max(2,s*.1);rr(x+g+1,y+g+1,s-2*g-2,s-2*g-2,s*.1);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x+s*.25,y+s*.25);ctx.lineTo(x+s*.75,y+s*.75);ctx.stroke()}}
+  // séparateurs tous les 5
+  ctx.strokeStyle='#4a5362';ctx.lineWidth=1.5;ctx.lineCap='butt';
+  for(let k=5;k<n;k+=5){ctx.beginPath();ctx.moveTo(RW+k*s,CH);ctx.lineTo(RW+k*s,CH+n*s);ctx.moveTo(RW,CH+k*s);ctx.lineTo(RW+n*s,CH+k*s);ctx.stroke()}
+  if(hl>=0){const x=RW+(hl%n)*s,y=CH+(hl/n|0)*s;ctx.strokeStyle='#f0c36b';ctx.lineWidth=3;rr(x+g+1.5,y+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}
+}
+
+// ===== Interaction =====
+function cellAt(e){
+  if(!P||!G)return-1;const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*G.W/b.width-G.RW,y=(e.clientY-b.top)*G.W/b.width-G.CH;
+  const c=Math.floor(x/G.s),r=Math.floor(y/G.s);return x<0||y<0||c>=P.n||r>=P.n?-1:r*P.n+c}
+let drag=null,lp=null;
+function clearLP(){if(lp){clearTimeout(lp);lp=null}}
+function paint(i){
+  if(drag.hit.has(i))return;drag.hit.add(i);const v=st[i];
+  if(v===drag.from||v===0){if(v!==drag.to){st[i]=drag.to;drag.changed=true}}
+}
+function paintTo(j){ // peint de la dernière case jusqu'à j, en restant sur la ligne verrouillée
+  const n=P.n,s=drag.start,sr=s/n|0,sc=s%n,jr=j/n|0,jc=j%n;
+  if(!drag.axis){if(j===s)return;drag.axis=Math.abs(jc-sc)>=Math.abs(jr-sr)?'h':'v'}
+  const t=drag.axis==='h'?sr*n+jc:jr*n+sc,a=drag.last;
+  if(t===a)return;
+  const step=drag.axis==='h'?(t>a?1:-1):(t>a?n:-n);
+  for(let k=a+step;;k+=step){paint(k);if(k===t)break}
+  drag.last=t;cur=t;
+}
+cv.addEventListener('pointerdown',e=>{
+  if(!P||done||drag)return;const i=cellAt(e);if(i<0)return;e.preventDefault();
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const m=xmode?2:1,from=st[i];
+  drag={id:e.pointerId,start:i,last:i,axis:null,snap:st.slice(),from,to:from===m?0:m,hit:new Set(),changed:false,x:e.clientX,y:e.clientY,moved:false};
+  cur=i;hl=-1;hlLine=null;bad=new Set();
+  paint(i);draw();
+  clearLP();lp=setTimeout(()=>{lp=null;if(!drag||drag.moved)return;
+    // appui long : l'autre marque que le mode courant
+    const o=xmode?1:2;st[i]=drag.from===o?0:o;drag.changed=true;drag.long=true;draw();
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},380);
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id||drag.long)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;clearLP()}
+  const i=cellAt(e);if(i<0)return;
+  if(i!==drag.last||drag.axis===null){const before=drag.changed;paintTo(i);if(drag.changed!==before||i!==drag.start)draw()}
+});
+function endDrag(e){
+  if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.id))return;clearLP();
+  const d=drag;drag=null;
+  if(d.changed&&d.snap.some((v,i)=>v!==st[i])){hist.push(d.snap);if(hist.length>80)hist.shift();save()}
+  draw();check();
+}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ===== Outils =====
+function snapPush(){hist.push(st.slice());if(hist.length>80)hist.shift()}
+$('bUndo').onclick=()=>{if(done||!hist.length)return;st=hist.pop();hl=-1;hlLine=null;bad=new Set();draw();save()};
+$('bClear').onclick=()=>{if(done||!st.some(v=>v))return;snapPush();st=new Array(P.n*P.n).fill(0);hl=-1;hlLine=null;bad=new Set();draw();save();tip('Grille effacée. « Annuler » la rétablit.')};
+function wrongCells(){const w=[];st.forEach((v,i)=>{if((v===1&&!P.sol[i])||(v===2&&P.sol[i]))w.push(i)});return w}
+$('bCheck').onclick=()=>{
+  if(done||!P)return;hl=-1;hlLine=null;const w=wrongCells();bad=new Set(w);draw();
+  tip(w.length?`<b>${w.length>1?w.length+' cases sont fausses':'Une case est fausse'}.</b> ${w.length>1?'Elles sont entourées en rouge.':'Elle est entourée en rouge.'}`:'<b>Aucune erreur pour l’instant.</b> Continuez !');
+};
+$('bHint').onclick=()=>{
+  if(done||!P)return;const n=P.n;hlLine=null;bad=new Set();
+  const w=wrongCells();
+  if(w.length){hl=w[0];bad=new Set([w[0]]);cur=w[0];draw();return tip('<b>Une case est fausse.</b> Elle est entourée en rouge : corrigez-la avant de continuer.')}
+  // meilleure déduction de ligne à partir de ce que vous avez déjà posé (le moins d’inconnues d’abord)
+  let best=null;
+  for(let q=0;q<2*n;q++){const isR=q<n,i=isR?q:q-n,ln=new Int8Array(n);let unk=0;
+    for(let j=0;j<n;j++){const v=st[isR?i*n+j:j*n+i];ln[j]=v===1?1:v===2?0:-1;if(ln[j]===-1)unk++}
+    if(!unk)continue;const o=E.lineSolve(isR?P.rows[i]:P.cols[i],ln);if(!o)continue;
+    const f=[];for(let j=0;j<n;j++)if(ln[j]===-1&&o[j]!==-1)f.push(j);
+    if(f.length&&(!best||unk<best.unk))best={isR,i,unk,f,o}}
+  let idx,val,line;
+  if(best){const j=best.f[0];idx=best.isR?best.i*n+j:j*n+best.i;val=best.o[j];line={k:best.isR?'r':'c',i:best.i}}
+  else{idx=st.findIndex((v,i)=>v!==(P.sol[i]?1:0)&&!(v===2&&!P.sol[i]));if(idx<0)return;val=P.sol[idx];line=null}
+  snapPush();st[idx]=val?1:2;hl=idx;hlLine=line;cur=idx;draw();save();check();
+  if(done)return;
+  const what=val?'<b>pleine</b>':'<b>vide</b> (une croix est posée)',nm=line?(line.k==='r'?`la ligne ${line.i+1}`:`la colonne ${line.i+1}`):'';
+  tip(line?`<b>${line.k==='r'?'Ligne':'Colonne'} ${line.i+1}</b> : en essayant toutes les positions possibles des blocs dans ${nm}, la case entourée est forcément ${what}.`:`<b>La case entourée est ${what}.</b>`);
+};
+$('wNext').onclick=()=>{$('win').style.display='none';newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';tip('<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
+window.addEventListener('pagehide',()=>{if(P&&!done){elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+document.addEventListener('visibilitychange',()=>{if(!P||done)return;if(document.hidden){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);save()}else startTimer()});
+
+window.__pixels={LV,E,get P(){return P},get st(){return st}};
+load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>

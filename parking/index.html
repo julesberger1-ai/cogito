@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Parking · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#151a21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<meta name="claude:search" content="Jeu de logique Parking, dans l’esprit de Rush Hour : faites glisser voitures et camions sur une grille 6×6 pour libérer la voiture rouge et la conduire jusqu’à la sortie. Quatre niveaux (Facile, Moyen, Difficile, Expert) classés par nombre de coups minimal, grilles générées et résolues par le programme, grille du jour, indice, annulation, recommencer, chronomètre et records. Thème sombre, glisser au doigt, pensé pour le tactile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+:root{color-scheme:dark;--bg:#151a21;--panel:#262c35;--panel2:#2f3640;--ink:#eef2fa;--mute:#9aa3b2;--acc:#f0c36b;--bad:#e0605a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Crimson Pro",Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:36px;line-height:1.05;margin:0;font-weight:700}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:#4a5260}
+.mode{display:flex;gap:6px;margin-bottom:12px}
+.mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
+.mode button[aria-pressed=true]{border-color:var(--ink)}
+</style>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Parking</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="lv" id="lv"></div>
+<div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button></div>
+
+<style>
+.stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:18px}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+#wrap{position:relative;margin-right:12px}
+#board{position:relative;width:100%;aspect-ratio:1;border-radius:12px;background:#0e1217;box-shadow:0 0 0 5px #343c48;touch-action:none}
+#cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);gap:3px;padding:3px}
+#cells i{background:#1d242d;border-radius:8px}
+#cells i.ex{background:#2b2819}
+.exit{position:absolute;right:-8px;top:calc(100%/3);height:calc(100%/6);width:12px;background:var(--bg);z-index:4;pointer-events:none}
+.exit::after{content:'';position:absolute;right:-8px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:11px solid var(--acc);border-right:0}
+#cars{position:absolute;inset:0}
+.car{position:absolute;padding:3px;touch-action:none;cursor:grab;transition:left .14s ease,top .14s ease}
+.car.drag{transition:none;z-index:3;cursor:grabbing}
+.car i{position:relative;display:block;width:100%;height:100%;border-radius:11px;background:var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.22),0 2px 4px rgba(0,0,0,.4)}
+.car b{position:absolute;border-radius:7px;background:rgba(10,14,20,.34);box-shadow:inset 0 0 0 2px rgba(255,255,255,.1)}
+.car.h b{inset:20% 16% 26% 16%}
+.car.v b{inset:16% 20% 16% 20%}
+.car.t.h b{inset:20% 8% 26% 8%;background:rgba(255,255,255,.14)}
+.car.t.v b{inset:8% 20% 8% 20%;background:rgba(255,255,255,.14)}
+.car.red i{background:linear-gradient(180deg,#f0564e,#cf3a33);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.3),0 0 0 2px var(--acc),0 2px 6px rgba(0,0,0,.5)}
+.car.red b{background:rgba(10,14,20,.5)}
+.car.hint i{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{filter:brightness(1.35);transform:scale(1.04)}}
+.ghost{position:absolute;padding:3px;pointer-events:none;z-index:2}
+.ghost i{display:block;width:100%;height:100%;border:3px dashed var(--acc);border-radius:11px;background:rgba(240,195,107,.14)}
+.car.out{transition:left .75s cubic-bezier(.5,0,1,.6),opacity .75s ease-in;opacity:0}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(21,26,33,.82);border-radius:12px;font-size:22px}
+#tip{min-height:52px;margin:16px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:#c9ced8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,13,18,.8);z-index:9;padding:20px}
+#win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-size:38px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+</style>
+<div class="stat"><span>Coups : <b id="mv">0</b></span><span>Optimum : <b id="opt">–</b> coups</span></div>
+<div id="wrap"><div id="board"><div id="cells"></div><div id="cars"></div><div class="exit"></div></div><div id="busy">Préparation du parking…</div></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bReset" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>Recommencer</button>
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+</div>
+<details class="help"><summary>Règles</summary>
+<ul>
+<li>Faites glisser les voitures (2 cases) et les camions (3 cases) du bout du doigt. Chaque véhicule ne se déplace que dans le sens de sa longueur, sans en sauter un autre ni sortir de la grille.</li>
+<li>Le but : conduire la voiture <b>rouge</b> jusqu’à la sortie, à droite de la 3<sup>e</sup> ligne (la flèche dorée).</li>
+<li>Un <b>coup</b> est un glissement d’un véhicule, de une ou plusieurs cases d’un coup. Reculer un véhicule compte aussi.</li>
+</ul>
+<p>Le niveau dépend du nombre minimal de coups : Facile 5 à 9, Moyen 10 à 17, Difficile 18 à 29, Expert 30 et plus. L’« Optimum » est ce minimum, calculé par le programme.</p>
+<p>« Indice » montre le véhicule à déplacer et sa destination dans une solution la plus courte depuis la position actuelle.</p>
+</details>
+</main>
+<div id="win"><div><h2>Bravo&nbsp;!</h2><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wClose">Admirer la grille</button></div></div>
+
+<script type="text/plain" id="core">
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const EX=2,LIM=60000;
+// Véhicule : {h:1 horizontal, f:ligne (ou colonne) fixe, l:longueur, p:position de départ}.
+// Le véhicule 0 est la voiture rouge (ligne 2, longueur 2). Un état = positions de tous les véhicules ;
+// un coup = glisser un véhicule d'autant de cases qu'on veut. But : voiture rouge en position 4 (collée à la sortie).
+function occ(V,pos,skip){const g=new Uint8Array(36);
+  for(let i=0;i<V.length;i++){if(i===skip)continue;const v=V[i];for(let k=0;k<v.l;k++)g[v.h?v.f*6+pos[i]+k:(pos[i]+k)*6+v.f]=1}return g}
+function moves(V,pos,fn){
+  const g=occ(V,pos,-1);
+  for(let i=0;i<V.length;i++){const v=V[i],p=pos[i],at=q=>g[v.h?v.f*6+q:q*6+v.f];
+    for(let q=p-1;q>=0&&!at(q);q--)fn(i,q);
+    for(let q=p+v.l;q<6&&!at(q);q++)fn(i,q-v.l+1)}}
+const key=pos=>{let k=0;for(let i=pos.length-1;i>=0;i--)k=k*6+pos[i];return k};
+// Composante connexe de l'état de départ, puis BFS multi-sources depuis les états gagnants : d[s] = nombre minimal de coups.
+function analyse(V,start){
+  const S=[start.slice()],idx=new Map([[key(start),0]]),adjS=[0],adj=[];
+  for(let s=0;s<S.length;s++){
+    moves(V,S[s],(i,q)=>{const t=S[s].slice();t[i]=q;const k=key(t);let j=idx.get(k);
+      if(j===undefined){j=S.length;idx.set(k,j);S.push(t)}adj.push(j)});
+    adjS.push(adj.length);
+    if(S.length>LIM)return null}
+  const n=S.length,d=new Int16Array(n).fill(-1),q=[];
+  for(let s=0;s<n;s++)if(S[s][0]===4){d[s]=0;q.push(s)}
+  if(!q.length)return{S,d,max:-1};
+  let max=0;
+  for(let h=0;h<q.length;h++){const s=q[h];for(let e=adjS[s];e<adjS[s+1];e++){const t=adj[e];if(d[t]<0){d[t]=d[s]+1;if(d[t]>max)max=d[t];q.push(t)}}}
+  return{S,d,max}}
+// Plus court chemin depuis un état : liste de coups [véhicule, nouvelle position] (null si impossible)
+function solveFrom(V,start){
+  if(start[0]===4)return[];
+  const par=new Map([[key(start),null]]),Q=[start];
+  for(let h=0;h<Q.length;h++){const s=Q[h];let f=null;
+    moves(V,s,(i,q)=>{if(f)return;const t=s.slice();t[i]=q;const k=key(t);if(par.has(k))return;par.set(k,[s,i,q]);Q.push(t);if(t[0]===4)f=t});
+    if(f){const out=[];let c=f;for(;;){const e=par.get(key(c));if(!e)break;out.push([e[1],e[2]]);c=e[0]}return out.reverse()}}
+  return null}
+const LVL=[{name:'Facile',lo:5,hi:9,nv:[7,9],tr:.2,ms:350},{name:'Moyen',lo:10,hi:17},{name:'Difficile',lo:18,hi:29},{name:'Expert',lo:30,hi:99}];
+// Plateaux de base (« h f l p » par véhicule, voiture rouge en premier) trouvés par recherche hors-ligne :
+// chacun a une grande composante connexe où certains états sont très loin de la sortie.
+const BASES=[{max:45,s:"1221 1024 0332 0223 1320 0021 0220 0521 1324 1531 0421 0524"},
+{max:44,s:"1223 1132 0424 1023 1324 0521 0222 1430 0524 1530 0022 0323 1021"},
+{max:44,s:"1223 0424 1024 0020 0222 1021 0524 0521 1324 0324 1430 1131 1530"},
+{max:42,s:"1220 1523 0421 1320 0231 0524 1521 0522 0322 1120 1431 0024 1033"},
+{max:41,s:"1223 0320 0323 0230 0121 1020 1420 0532 0021 1530 0420 1321"},
+{max:40,s:"1220 0520 1032 1533 1323 0233 0120 0321 0532 1423 0020 0421"},
+{max:40,s:"1223 0232 0423 0533 1420 0324 0121 1530 0521 0020 1033 1320"},
+{max:38,s:"1222 0522 0220 1531 1422 1020 1322 1133 0524 0432 0024 0123 1023"},
+{max:38,s:"1222 0523 0220 0432 0323 1522 0020 1421 1033 0121 1524 0032 0521 1123"},
+{max:38,s:"1223 0320 0530 1332 0230 0022 1020 0122 1423 0420 0024 1523"},
+{max:37,s:"1221 0524 1532 0220 0422 1423 1033 0331 0020 0223 0521 1320"},
+{max:37,s:"1223 1032 0533 0024 0221 0121 1531 1421 1123 0433 1020 0521 1320"},
+{max:36,s:"1223 1421 1320 0524 0231 0024 0522 1521 1523 0320 1021 0323 0423"},
+{max:35,s:"1221 1323 1020 1033 1321 0521 0220 0022 0321 1120 1531 1421 0421 0524"},
+{max:34,s:"1221 1322 0431 1423 1024 0033 0321 1522 1121 1524 0531 1021 0133 0021"},
+{max:34,s:"1222 1322 0320 1121 1423 0533 0431 1024 0132 1021 0033 1523 1521 0021"},
+{max:34,s:"1223 1421 0024 0324 0231 1020 0522 0021 1022 0520 1521 1323"},
+{max:34,s:"1223 1123 1324 0023 1424 1533 0530 0323 0233 1032 0020 0122"},
+{max:34,s:"1223 0021 1124 0231 1020 0320 1024 1420 0324 1320 0523"},
+{max:33,s:"1223 0522 1020 1531 0022 1023 0423 1132 0524 0121 1420 0232 0323"},
+{max:32,s:"1220 0020 0221 1523 1331 1432 1021 0521 1520 0523 0422 0420 0330"},
+{max:31,s:"1222 0420 1523 0422 1131 1020 0124 1423 0224 0022 0522 0520 1322"},
+{max:31,s:"1223 1120 1330 0320 0524 1030 0024 0522 0221 1423 1024 1522"},
+{max:31,s:"1222 1023 0522 0323 0520 0021 1330 0432 1523 0121 1122 0224 1021"},
+{max:31,s:"1221 0032 1032 1424 1530 1324 0223 0321 0020 1523 0530 0120 0421"},
+{max:31,s:"1221 1331 1020 0220 1421 0532 0324 0023 0431 1520 1023 0321 1524"},
+{max:30,s:"1223 0221 1520 1430 0520 1032 1020 1323 0424 0031 0523 0324 1123"},
+{max:29,s:"1222 1432 1533 1521 1333 1020 1321 0420 0530 0031 1420 0220 0320"},
+{max:29,s:"1223 1022 0021 0324 1524 0221 1332 1530 1123 0122 1420 1020 0520"},
+{max:29,s:"1221 0321 1421 0522 0324 1331 0023 0220 1020 0524 0021 1521 0424"},
+{max:29,s:"1222 0431 0133 0024 1532 1422 1121 1322 1024 0524 0320 1021 0022"},
+{max:28,s:"1220 1321 0322 0120 0221 0421 1530 0423 1024 0532 1524 0023 0324"},
+{max:28,s:"1220 0323 1420 0321 0223 1530 1320 1022 0420 0221 0524 1324 0020"},
+{max:28,s:"1223 1430 1321 0320 0021 1020 1024 1524 1521 0220 0324 0523 0423"},
+{max:28,s:"1220 1520 1323 1423 0321 0221 0020 0023 1321 0522 1024 1022 0524 1532"},
+{max:27,s:"1220 0524 0330 1421 1531 0033 0222 0424 1030 0521 1130"},
+{max:27,s:"1221 0321 1533 0032 0530 0220 1520 0120 1324 1423 0223 1023 0421"},
+{max:27,s:"1223 0423 0524 0231 1520 1421 0323 0522 1522 1133 1020 0022 1032"},
+{max:26,s:"1223 0124 1423 0222 1323 0520 1022 1131 0420 0021 1532 0524 0122 1020"},
+{max:26,s:"1223 1524 0420 1430 1321 0021 1020 1530 0320 0221 1323 0530 0121"},
+{max:26,s:"1223 0231 1021 0323 0122 1521 0532 0024 1533 1024 1421 0423 1123"},
+{max:26,s:"1223 0121 0220 1521 1321 0031 0320 1020 0433 0024 0323 0522 0520"},
+{max:26,s:"1220 0123 1521 0033 1120 1524 0520 1433 1022 0522 0430 0322 0221"},
+{max:25,s:"1222 1420 0522 1422 0220 0524 0422 0020 1133 1033 1523 1520 1321 0022"},
+{max:25,s:"1221 0223 1020 1433 1130 1324 0320 0022 1420 0420 1521 0520 1524"},
+{max:25,s:"1220 0523 1520 0521 0221 0023 0330 1331 1421 1024 1020 0422 1120 1523"},
+{max:25,s:"1223 1123 0024 0031 1022 0221 0223 1424 1533 1521 0531 0323 0121 1020"},
+{max:25,s:"1222 0224 1332 0424 1021 1023 0021 0531 0421 1520 0324 0023"},
+{max:25,s:"1221 0022 0521 1524 1520 0324 1333 0420 1020 0321 0224 1424 1022 1120"},
+{max:25,s:"1220 0422 0123 1322 0120 0321 1124 1522 0532 0221 1024 1423"},
+{max:24,s:"1223 0521 0323 0320 1420 0020 1324 0222 1520 0224 1024 1320"},
+{max:24,s:"1223 1520 0533 1522 0433 1121 1420 1031 0031 0521 0222 0323"},
+{max:24,s:"1223 0232 1433 0520 1521 0022 0522 0120 1122 0020 1022 0420 1523 0123"},
+{max:24,s:"1223 0532 0324 0220 1020 1330 1033 0021 1524 1430 0423"},
+{max:24,s:"1223 0320 1130 0222 1323 1533 1020 0024 0022 1432 0530 0122 0420"},
+{max:22,s:"1223 1323 0524 1133 1522 1020 0024 0131 0522 0223 0221 1022 0424"},
+{max:22,s:"1220 0220 0531 1332 1024 1521 1421 1320 0421 1533 0024 1423 0120"},
+{max:22,s:"1221 1121 1331 0521 0020 1024 1524 1022 1424 0124 0024 1522 1422 0431"},
+{max:22,s:"1221 0032 1023 1122 1523 0524 1421 0421 1030 1324 1423 0521 1321 1520"},
+{max:22,s:"1223 1431 0522 0524 1523 0231 0020 1323 1521 1124 1033 0121"},
+{max:22,s:"1221 0330 0024 0522 0421 0220 1024 0021 0120 1320 1322 1433 1531"},
+{max:22,s:"1222 1420 1321 0333 1124 0533 0423 0224 1520 1020 0220 0021"},
+{max:22,s:"1220 0521 1020 0324 0232 1324 1024 1424 1120 1123 1530 1022 1320"},
+{max:22,s:"1223 0423 0132 1521 1523 0532 1121 1422 1124 0320 0023 0222 1024 1020"},
+{max:22,s:"1221 1321 1032 1421 1533 1121 0024 0322 1521 1324 0520 1424 1020 0021"},
+{max:22,s:"1223 0233 1124 1020 1022 0032 1323 0524 0522 0324 1520 1122"},
+{max:22,s:"1220 1022 1320 0232 1123 1524 0522 0020 0024 1424 0332 0124"},
+{max:21,s:"1223 1523 1132 1322 1324 0132 0224 0524 0521 1022 0021 1020 1423 1520"},
+{max:21,s:"1223 0031 0420 0230 0520 0124 0320 1020 1324 0323 0524 1523"},
+{max:21,s:"1221 0523 0024 1024 1522 0424 0422 1021 1120 1330 0332 0124 0521 1123"},
+{max:21,s:"1222 0522 1422 1530 0423 0320 1321 0030 0220 1124 0023 0121 0524 1024"},
+{max:21,s:"1222 1520 0423 0530 1023 1533 1020 0323 0021 1122 0121 1420 1330"},
+{max:21,s:"1223 1424 1020 1323 1520 0522 0221 1430 1321 1133 0324"},
+{max:21,s:"1223 1522 1121 1320 0522 0424 0520 0232 1022 0323 0024 0021 1020"},
+{max:20,s:"1222 1524 1033 0122 0422 1124 0522 1424 1421 0031 1522 0220"},
+{max:20,s:"1222 0020 1122 1424 1522 1421 0023 0121 1524 0521 0323 0430 1021 1324"},
+{max:20,s:"1221 0020 0323 0321 0522 0233 0033 1424 1124 1023 1524 0124 0422"},
+{max:20,s:"1222 0024 1523 1324 0220 1432 1320 0524 0421 0520 1023 1020"},
+{max:19,s:"1222 1520 1420 0324 0220 1024 1320 0522 0224 0320 0431 1020 1120"},
+{max:19,s:"1222 1324 0123 0323 1122 1120 0223 0524 1521 1031 0521 0024 0424 1024"},
+{max:19,s:"1222 0324 0420 0320 0424 0520 0020 0024 1021 0523 1322 0022 0122 1121"},
+{max:18,s:"1222 0430 1421 1524 1121 1520 1031 1332 0122 0523 0030 0324"},
+{max:18,s:"1222 0022 1530 0422 1121 0122 1021 1423 0320 0523 1124 1024 0223 0020"},
+{max:18,s:"1222 1432 0421 1024 0131 0521 0022 1122 1523 0524 0024 1022 1332 0020"},
+{max:18,s:"1221 1524 0531 1320 0021 1424 0321 1521 0024 0421 1020 1022 1323 1121"}];
+const parseB=s=>s.s.split(' ').map(t=>({h:+t[0],f:+t[1],l:+t[2],p:+t[3]}));
+function randBoard(R,L){
+  const V=[{h:1,f:EX,l:2,p:R()*4|0}],g=new Uint8Array(36);
+  const mark=v=>{for(let k=0;k<v.l;k++)g[v.h?v.f*6+v.p+k:(v.p+k)*6+v.f]=1};mark(V[0]);
+  const want=L.nv[0]+Math.floor(R()*(L.nv[1]-L.nv[0]+1));
+  for(let t=0;t<200&&V.length<want;t++){
+    const h=R()<.5?1:0,l=R()<L.tr?3:2,f=R()*6|0,p=R()*(7-l)|0;
+    if(h&&f===EX)continue;
+    const v={h,f,l,p};let ok=true;
+    for(let k=0;k<l&&ok;k++)if(g[h?f*6+p+k:(p+k)*6+f])ok=false;
+    if(!ok)continue;V.push(v);mark(v)}
+  return V}
+// Choisit, dans la composante analysée, un état dont l'optimum est dans la plage du niveau
+function choose(V,r,lvl,R){
+  const L=LVL[lvl],top=Math.min(L.hi,r.max);let d;
+  if(lvl===3)d=r.max-Math.floor(R()*R()*(r.max-L.lo+1));
+  else d=Math.max(L.lo,top-Math.floor(R()*3));
+  const c=[];for(let s=0;s<r.S.length;s++)if(r.d[s]===d)c.push(s);
+  const s=c[R()*c.length|0];
+  return{V:V.map((v,i)=>({h:v.h,f:v.f,l:v.l,p:r.S[s][i]})),opt:d}}
+function fromBase(lvl,R){
+  const L=LVL[lvl],el=BASES.filter(b=>b.max>=L.lo);
+  for(let t=0;t<8;t++){const b=el[R()*el.length|0],V=parseB(b),r=analyse(V,V.map(v=>v.p));
+    if(r&&r.max>=L.lo)return choose(V,r,lvl,R)}
+  return null}
+function genPuzzle(lvl,seed){
+  const L=LVL[lvl],R=rng(seed);
+  if(lvl===0){const dl=Date.now()+L.ms;
+    let bV=null,bR=null;
+    for(;;){const V=randBoard(R,L),r=analyse(V,V.map(v=>v.p));
+      if(r&&r.max>=L.lo&&(!bR||r.max>bR.max)){bV=V;bR=r}
+      if(bR&&(bR.max>=7||Date.now()>dl))break;
+      if(Date.now()>dl+1500)break}
+    if(bR){const p=choose(bV,bR,0,R);p.seed=seed;p.lvl=lvl;return p}}
+  const p=fromBase(lvl,R);p.seed=seed;p.lvl=lvl;return p}
+</script>
+<script>
+{
+const CORE=document.getElementById('core').textContent;
+const E=new Function(CORE+';return{genPuzzle,solveFrom,analyse,occ,LVL}')();
+const LV=[{name:'Facile',r:'5–9'},{name:'Moyen',r:'10–17'},{name:'Difficile',r:'18–29'},{name:'Expert',r:'30+'}];
+// [masculin, féminin, couleur] ; le rouge est réservé à la voiture du joueur
+const COL=[['bleu','bleue','#4f8de0'],['vert','verte','#43a862'],['jaune','jaune','#e8c13c'],['orange','orange','#ec8a34'],['violet','violette','#9a6bd6'],['rose','rose','#e57fb0'],['turquoise','turquoise','#34b7b0'],['gris','grise','#8d97a6'],['marron','marron','#a0714a'],['blanc','blanche','#e4e8ef'],['vert clair','verte claire','#a5d65a'],['bleu clair','bleue claire','#86c1ee']];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let lv=Math.min(Math.max(store.get('parking.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,hint=null,els=[];
+
+function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.r} coups</small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('parking.lv',lv);
+  [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
+function setMode(d){daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
+$('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
+$('cells').innerHTML=Array.from({length:36},(_,i)=>`<i${(i/6|0)===2?' class="ex"':''}></i>`).join('');
+
+// ===== Génération : cache local + worker (repli local) =====
+const flight={};let rid=0,WK=null;const RQ={};
+const ser=p=>({o:p.opt,s:p.V.map(v=>''+v.h+v.f+v.l+v.p).join(' ')});
+const unser=c=>({opt:c.o,V:c.s.split(' ').map(t=>({h:+t[0],f:+t[1],l:+t[2],p:+t[3]}))});
+function cacheG(k,p){const ix=store.get('parking.gi',[]).filter(x=>x!==k);ix.push(k);
+  while(ix.length>40){try{localStorage.removeItem(ix.shift())}catch(e){}}
+  store.set(k,ser(p));store.set('parking.gi',ix)}
+function gen(l,seed,cb,bg){
+  const k='parking.g1.'+l+'.'+seed,c=store.get(k,null);
+  if(c&&c.s){const p=unser(c);p.seed=seed;p.lvl=l;setTimeout(()=>cb(p),0);return}
+  if(flight[k]){flight[k].push(cb);return}
+  flight[k]=[cb];
+  const fin=p=>{cacheG(k,p);const f=flight[k];delete flight[k];f.forEach(g=>g(p))};
+  const local=()=>setTimeout(()=>fin(E.genPuzzle(l,seed)),30);
+  try{
+    if(WK===null){const src=CORE+';onmessage=e=>{const[id,l,s]=e.data;postMessage({id,p:genPuzzle(l,s)})}';
+      const w=WK=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+      w.onmessage=e=>{const r=RQ[e.data.id];delete RQ[e.data.id];r&&r.fin(e.data.p)};
+      w.onerror=()=>{const r=Object.assign({},RQ);for(const i in RQ)delete RQ[i];WK=false;Object.values(r).forEach(x=>x.local())}}
+    if(WK===false)return local();
+    const id=++rid;RQ[id]={fin,local};WK.postMessage([id,l,seed]);
+  }catch(e){WK=false;local()}
+}
+const dseed=l=>today()*100+l;let warmed=false;
+function pregen(){if(!warmed){warmed=true;LV.forEach((_,l)=>gen(l,dseed(l),()=>{},1))}
+  const nk='parking.next.'+lv;let s=store.get(nk,null);
+  if(!s){s=(Math.random()*1e9)|0;store.set(nk,s)}gen(lv,s,()=>{},1)}
+
+// ===== État de la partie =====
+const key=()=>'parking.p.'+P.lvl+'.'+P.seed;
+const TIP0='Faites glisser les véhicules pour dégager la voiture <b>rouge</b> et la mener à la <b>sortie</b>, à droite.';
+function tip(h){$('tip').innerHTML=h}
+function load(){
+  const l=lv;let seed;
+  if(daily)seed=dseed(l);
+  else{const ck='parking.cur.'+l,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
+  const bz=setTimeout(()=>$('busy').style.display='grid',120);clearInterval(tick);
+  gen(l,seed,p=>{
+    clearTimeout(bz);$('busy').style.display='none';
+    if(lv!==l)return;
+    P=p;P.seed=seed;P.lvl=l;
+    const sv=store.get(key(),null);
+    pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.V.length?sv.pos:P.V.map(v=>v.p);
+    hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hint=null;
+    build();
+    tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':TIP0);
+    $('opt').textContent=P.opt;stats();startTimer();pregen();
+  });
+}
+function newGrid(){const nk='parking.next.'+lv;store.set('parking.cur.'+lv,store.get(nk,null)||((Math.random()*1e9)|0));store.set(nk,null);
+  if(daily)setMode(false);else load()}
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);showTime();if(!done)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showTime(){$('timer').textContent=fmt(elapsed)}
+function save(){if(P)store.set(key(),{pos,hist,el:elapsed,done})}
+function stats(){$('mv').textContent=hist.length}
+
+// ===== Rendu =====
+function nameOf(i){const v=P.V[i];if(i===0)return'la voiture <b>rouge</b>';const c=COL[(i-1)%COL.length];return v.l===3?`le camion <b>${c[0]}</b>`:`la voiture <b>${c[1]}</b>`}
+function place(i,p,el){el=el||els[i];const v=P.V[i];
+  el.style.left=(v.h?p:v.f)*100/6+'%';el.style.top=(v.h?v.f:p)*100/6+'%'}
+function build(){
+  const b=$('cars');b.innerHTML='';els=[];
+  P.V.forEach((v,i)=>{const el=document.createElement('div'),c=COL[(i-1)%COL.length];
+    el.className='car '+(v.h?'h':'v')+(v.l===3?' t':'')+(i===0?' red':'');el.dataset.i=i;
+    el.style.width=(v.h?v.l:1)*100/6+'%';el.style.height=(v.h?1:v.l)*100/6+'%';
+    if(i)el.style.setProperty('--c',c[2]);
+    el.innerHTML='<i><b></b></i>';b.appendChild(el);els.push(el);place(i,pos[i],el)});
+}
+function clearHint(){hint=null;els.forEach(e=>e.classList.remove('hint'));const g=$('cars').querySelector('.ghost');if(g)g.remove()}
+
+// ===== Interaction =====
+const cars=$('cars');
+cars.addEventListener('pointerdown',e=>{
+  if(!P||done)return;const el=e.target.closest('.car');if(!el)return;e.preventDefault();
+  const i=+el.dataset.i,v=P.V[i],g=E.occ(P.V,pos,i),at=q=>g[v.h?v.f*6+q:q*6+v.f];
+  let lo=pos[i],hi=pos[i];
+  while(lo>0&&!at(lo-1))lo--;
+  while(hi+v.l<6&&!at(hi+v.l))hi++;
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  clearHint();
+  drag={i,el,x:e.clientX,y:e.clientY,p0:pos[i],cur:pos[i],lo,hi,cs:cars.clientWidth/6,id:e.pointerId};
+  el.classList.add('drag');
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;const v=P.V[drag.i];
+  const d=((v.h?e.clientX-drag.x:e.clientY-drag.y)/drag.cs);
+  drag.cur=Math.min(drag.hi,Math.max(drag.lo,drag.p0+d));place(drag.i,drag.cur,drag.el);
+});
+function endDrag(e){
+  if(!drag||(e&&e.pointerId!==drag.id))return;
+  const{i,el,p0,cur}=drag;drag=null;el.classList.remove('drag');
+  const q=Math.round(cur);place(i,q,el);
+  if(q===p0)return;
+  hist.push([i,p0]);pos[i]=q;stats();save();
+  try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
+  tip(TIP0);
+  if(pos[0]===4)win();
+}
+window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+
+function win(){
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  const bk='parking.best.'+P.lvl,bm='parking.bestm.'+P.lvl,best=store.get(bk,null),bmv=store.get(bm,null),m=hist.length;
+  const rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
+  const recM=!bmv||m<bmv;if(recM)store.set(bm,m);
+  $('wTxt').textContent=`${LV[P.lvl].name} résolu en ${m} coup${m>1?'s':''} (optimum : ${P.opt})`+(m<=P.opt?', parfait\u00a0!':'.')+` Temps : ${fmt(elapsed)}.`+(rec?' Nouveau record de temps\u00a0!':` Record : ${fmt(best)}.`)+(recM&&!(m<=P.opt)?' Meilleur nombre de coups\u00a0!':'');
+  try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  tip('<b>Sortie atteinte !</b>');
+  // la voiture rouge quitte le parking
+  const r=els[0];r.classList.add('out');r.style.left='118%';
+  setTimeout(()=>{$('win').style.display='grid'},800);
+}
+
+// ===== Outils =====
+function applyPos(){els.forEach((el,i)=>{el.classList.remove('out','drag');el.style.opacity='';place(i,pos[i],el)})}
+$('bUndo').onclick=()=>{if(done||!hist.length||drag)return;const[i,p]=hist.pop();pos[i]=p;clearHint();applyPos();stats();save();tip(TIP0)};
+$('bReset').onclick=()=>{if(done||!hist.length||drag)return;pos=P.V.map(v=>v.p);hist=[];clearHint();applyPos();stats();save();tip('Parking remis en place. Le chronomètre continue.')};
+$('bHint').onclick=()=>{
+  if(done||!P||drag)return;clearHint();
+  const sol=E.solveFrom(P.V,pos);if(!sol||!sol.length)return;
+  const[i,q]=sol[0],v=P.V[i],p=pos[i],n=Math.abs(q-p);
+  hint={i,q};els[i].classList.add('hint');
+  const g=document.createElement('div');g.className='ghost';
+  g.style.width=els[i].style.width;g.style.height=els[i].style.height;g.innerHTML='<i></i>';place(i,q,g);$('cars').appendChild(g);
+  const dir=v.h?(q>p?'vers la droite':'vers la gauche'):(q>p?'vers le bas':'vers le haut');
+  const nm=nameOf(i);
+  tip(`<b>Indice :</b> déplacez ${nm} ${dir} de ${n} case${n>1?'s':''} (zone en pointillés). Il reste ${sol.length} coup${sol.length>1?'s':''} au mieux.`);
+};
+$('wNext').onclick=()=>{$('win').style.display='none';newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';tip('<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
+window.addEventListener('pagehide',()=>{if(P&&!done){elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+document.addEventListener('visibilitychange',()=>{if(!P||done)return;if(document.hidden){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);save()}else startTimer()});
+
+// accès pour les tests
+window.__parking={LV,generate:(l,s)=>E.genPuzzle(l,s),solve:(V,p)=>E.solveFrom(V,p),cur:()=>P,pos:()=>pos.slice(),hist:()=>hist.slice()};
+
+load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>

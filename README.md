@@ -21,6 +21,15 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Fil** : tracer un seul chemin qui relie les numéros dans l'ordre et passe par toutes les cases.
   - Facile 6×6, Moyen 7×7, Difficile 8×8 (murs), Expert 9×9 (une dizaine de numéros, davantage de murs)
   - Solution unique, grille du jour, indices, chronomètre et records
+- **Pixels** : nonogramme (Picross) — noircir les cases d'après les indices des lignes et colonnes pour révéler un dessin.
+  - Facile 5×5, Moyen 10×10, Difficile 12×12, Expert 15×15
+  - Solution unique trouvable ligne par ligne sans deviner, marquage ×, grille du jour, indices, chronomètre et records
+- **Parking** : dans l'esprit de Rush Hour — faire glisser voitures et camions pour faire sortir la voiture rouge.
+  - Facile, Moyen, Difficile, Expert (selon le nombre minimal de coups)
+  - Nombre de coups optimal affiché, indice (prochain coup optimal), annulation, chronomètre et records
+- **Liens** : dans l'esprit de Flow — relier chaque paire de couleurs sans croiser les tubes, en remplissant toute la grille.
+  - Facile 5×5, Moyen 7×7, Difficile 8×8, Expert 10×10
+  - Solution unique, grille du jour, indices, chronomètre et records
 
 ## Installer sur le téléphone
 Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
