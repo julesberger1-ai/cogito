@@ -61,19 +61,19 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Sudoku** : le classique — remplir la grille pour que chaque ligne, chaque colonne et chaque bloc contienne chaque chiffre une seule fois.
   - Du jour / Libre : 9×9 en Facile (chiffres uniques), Moyen (+ candidat unique), Difficile (+ pointage, paires) et Expert (+ paires/triplets cachés, triplets nus, X-Wing) ; donnés à symétrie centrale, jamais besoin de deviner
   - Grilles générées et vérifiées hors ligne (`sudoku/grilles.js`, 80 par difficulté), variées en jeu par permutation des chiffres, lignes, colonnes et transposition
-  - Mode Niveaux : 100 niveaux, du 4×4 (1-8) au 6×6 (9-22) puis 9×9 (23-100), difficulté mesurée par le solveur
+  - Mode Niveaux : 1 000 niveaux, du 4×4 (1-10) au 6×6 (11-45) puis 9×9 (46-1000), difficulté mesurée par le solveur
   - Pavé de chiffres avec compteur restant, chiffre verrouillable (appui long), mode Notes (poser un chiffre retire le candidat des voisines), surbrillance des cases liées
   - Indice qui explique la technique (dernier chiffre, chiffre caché, case à candidat unique, pointage, paires, X-Wing…), vérification, annulation, chronomètre et records
 - **Ponts** : dans l’esprit de Hashiwokakero — relier des îles numérotées par des ponts horizontaux ou verticaux (un ou deux entre deux îles, sans croisement) : le nombre d’une île est le nombre de ponts qui en partent, et toutes les îles doivent former un seul ensemble.
   - Facile 7×7, Moyen 9×9, Difficile 11×11, Expert 13×13 (60 à 64 grilles par difficulté, générées et vérifiées hors ligne : `ponts/grilles.js`, 8 symétries en jeu)
   - Solution unique, trouvable sans deviner : îles saturées, capacité des voisines, groupes qu’on ne doit pas isoler, puis (Expert) hypothèse à un coup
-  - Mode Niveaux : 100 niveaux de 5×5 à 13×13, difficulté mesurée croissante
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 13×13, difficulté mesurée croissante
   - Glisser d’une île vers sa voisine (ou toucher un pont) pour tracer, doubler puis retirer un pont ; île ambre quand elle est complète, rouge si elle a trop de ponts
   - Indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, annulation, grille du jour, chronomètre et records
 - **Tubes** : dans l’esprit de Water Sort — verser les doses de couleur d’un tube à l’autre (toutes les doses identiques du sommet partent d’un coup, vers un tube vide ou une dose de même couleur, 4 doses par tube) jusqu’à ce que chaque tube soit vide ou d’une seule couleur.
   - Facile 4 couleurs, Moyen 6, Difficile 8, Expert 10 (toujours 2 tubes vides) ; chaque couleur a aussi un petit symbole (teintes proches, daltonisme)
   - Configurations générées et résolues hors ligne (`tubes/grilles.js`) : solvabilité prouvée et nombre de coups de référence **optimal prouvé** (A* admissible) ; Expert = configurations poussées vers les plus longues
-  - Mode Niveaux : 100 niveaux de 2 à 10 couleurs, nombre de coups de référence en hausse régulière dans chaque palier
+  - Mode Niveaux : 1 000 niveaux de 2 à 10 couleurs, nombre de coups de référence en hausse régulière dans chaque palier
   - Note sur 3 étoiles (3 à la référence, 2 jusqu’à +25 % de coups, un indice limite à 2★), indice qui explique le meilleur coup (solveur embarqué), annulation illimitée, blocage détecté, grille du jour, chronomètre et records
 - **Lampes** : dans l’esprit d’Akari (Light Up) — poser des ampoules sur une grille de cases blanches et de murs noirs : une ampoule éclaire sa ligne et sa colonne jusqu’aux murs, toutes les cases blanches doivent être éclairées, deux ampoules ne se voient jamais, et un mur numéroté touche exactement ce nombre d’ampoules.
   - Facile 7×7, Moyen 8×8, Difficile 10×10, Expert 12×12 (64 grilles par difficulté, générées et vérifiées hors ligne : `lampes/grilles.js`, 8 symétries en jeu)

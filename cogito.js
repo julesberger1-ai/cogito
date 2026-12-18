@@ -327,11 +327,11 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   function Levels() {
     // Nombre de niveaux par jeu : 1000 par défaut ; les jeux encore à 100 niveaux sont listés ici (retirer un jeu de
     // la liste quand ses paquets lv/2…10 sont prêts). Cogito.levels.N = total du jeu de la page (1000 sur l'accueil).
-    const SHORT = { tubes: 100 };
-    const MAX = 1000, CH = 100, K = g => 'cogito.lv.' + g, total = g => (g === GID && +window.LEVELS_N) || SHORT[g] || MAX;
+    const SHORT = {};
+    const MAX = 1000, CH = 100, K = g => 'cogito.lv.' + g, total = g => SHORT[g] || MAX;
     const has = n => !!(window.LEVELS && window.LEVELS[n - 1] != null);
     const add = (k, a) => { const L = window.LEVELS = window.LEVELS || []; for (let i = 0; i < a.length; i++) L[(k - 1) * CH + i] = a[i] };
-    const src = k => k === 1 ? 'levels.js' : window.LEVELS_N ? 'levels-' + k + '.js' : 'lv/' + k + '.js'; // LEVELS_N : ancien rangement, transitoire
+    const src = k => k === 1 ? 'levels.js' : 'lv/' + k + '.js';
     const wait = {};
     function chunk(k, cb) {
       if (k < 1 || k > MAX / CH) return cb && cb(false);
@@ -437,7 +437,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       el.querySelector('.nx').onclick = () => { if (n < u && n < N) { setCur(g, n + 1); o.onGo && o.onGo(n + 1) } };
       el.querySelector('.pk').onclick = () => o.onPick ? o.onPick() : pick(g, { cur: n, onPick: o.onGo });
     }
-    return { get N() { return GID ? total(GID) : MAX }, MAX, CH, total, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, chunk: add, has, need };
+    return { get N() { return GID ? total(GID) : MAX }, MAX, CH, total, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, has, need };
   }
 })();
 
