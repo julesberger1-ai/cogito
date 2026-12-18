@@ -232,6 +232,41 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   // Demande au navigateur de ne pas effacer les données de l'app quand le téléphone manque de place
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }) } catch (e) { }
 
+  /* ---------- Classement partagé (Supabase) ----------
+     Inactif tant que l'URL du projet et la clé publique « anon » ne sont pas renseignées (voir supabase/LISEZMOI.md). */
+  const SB = { url: '', key: '' };
+  const Board = (() => {
+    const on = () => !!(SB.url && SB.key);
+    const name = () => { const n = LS.get('cogito.name', ''); return typeof n === 'string' ? n : '' };
+    const setName = n => { n = String(n || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16); LS.set('cogito.name', n); flush(); return n };
+    const pid = () => { let p = LS.get('cogito.pid', ''); if (!/^[0-9a-f-]{36}$/.test(p)) { p = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)); LS.set('cogito.pid', p) } return p };
+    const rpc = (fn, body) => fetch(SB.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB.key, Authorization: 'Bearer ' + SB.key }, body: JSON.stringify(body) })
+      .then(r => { if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e } return r.status === 204 ? null : r.json().catch(() => null) });
+    // File d'attente : les résultats obtenus hors ligne (ou avant le choix du pseudo) partent à la prochaine occasion
+    let busy = false;
+    function flush() {
+      if (!on() || busy || !name()) return;
+      const q = LS.get('cogito.outbox', []); if (!Array.isArray(q) || !q.length) return;
+      busy = true;
+      const it = q[0], next = drop => { busy = false; if (drop) { const r = LS.get('cogito.outbox', []); r.shift(); LS.set('cogito.outbox', r); flush() } };
+      rpc('submit_score', { p_player: pid(), p_name: name(), p_game: it.g, p_kind: it.k, p_key: it.key || '', p_day: it.d || 0, p_t: it.t == null ? null : it.t, p_s: it.s == null ? null : it.s })
+        .then(() => next(true), e => next(e.status >= 400 && e.status < 500)); // refus du serveur (ex. grille du jour périmée) : on abandonne ; panne réseau : on réessaiera
+    }
+    function push(it) { if (!on()) return; const q = LS.get('cogito.outbox', []); q.push(it); while (q.length > 60) q.shift(); LS.set('cogito.outbox', q); flush() }
+    // Appelé à chaque victoire (entrée du journal) : choisit ce qui part au classement
+    function onWin(e) {
+      if (!on() || e.h) return;
+      const lvl = /^Niveau \d+$/.test(e.l || '');
+      if (lvl) { let st = 0; Object.keys(NAMES).forEach(g => { const d = (LS.get('cogito.lv.' + g, {}) || {}).d || {}; for (const k in d) st += +d[k] || 0 }); return push({ g: 'all', k: 'stars', s: st }) }
+      if (e.t == null && e.s == null) return;
+      if (e.pd) { if (e.pd === realToday()) push({ g: e.g, k: 'day', key: e.l || '', d: e.pd, t: e.s != null ? null : e.t, s: e.s }) }
+      else push({ g: e.g, k: e.s != null ? 'score' : 'rec', key: e.l || '', t: e.s != null ? null : e.t, s: e.s });
+    }
+    const top = (game, kind, d) => rpc('top_scores', { p_game: game, p_kind: kind, p_day: kind === 'day' ? d || realToday() : 0, p_player: pid() });
+    if (on()) { addEventListener('cogito:win', ev => onWin(ev.detail)); addEventListener('online', flush); setTimeout(flush, 1500) }
+    return { on, name, setName, top, flush };
+  })();
+
   window.Cogito = {
     day, arch: () => arch, realToday, shift, toDate, num, FIRST,
     dateLabel: () => label(day()), label,
@@ -245,7 +280,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     // Teinte sombre d'une couleur (fond de zone sur le thème ardoise) : mélange avec la couleur des cases
     tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') },
     levels: Levels(),
-    NAMES, backup, restore,
+    NAMES, backup, restore, board: Board,
     // Étoiles d'un niveau réussi, même présentation dans tous les jeux (écran de victoire)
     stars: s => `<div class="cg-stars" aria-label="${s} étoile${s > 1 ? 's' : ''} sur 3">${'★'.repeat(s)}<span>${'☆'.repeat(3 - s)}</span></div>`
   };

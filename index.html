@@ -54,7 +54,13 @@ a.tile:active{transform:scale(.98)}
 @media (max-width:359px){main{padding-left:12px!important;padding-right:12px!important}a.tile{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px}.tile svg{width:44px;height:44px}.tile .dj{left:38px;top:3px}.tile h2{font-size:16px}.tile .pg{font-size:12px}.nav button{font-size:14px}.today{padding:12px}.today b{font-size:20px}.today span{font-size:13px}.go a{padding:6px 10px}}
 html[data-theme=light] a.tile{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .sh .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0 0 14px}
+.nav.four{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nav button[hidden]{display:none}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px -16px;padding:0 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:0 14px;min-height:40px!important;white-space:nowrap}.chips button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
+.rk td:first-child{width:34px;color:var(--mute)}.rk td:nth-child(2){text-align:left}.rk tr.me td{color:var(--acc);font-weight:600}
+.sh input[type=text]{font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;min-height:46px;padding:0 12px;width:100%}
 .nav button,.sh button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:46px;cursor:pointer}
 dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:16px/1.5 var(--font)}
 dialog.sh::backdrop{background:rgba(10,12,15,.6)}
@@ -92,7 +98,7 @@ dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 <p class="sub">Casse-tête logiques et jeux de réflexion.</p>
 <div class="today" id="today"></div>
 <div class="go" id="go"></div>
-<div class="nav"><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
+<div class="nav"><button data-s="rank" id="navRank" hidden>Classement</button><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
 <div class="g" id="list"></div>
 </main>
 <dialog class="sh" id="sheet"><div class="in" id="shIn"></div></dialog>
@@ -271,7 +277,29 @@ function sets(){const s=C.settings(),T=[['auto','Automatique'],['dark','Sombre']
   inn.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';C.setSetting(b.dataset.k,v);b.setAttribute('aria-checked',v);
    if(b.dataset.k==='sound'&&v)C.sfx('win',1);if(b.dataset.k==='vib'&&v)try{navigator.vibrate(20)}catch(e){}})})}
 
-document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({stats,arch,set:sets})[b.dataset.s]()};
+/* Classement partagé (visible seulement quand Supabase est configuré dans cogito.js) */
+let rkG='all',rkK='day';
+function rank(){const B=C.board,nm=B.name();
+ if(!nm)return open('Classement',`<p class="mute">Choisis un pseudo pour apparaître dans le classement partagé. Il sera visible par les autres joueurs, avec tes temps et tes scores.</p><input type="text" id="rkName" maxlength="16" placeholder="Pseudo" autocomplete="off"><div class="two" style="grid-template-columns:1fr;margin-top:10px"><button id="rkOk">Valider</button></div>`,()=>{
+  $('rkOk').onclick=()=>{if(B.setName($('rkName').value))rank()}});
+ if(rkG==='all')rkK='stars';else if(rkK==='stars')rkK='day';
+ const games=[['all','★ Étoiles']].concat(G);
+ open('Classement',`<div class="chips" id="rkG">${games.map(([id,n])=>`<button data-g="${id}" aria-pressed="${id===rkG}">${esc(n)}</button>`).join('')}</div>`+
+  (rkG==='all'?'':`<div class="seg" id="rkK">${[['day','Du jour'],['rec','Records']].map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===rkK}">${l}</button>`).join('')}</div>`)+
+  `<div id="rkL"><p class="mute">Chargement…</p></div><p class="mute" style="margin-top:14px">Pseudo : <b style="color:var(--ink)">${esc(nm)}</b> · <a href="#" id="rkRe" style="color:inherit">modifier</a><br>Seules les parties sans indice comptent.</p>`,()=>{
+  const act=$('rkG').querySelector('[aria-pressed=true]');if(act)act.scrollIntoView({block:'nearest',inline:'center'});
+  $('rkG').onclick=e=>{const b=e.target.closest('button');if(b){rkG=b.dataset.g;rank()}};
+  if($('rkK'))$('rkK').onclick=e=>{const b=e.target.closest('button');if(b){rkK=b.dataset.k;rank()}};
+  $('rkRe').onclick=e=>{e.preventDefault();const n=prompt('Nouveau pseudo (16 caractères max)',nm);if(n&&B.setName(n))rank()};
+  const g0=rkG,k0=rkK,kinds=k0==='rec'?['rec','score']:[k0];
+  Promise.all(kinds.map(k=>B.top(g0,k).catch(()=>null))).then(R=>{if(g0!==rkG||k0!==rkK||!$('rkL'))return;
+   if(R.every(x=>x===null))return $('rkL').innerHTML='<p class="mute">Classement indisponible pour le moment (connexion ?).</p>';
+   const rows=[].concat(...R.filter(Boolean)),by={};rows.forEach(r=>(by[r.key]=by[r.key]||[]).push(r));
+   const keys=Object.keys(by);
+   $('rkL').innerHTML=keys.length?keys.map(k=>`${k?`<h4>${esc(k)}</h4>`:''}<table class="rk">${by[k].map(r=>`<tr class="${r.me?'me':''}"><td>${r.rk}</td><td>${esc(r.name)}</td><td>${r.s!=null?(g0==='all'?'★ ':'')+Number(r.s).toLocaleString('fr-FR'):C.fmt(r.t)}</td></tr>`).join('')}</table>`).join(''):
+    `<p class="mute">${k0==='day'?'Personne n’a encore terminé ce défi aujourd’hui. À toi de jouer !':'Pas encore de résultat.'}</p>`})})}
+if(C.board&&C.board.on()){$('navRank').hidden=false;document.querySelector('.nav').classList.add('four')}
+document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({stats,arch,set:sets,rank})[b.dataset.s]()};
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 </script>
