@@ -331,7 +331,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     const MAX = 1000, CH = 100, K = g => 'cogito.lv.' + g, total = g => SHORT[g] || MAX;
     const has = n => !!(window.LEVELS && window.LEVELS[n - 1] != null);
     const add = (k, a) => { const L = window.LEVELS = window.LEVELS || []; for (let i = 0; i < a.length; i++) L[(k - 1) * CH + i] = a[i] };
-    const src = k => k === 1 ? 'levels.js' : 'lv/' + k + '.js';
+    const src = k => k === 1 ? 'levels.js' : window.LEVELS_N ? 'levels-' + k + '.js' : 'lv/' + k + '.js'; // LEVELS_N : ancien rangement, transitoire
     const wait = {};
     function chunk(k, cb) {
       if (k < 1 || k > MAX / CH) return cb && cb(false);
@@ -345,9 +345,11 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     }
     const idle = f => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(f);
     // cb(true) quand window.LEVELS[n-1] est disponible, cb(false) si le paquet n'a pas pu être chargé (hors ligne).
+    // Renvoie aussi une promesse (tenue si disponible, rejetée sinon) pour les pages qui préfèrent « await ».
     function need(n, cb) {
       const k = Math.ceil(n / CH);
-      chunk(k, ok => { if (ok && n % CH > CH - 15 && k < MAX / CH) idle(() => chunk(k + 1)); cb && cb(ok) });
+      const p = new Promise((yes, no) => chunk(k, ok => { if (ok && n % CH > CH - 15 && k < MAX / CH) idle(() => chunk(k + 1)); cb && cb(ok); ok ? yes() : no(new Error('niveaux indisponibles')) }));
+      p.catch(() => { }); return p;
     }
     const get = g => { const v = LS.get(K(g), null); return v && v.d ? v : { d: {}, c: 1 } };
     const stars = (g, n) => get(g).d[n] || 0;
@@ -435,7 +437,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       el.querySelector('.nx').onclick = () => { if (n < u && n < N) { setCur(g, n + 1); o.onGo && o.onGo(n + 1) } };
       el.querySelector('.pk').onclick = () => o.onPick ? o.onPick() : pick(g, { cur: n, onPick: o.onGo });
     }
-    return { get N() { return GID ? total(GID) : MAX }, MAX, CH, total, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, has, need };
+    return { get N() { return GID ? total(GID) : MAX }, MAX, CH, total, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, chunk: add, has, need };
   }
 })();
 
