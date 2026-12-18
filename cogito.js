@@ -349,6 +349,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .tu .tb b.rc{justify-items:end;padding-right:6px;aspect-ratio:auto}
 .tu .tb b.bad{animation:tush .35s}.tu .tb b.pt{box-shadow:inset 0 0 0 3px #fff}
 @keyframes tush{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (orientation:landscape) and (max-height:600px){.tu{place-items:center;padding:8px}.tu>div{width:min(860px,100%);border-radius:22px;max-height:calc(100dvh - 16px);padding:16px max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-content:center}.tu>div>*{grid-column:1}.tu>div>.ill{grid-column:2;grid-row:1/span 8;margin:0;align-self:center}.tu .tb{width:min(var(--w),calc(100dvh - 76px),46vw)}.tu h2{font-size:24px}}
 .tu .msg{min-height:24px;margin:2px 0 8px;font-size:16px}.tu .msg.ok{color:#8fb89a}.tu .msg.no{color:#d9695f}
 .tu .dots{display:flex;gap:6px;justify-content:center;margin:4px 0 12px}.tu .dots i{width:8px;height:8px;border-radius:50%;background:var(--panel2)}.tu .dots i.on{background:var(--ink)}
 .tu .bt{display:grid;grid-template-columns:1fr 2fr;gap:8px}.tu button{font:inherit;border:0;border-radius:14px;min-height:48px;cursor:pointer}
@@ -474,7 +475,7 @@ details.help{display:none!important}`;
   const st = document.createElement('style');
   st.textContent = `@media ${Q}{
 html.cg-land body{padding:0!important}
-html.cg-game main{display:grid!important;grid-template-columns:minmax(0,1fr) var(--cg-bw);grid-auto-flow:row dense;column-gap:16px;align-items:start;max-width:none!important;margin:0!important;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important}
+html.cg-game main{display:grid!important;grid-template-columns:minmax(0,1fr) var(--cg-bw);grid-auto-flow:row dense;column-gap:16px;align-items:start;max-width:none!important;margin:0!important;padding:max(6px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important}
 html.cg-game main>*{grid-column:1;order:3}
 html.cg-game main>#back,html.cg-game main>header{order:0}
 html.cg-game main>#tray,html.cg-game main>.tools,html.cg-game main>.bar,html.cg-game main>.stat{order:1}
