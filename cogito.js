@@ -293,7 +293,43 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     LS.set('cogito.pseudo', n);
     // Changement de pseudo : le dernier pseudo publié fait foi dans tous les classements ; une ligne témoin le publie tout de suite
     if (old && old !== n) { const q = LS.get('cogito.sendq', []); q.push({ game: 'pseudo', level: '—', day: null, value: 1 }); LS.set('cogito.sendq', q) }
-    flush(); return true;
+    flush().then(backfill); return true;
+  }
+  // Rattrapage : les niveaux déjà réussis avant le classement comptent aussi dans « niveaux réussis ».
+  // Le temps vient du journal quand une réussite sans indice y figure, sinon il est inconnu (UNK : affiché « — », jamais classé).
+  const UNK = 9999999;
+  let filling = null;
+  function backfill() {
+    if (filling) return filling;
+    filling = (async () => {
+      const p = pseudo(); if (!p || navigator.onLine === false) return;
+      const done = LS.get('cogito.bd.bf', {}), log = LS.get('cogito.log', []);
+      for (const g of Object.keys(NAMES)) {
+        if (done[g]) continue;
+        const v = LS.get('cogito.lv.' + g, null), ns = Object.keys(v && v.d ? v.d : {}).map(Number).filter(n => n >= 1 && n <= 1000);
+        if (ns.length) {
+          const best = {};
+          log.forEach(e => {
+            if (e.g !== g || e.h || !/^Niveau \d{1,4}$/.test(e.l || '')) return;
+            const n = +e.l.slice(7), x = g === 'blocs' ? e.s : e.t;
+            if (x == null || !(x >= 0)) return;
+            best[n] = best[n] == null ? x : g === 'blocs' ? Math.max(best[n], x) : Math.min(best[n], x);
+          });
+          const dev = device(), rows = ns.map(n => ({ game: g, level: 'Niveau ' + n, day: null, value: best[n] != null ? Math.max(1, Math.round(best[n])) : g === 'blocs' ? 1 : UNK, player: p, device: dev }));
+          for (let i = 0; i < rows.length; i += 250) {
+            let st = 0;
+            try {
+              const res = await fetch(SB + 'scores', { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(rows.slice(i, i + 250)) });
+              st = res.status;
+            } catch (e) { return }
+            if (!(st >= 200 && st < 300) && ![400, 401, 403, 409, 422].includes(st)) return;
+          }
+        }
+        done[g] = 1; LS.set('cogito.bd.bf', done);
+      }
+    })();
+    const end = () => { filling = null }; filling.then(end, end);
+    return filling;
   }
   // Lecture d'une vue publique (rangs, points_jour, progression) avec un filtre PostgREST
   async function board(q, view) {
@@ -352,18 +388,22 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   addEventListener('cogito:win', ev => {
     const e = ev.detail, k = ++winSeq;
     document.querySelectorAll('.cg-bd,.cg-rank').forEach(x => x.remove());
-    if (!e || e.h || !/^[a-z0-9]{2,12}$/.test(e.g || '')) return;
+    if (!e || !/^[a-z0-9]{2,12}$/.test(e.g || '')) return;
     if (e.pd && e.pd !== realToday()) return;
-    const v = e.g === 'blocs' ? e.s : e.t;
+    // Niveau réussi avec indice : compté dans « niveaux réussis » (temps inconnu), mais sans temps ni rang
+    const hinted = !!e.h;
+    if (hinted && (e.pd || !/^Niveau \d{1,4}$/.test(e.l || ''))) return;
+    const v = hinted ? (e.g === 'blocs' ? 1 : UNK) : e.g === 'blocs' ? e.s : e.t;
     if (v == null || !(v >= 0)) return;
     const row = { game: e.g, level: String(e.l || '—').slice(0, 40), day: e.pd ? iso(e.pd) : null, value: Math.max(1, Math.round(v)) };
     const q = LS.get('cogito.sendq', []); q.push(row); while (q.length > 200) q.shift(); LS.set('cogito.sendq', q);
+    if (hinted) { if (pseudo()) flush(); return }
     if (pseudo()) flush().then(ok => rankStrip(row, k, ok)); else askPseudo(row, k);
   });
   // Un bouton de l'écran de fin (nouvelle grille, niveau suivant…) : le rang affiché ne vaut plus pour la partie suivante
   addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('#win button,#over button') && !ev.target.closest('.cg-bd')) { winSeq++; document.querySelectorAll('.cg-bd,.cg-rank').forEach(x => x.remove()) } }, true);
-  addEventListener('online', flush);
-  addEventListener('load', () => setTimeout(flush, 1500));
+  addEventListener('online', () => flush().then(backfill));
+  addEventListener('load', () => setTimeout(() => flush().then(backfill), 1500));
 
   // Demande au navigateur de ne pas effacer les données de l'app quand le téléphone manque de place
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }) } catch (e) { }

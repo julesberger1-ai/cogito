@@ -386,8 +386,8 @@ const RULE={day:'Un défi du jour réussi sans indice rapporte des points selon 
 const foot=()=>{const p=C.board.pseudo(),n=C.board.pending();return `<p class="rule">${RULE[BD.tab]}</p><button class="inv wide">Inviter un joueur</button><p class="who" id="bdMsg" role="status"></p>`+
  (p?`<p class="who">Tu joues sous le pseudo <b>${esc(p)}</b>. <button id="bdP">Changer</button>${n?`<br>${pl(n,'résultat')} en attente d’envoi.`:''}</p>`:'')};
 // Résultats d'une grille : temps (ou score pour Blocs), écart avec le premier, les `top` premiers puis ma ligne
-const val=(g,v)=>g==='blocs'?nf(v):C.fmt(v),gapV=(g,v,f)=>g==='blocs'?'−'+nf(f-v):'+'+C.fmt(v-f);
-const tline=(g,r,f)=>`<div class="tl${r.pid===ME?' me':''}">${rb(r.rk)}${av(r)}<span class="nm">${esc(r.player)}</span>${r.rk>1?`<span class="gap">${gapV(g,r.best,f.best)}</span>`:''}<b class="v">${val(g,r.best)}</b></div>`;
+const unk=(g,v)=>g==='blocs'?v<=1:v>=9999999,val=(g,v)=>unk(g,v)?'—':g==='blocs'?nf(v):C.fmt(v),gapV=(g,v,f)=>g==='blocs'?'−'+nf(f-v):'+'+C.fmt(v-f);
+const tline=(g,r,f)=>`<div class="tl${r.pid===ME?' me':''}">${rb(r.rk)}${av(r)}<span class="nm">${esc(r.player)}</span>${r.rk>1&&!unk(g,r.best)&&!unk(g,f.best)?`<span class="gap">${gapV(g,r.best,f.best)}</span>`:''}<b class="v">${val(g,r.best)}</b></div>`;
 const grid=(g,X,top)=>{X=X.slice().sort((a,b)=>a.rk-b.rk);const mi=X.findIndex(r=>r.pid===ME);return X.slice(0,mi>=top?top-1:top).map(r=>tline(g,r,X[0])).join('')+(mi>=top?tline(g,X[mi],X[0]):'')};
 // Ordre des difficultés : celui des onglets de chaque jeu, sinon alphabétique
 const ORD=['Facile','Moyen','Difficile','Expert','Maître','Légendaire','Titan'],rkL=l=>{const k=ORD.findIndex(o=>l.startsWith(o));return k<0?99:k};
