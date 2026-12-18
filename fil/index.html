@@ -80,7 +80,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <li>Un trait gris épais entre deux cases est un mur : le chemin ne le traverse pas.</li>
 </ul>
 <p>Posez le doigt sur le 1 ou sur le bout du chemin, puis glissez. Revenez en arrière pour effacer la dernière case, ou touchez une case du chemin pour le raccourcir jusque-là.</p>
-<p><b>Mode Niveaux</b> : 100 niveaux fixes, de plus en plus difficiles (de 5×5 à 10×10). Un niveau s’ouvre quand le précédent est réussi. 3 étoiles sans indice ni erreur signalée par « Vérifier », 2 avec 1 ou 2 aides, 1 au-delà.</p>
+<p><b>Mode Niveaux</b> : 1000 niveaux fixes, de plus en plus difficiles (de 5×5 à 11×11). Un niveau s’ouvre quand le précédent est réussi. 3 étoiles sans indice ni erreur signalée par « Vérifier », 2 avec 1 ou 2 aides, 1 au-delà.</p>
 <p>Chaque grille a une solution unique. Moins il y a de numéros, plus c’est difficile.</p>
 </details>
 </main>
@@ -248,8 +248,8 @@ let armed=0;$('mNew').onclick=()=>{if(lvl){lvl=false;store.set('fil.lvl',false);
   tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;if(!done)progress()},3000)};
 $('mLv').onclick=()=>{if(lvl)return withLevels(pickLv);lvl=true;store.set('fil.lvl',true);btns();LN=Cogito.levels.cur('fil');renderLv();load()};
 // ===== Mode Niveaux =====
-function LS_N(n){return n<=10?5:n<=25?6:n<=45?7:n<=70?8:n<=90?9:10}
-function withLevels(cb){if(window.LEVELS)return cb();const s=document.createElement('script');s.src='levels.js';s.onload=cb;s.onerror=()=>tip('Impossible de charger les niveaux.');document.head.appendChild(s)}
+function LS_N(n){return n<=10?5:n<=25?6:n<=45?7:n<=70?8:n<=90?9:n<=350?10:11}
+function withLevels(cb,n){Cogito.levels.need(n||LN,ok=>ok?cb():($('busy').style.display='none',tip('Niveaux indisponibles (hors ligne ?).')))}
 function decode(n){const[sz,nu,wa,so]=window.LEVELS[n-1].split('|'),z=+sz,N=z*z,rd=t=>{const r=[];for(let i=0;i<t.length;i+=2)r.push(parseInt(t.substr(i,2),36));return r},ps=rd(nu),w=rd(wa),nums=new Array(N).fill(0);
   ps.forEach((c,i)=>nums[c]=i+1);const walls=[];for(let i=0;i<w.length;i+=2)walls.push([w[i],w[i+1]]);
   return{n:z,nums,k:ps.length,walls,sol:rd(so),seed:'L'+n}}
@@ -285,7 +285,8 @@ function pregen(){if(lvl)return;if(!warmed){warmed=true;LV.forEach(L=>gen(L,dsee
 const key=()=>'fil.p.'+P.n+'.'+P.seed;
 function loadLv(){
   clearInterval(tick);LN=Math.min(Math.max(LN,1),Cogito.levels.unlocked('fil'));Cogito.levels.setCur('fil',LN);renderLv();
-  withLevels(()=>{P=decode(LN);$('busy').style.display='none';
+  const bz=Cogito.levels.has(LN)?0:setTimeout(()=>$('busy').style.display='grid',120);
+  withLevels(()=>{clearTimeout(bz);P=decode(LN);$('busy').style.display='none';
     const sv=(x=>x&&x.done?null:x)(store.get(key(),null));
     path=sv&&Array.isArray(sv.path)?sv.path:[];elapsed=sv?sv.el||0:0;hints=sv?sv.h||0:0;errs=sv?sv.e||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     if(done)tip('<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.');else progress();
@@ -356,8 +357,8 @@ function check(){
     try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
     $('win').querySelector('h2').textContent='Niveau '+LN+' réussi';
     $('wStars').innerHTML=Cogito.stars(st);renderLv();
-    $('wTxt').innerHTML=`${P.n}×${P.n} en ${fmt(elapsed)}`+(LN>=100?'<br><b>Félicitations, vous avez terminé les 100 niveaux\u00a0!</b>':'');
-    $('wNext').textContent='Niveau suivant';$('wNext').style.display=LN>=100?'none':'';$('wLv').style.display='';
+    $('wTxt').innerHTML=`${P.n}×${P.n} en ${fmt(elapsed)}`+(LN>=Cogito.levels.N?'<br><b>Félicitations, vous avez terminé les 1000 niveaux\u00a0!</b>':'');
+    $('wNext').textContent='Niveau suivant';$('wNext').style.display=LN>=Cogito.levels.N?'none':'';$('wLv').style.display='';
     tip('<b>Résolu !</b>');$('win').style.display='grid';draw();return}
   $('win').querySelector('h2').textContent='Bravo\u00a0!';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wLv').style.display='none';
   const bk='fil.best.'+P.n,best=store.get(bk,null),rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
@@ -464,7 +465,7 @@ $('bHint').onclick=()=>{
   pushHist(old);hl2=P.sol.slice(L,to);draw();save();check();
   if(!done)tip(L?'<b>Voici quelques cases de plus.</b> Elles suivent la solution, vers le prochain numéro.':'<b>Le chemin démarre ici.</b> Prolongez-le vers le <b>2</b>.');
 };
-$('wNext').onclick=()=>{$('win').style.display='none';if(lvl){LN=Math.min(100,LN+1);Cogito.levels.setCur('fil',LN);load()}else newGrid()};
+$('wNext').onclick=()=>{$('win').style.display='none';if(lvl){LN=Math.min(Cogito.levels.N,LN+1);Cogito.levels.setCur('fil',LN);load()}else newGrid()};
 $('wLv').onclick=()=>{$('win').style.display='none';pickLv()};
 $('wClose').onclick=()=>{$('win').style.display='none';tip(lvl?'<b>Résolu !</b> Touchez › pour le niveau suivant.':'<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};
 window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});

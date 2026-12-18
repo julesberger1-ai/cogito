@@ -79,7 +79,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li>Si une autre flèche se trouve sur son chemin, elle bute et tu perds une vie.</li>
 <li>Certaines flèches passent d’une face à l’autre : seule la pointe décide de la sortie.</li>
 <li><b>Du jour</b> : un cube 10×10 identique pour tout le monde chaque jour, 4 vies, chronométré.</li>
-<li><b>Niveaux</b> : 100 niveaux fixes, de 3×3 à 12×12 cases par face (10 niveaux par taille, de plus en plus de flèches qui changent de face), 3 vies par niveau. Un niveau réussi ouvre le suivant. Étoiles : ★★★ sans perdre de vie, ★★ avec une vie perdue, ★ sinon ; utiliser l’indice limite à ★★. <b>Libre</b> : choisissez une difficulté — <b>Difficile</b> 9×9 (3 vies), <b>Expert</b> 12×12 (4 vies), <b>Maître</b> 15×15 (5 vies), <b>Légendaire</b> 20×20 (5 vies), <b>Titan</b> 25×25 (6 vies) : un nouveau cube à chaque partie, chronométré, avec record.</li>
+<li><b>Niveaux</b> : 1000 niveaux fixes, de 3×3 à 24×24 cases par face (de plus en plus grands, avec de plus en plus de flèches qui changent de face), 3 vies par niveau. Un niveau réussi ouvre le suivant. Étoiles : ★★★ sans perdre de vie, ★★ avec une vie perdue, ★ sinon ; utiliser l’indice limite à ★★. <b>Libre</b> : choisissez une difficulté — <b>Difficile</b> 9×9 (3 vies), <b>Expert</b> 12×12 (4 vies), <b>Maître</b> 15×15 (5 vies), <b>Légendaire</b> 20×20 (5 vies), <b>Titan</b> 25×25 (6 vies) : un nouveau cube à chaque partie, chronométré, avec record.</li>
 </ul></details>
 </main>
 <div id="over" role="dialog" aria-modal="true"><div>
@@ -93,7 +93,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <script>
 {
 const $=id=>document.getElementById(id);
-const MODES=[{id:'day',t:'10×10 · même cube pour tous',s:'Cube du jour',n:10,lives:4},{id:'lv',t:'Niveaux',s:'1→100'},{id:9,t:'Difficile',s:'9×9',lives:3},{id:12,t:'Expert',s:'12×12',lives:4},{id:15,t:'Maître',s:'15×15',lives:5},{id:20,t:'Légendaire',s:'20×20',lives:5},{id:25,t:'Titan',s:'25×25',lives:6}];
+const MODES=[{id:'day',t:'10×10 · même cube pour tous',s:'Cube du jour',n:10,lives:4},{id:'lv',t:'Niveaux',s:'1→1000'},{id:9,t:'Difficile',s:'9×9',lives:3},{id:12,t:'Expert',s:'12×12',lives:4},{id:15,t:'Maître',s:'15×15',lives:5},{id:20,t:'Légendaire',s:'20×20',lives:5},{id:25,t:'Titan',s:'25×25',lives:6}];
 const LVN=Cogito.levels.N,LVK=l=>'cube.lv.s'+l,KEY=m=>m==='lv'?LVK(L):m==='day'&&Cogito.arch()?'cube.mday.state.'+Cogito.day():`cube.m${m}.state`,BKEY='cube.best',TKEY=m=>`cube.m${m}.best`,MKEY='cube.mode',FKEY='cube.free';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
@@ -164,7 +164,11 @@ let mode=ls.get(MKEY)||'day';if(mode!=='lv'&&mode!=='day')mode=+mode;if(Cogito.a
 let free=+ls.get(FKEY);if(![9,12,15,20,25].includes(free))free=9;if(typeof mode==="number")free=mode;
 let L=1,seed=0,lives=3,maxLives=3,best=+(ls.get(BKEY)||1),G,A,occ,over=false,elapsed=0,tStart=0,hinted=false,wonSt=0;
 const curMode=()=>MODES.find(m=>m.id===mode);
-function start(o){// o : {L} ou {seed}, plus rem/lives/t éventuels
+function start(o){// o : {L} ou {seed}, plus rem/lives/t éventuels ; en mode Niveaux, charge d'abord le paquet de 100 niveaux si besoin
+ if(mode==='lv'&&!Cogito.levels.has(o.L)){const m=mode;$('busy').style.display='grid';Cogito.levels.need(o.L,ok=>{$('busy').style.display='none';if(mode!==m)return;if(ok)return start0(o);
+  $('oT').textContent='Niveaux indisponibles';$('oB').textContent='Connexion nécessaire pour charger ce niveau (hors ligne ?).';$('oS').style.display='none';$('oK2').style.display='none';const b=$('oK');b.style.display='';b.textContent='Réessayer';b.onclick=()=>{$('over').style.display='none';start(o)};$('over').style.display='grid'});return}
+ start0(o)}
+function start0(o){
  if(o.lives!==undefined&&o.lives<=0)o={...o,lives:0,rem:[],t:0}; // partie perdue : on repart de zéro, comme « Réessayer »
  $('over').style.display='none';
  let lp=null;if(mode==='lv'){L=o.L;lp=LV(L);seed=lp.seed}else if(mode==='day')seed=Cogito.day()*31+17;else seed=o.seed;
@@ -187,7 +191,7 @@ function loadMode(m){mode=m;if(typeof m==="number"){free=m;ls.set(FKEY,String(m)
  renderModes();$('bar').className=m==='lv'?'bar':'bar three';
  const go=()=>{if(m==='lv')start(lvState(L));else if(m==='day')start(st&&st.d===Cogito.day()?st:{});else start(st&&st.seed!=null?st:{seed:newSeed()})};
  if(m!=='lv'&&m>=12){$('busy').style.display='grid';cx2.clearRect(0,0,W,Hh);setTimeout(()=>{go();$('busy').style.display='none'},30)}else go()}
-// ancienne progression (mode infini) : niveaux déjà franchis marqués réussis (1★), dans la limite de 100
+// ancienne progression (mode infini) : niveaux déjà franchis marqués réussis (1★), dans la limite de 1000
 function migrate(){if(ls.get('cube.lvmig'))return;ls.set('cube.lvmig','1');if(Cogito.levels.count('cube'))return;
  let o=0;try{o=(JSON.parse(ls.get('cube.state'))||{}).L||0}catch(e){}
  const k=Math.min(LVN,Math.max(best-1,o-1,0));for(let i=1;i<=k;i++)Cogito.levels.done('cube',i,1);if(k)Cogito.levels.setCur('cube',Math.min(k+1,LVN))}
@@ -307,7 +311,7 @@ setInterval(()=>{if(A&&!over)save()},10000);
 function showWin(){const o=$('oK');
  $('oK2').style.display=mode==='lv'?'':'none';o.style.display='';$('oS').style.display='none';
  if(mode==='lv'){const last=L>=LVN;$('oT').textContent=last?'Félicitations !':'Niveau '+L+' réussi';$('oS').style.display='';$('oS').innerHTML=Cogito.stars(wonSt);
-  $('oB').textContent=last?'Les 100 niveaux sont terminés. Bravo !':`Cube vidé${lives===maxLives?' sans faute':''}.`;o.textContent='Niveau suivant';o.style.display=last?'none':'';
+  $('oB').textContent=last?'Les 1000 niveaux sont terminés. Bravo !':`Cube vidé${lives===maxLives?' sans faute':''}.`;o.textContent='Niveau suivant';o.style.display=last?'none':'';
   o.onclick=()=>{$('over').style.display='none';Cogito.levels.setCur('cube',L+1);start(lvState(L+1))};$('oK2').onclick=()=>{$('over').style.display='none';openPick()};Cogito.win('cube',{l:'Niveau '+L,t:Math.round(elapsed)})}
  else{const m=curMode(),prev=+(ls.get(TKEY(mode))||0),t=Math.round(elapsed),rec=!prev||t<prev;if(rec)ls.set(TKEY(mode),String(t));
   $('oT').textContent=rec?'Nouveau record !':'Cube vidé !';$('oB').textContent=mode==='day'?`Cube du jour résolu en ${fmt(t)}${rec?'':` · meilleur temps ${fmt(prev)}`}.`:`${m.t} ${m.s} en ${fmt(t)}${rec?'':` · record ${fmt(prev)}`}.`;

@@ -95,7 +95,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li id="rule1">Un seul roi par ligne et par colonne.</li>
 <li id="rule2">Un seul roi par zone de couleur.</li>
 <li>Deux rois ne peuvent pas se toucher, même en diagonale.</li>
-<li>Mode Niveaux : 100 grilles fixes à difficulté croissante (de 5×5 à 13×13, puis 2 rois). Chaque niveau réussi ouvre le suivant. Étoiles : 3★ sans indice ni erreur signalée par « Vérifier », 2★ avec 1 ou 2 aides, 1★ au-delà.</li>
+<li>Mode Niveaux : 1000 grilles fixes à difficulté croissante (de 5×5 à 15×15, avec des niveaux à 2 rois jusqu’à 11×11). Chaque niveau réussi ouvre le suivant. Étoiles : 3★ sans indice ni erreur signalée par « Vérifier », 2★ avec 1 ou 2 aides, 1★ au-delà.</li>
 </ul>
 <p>En mode 2 rois, chaque ligne, colonne et zone en contient exactement deux, toujours sans contact. Au niveau Légendaire 11×11, il faut parfois raisonner par l’absurde : supposer un roi et constater l’impasse.</p>
 <p>Chaque grille a une solution unique, trouvable par la logique. Plus le niveau monte, plus la grille est grande et plus les déductions demandées sont avancées : au niveau Légendaire, il faut repérer des groupes de trois ou quatre zones enfermées dans autant de lignes ou de colonnes.</p>
@@ -525,7 +525,7 @@ function pregen(){if(!warmed){warmed=true;[1,2].forEach(k=>LVS[k].forEach(L=>gen
   const L=CUR(),nk=PF()+'next.'+L.n;let s=store.get(nk,null);
   if(!s){s=(Math.random()*1e9)|0;store.set(nk,s)}gen(L,s,()=>{},K,1)}
 
-// ===== Mode Niveaux : 100 grilles fixes (levels.js) =====
+// ===== Mode Niveaux : 1000 grilles fixes (levels.js + lv/k.js, paquets de 100) =====
 const LN=Cogito.levels.N,TXT0='Touchez une case : un point, puis un roi (les cases qu’il bloque se marquent seules). Glissez pour poser plusieurs points.';
 function lvInfo(n){const L=window.LEVELS[n-1];return{K:L[0],n:L[1]}}
 function lvLabel(n){const i=lvInfo(n);return `Niveau ${n}/${LN} · ${i.n}×${i.n}${i.K>1?' · 2 rois':''}`}
@@ -534,16 +534,17 @@ function applyMode(){
   $('mDaily').setAttribute('aria-pressed',!lvMode&&daily);$('mNew').setAttribute('aria-pressed',!lvMode&&!daily);$('mLv').setAttribute('aria-pressed',lvMode);
   $('cgLv').hidden=!lvMode;
   if(!lvMode){$('rule1').textContent=K>1?'Deux rois par ligne et par colonne.':'Un seul roi par ligne et par colonne.';$('rule2').textContent=K>1?'Deux rois par zone de couleur.':'Un seul roi par zone de couleur.'}}
-function withLv(cb){if(window.LEVELS)return cb();const s=document.createElement('script');s.src='levels.js';s.onload=cb;s.onerror=()=>tip('<b>Niveaux indisponibles</b> (hors ligne ?).');document.head.appendChild(s)}
+function withLv(cb,n){Cogito.levels.need(n||ln||Cogito.levels.cur('rois')||1,ok=>{if(ok)cb();else{$('busy').style.display='none';tip('<b>Niveaux indisponibles</b> (hors ligne ?).')}})}
 function pickLv(){Cogito.levels.pick('rois',{cur:ln,
-  section:n=>n>90?'9×9 et 10×10 · 2 rois':`${5+((n-1)/10|0)}×${5+((n-1)/10|0)}`,
+  section:a=>{const s1=new Set(),s2=new Set();for(let i=a;i<a+10;i++){const L=window.LEVELS[i-1];(L[0]>1?s2:s1).add(L[1])}const f=S=>[...S].sort((x,y)=>x-y).map(x=>x+'×'+x).join(' et ');return [f(s1),s2.size?f(s2)+' · 2 rois':''].filter(Boolean).join(' + ')},
   onPick:n=>{ln=n;lvMode=true;store.set('rois.lvmode',true);load()}})}
-function enterLv(){withLv(()=>{lvMode=true;store.set('rois.lvmode',true);ln=Cogito.levels.cur('rois');load()})}
+function enterLv(){withLv(()=>{lvMode=true;store.set('rois.lvmode',true);ln=Cogito.levels.cur('rois');load()},Cogito.levels.cur('rois'))}
 function loadLv(){
   if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}
   clearInterval(tick);$('busy').style.display='none';
-  if(!window.LEVELS)return withLv(loadLv);
-  ln=Math.max(1,Math.min(LN,ln));const L=window.LEVELS[ln-1],n=L[1],k=L[0];
+  ln=Math.max(1,Math.min(LN,ln));
+  if(!Cogito.levels.has(ln)){$('busy').style.display='grid';return withLv(loadLv,ln)}
+  const L=window.LEVELS[ln-1],n=L[1],k=L[0];
   P={n,K:k,ln,seed:'L'+ln,reg:[...L[2]].map(c=>parseInt(c,36)),q:L[3].match(/../g).map(x=>parseInt(x,36)),lvl:L[4]};
   const sv=(x=>x&&x.done?null:x)(store.get(key(),null));
   st=sv?sv.st:new Array(n*n).fill(0);elapsed=sv?sv.el:0;hints=sv?sv.h||0:0;errs=sv?sv.e||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
@@ -616,7 +617,7 @@ function check(){
     if(P.ln){const c=hints+errs,s=c===0?3:c<=2?2:1,first=Cogito.levels.done('rois',P.ln,s);
       Cogito.win('rois',{l:'Niveau '+P.ln,t:elapsed,h:hints});
       $('wH').textContent=P.ln<LN?'Niveau '+P.ln+' réussi':'Niveau '+LN+' réussi !';$('wStars').innerHTML=Cogito.stars(s);
-      $('wTxt').textContent=`${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}`+(c?` · ${c} aide${c>1?'s':''}.`:', sans aide.')+(P.ln>=LN?' Félicitations, vous avez terminé les 100 niveaux !':'');
+      $('wTxt').textContent=`${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}`+(c?` · ${c} aide${c>1?'s':''}.`:', sans aide.')+(P.ln>=LN?' Félicitations, vous avez terminé les 1000 niveaux !':'');
       $('wNext').style.display=P.ln>=LN?'none':'';$('wNext').textContent='Niveau suivant';$('wClose').textContent='Niveaux';$('win').style.display='grid';return}
     $('wH').textContent='Bravo !';$('wStars').textContent='';$('wNext').style.display='';$('wNext').textContent='Nouvelle grille';$('wClose').textContent='Admirer la grille';
     const bk=(P.K>1?'rois2.':'rois.')+'best.'+P.n,best=store.get(bk,null);const rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
@@ -682,7 +683,7 @@ $('wClose').onclick=()=>{$('win').style.display='none';if(P.ln)return pickLv();t
 window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
 {const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 
-if(lvMode)withLv(()=>{ln=Cogito.levels.cur('rois');applyMode();load()});else load();
+if(lvMode)withLv(()=>{ln=Cogito.levels.cur('rois');applyMode();load()},Cogito.levels.cur('rois'));else load();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>

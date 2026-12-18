@@ -77,7 +77,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li>Enchaîne les éliminations pour monter le combo : il retombe après 3 pièces posées sans rien effacer.</li>
 <li>Vider entièrement le plateau donne un bonus de 300 points.</li>
 <li>Du jour : la même suite de pièces pour tout le monde, pour comparer les scores. On peut le rejouer autant de fois qu’on veut, le meilleur score du jour est gardé.</li>
-<li>Niveaux : 100 défis fixes (même suite de pièces, plateau de départ parfois encombré) à difficulté croissante. Atteins l’objectif de points avant d’être bloqué ou, dès le niveau 13, avant la fin des plateaux. 1★ : objectif atteint ; 2★ et 3★ : paliers de score au-dessus. Le niveau suivant s’ouvre dès l’objectif atteint.</li>
+<li>Niveaux : 1000 défis fixes (même suite de pièces, plateau de départ parfois encombré) à difficulté croissante. Atteins l’objectif de points avant d’être bloqué ou, dès le niveau 13, avant la fin des plateaux. 1★ : objectif atteint ; 2★ et 3★ : paliers de score au-dessus. Le niveau suivant s’ouvre dès l’objectif atteint.</li>
 <li>Trois nouvelles pièces arrivent quand les trois sont posées. La partie s’arrête quand aucune ne rentre plus.</li>
 </ul></details>
 </main>
@@ -94,8 +94,10 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 
 <script>
 {
-const N=8,LV=window.LEVELS||[],GM='blocs';let daily=!!Cogito.arch()||localStorage.getItem('blocs.mode')==='d';
-let lvl=!daily&&LV.length>0&&localStorage.getItem('blocs.mode')==='l',LN=lvl?Cogito.levels.cur(GM):1,lastT=Date.now();
+const N=8,GM='blocs';let daily=!!Cogito.arch()||localStorage.getItem('blocs.mode')==='d';
+let lvl=!daily&&localStorage.getItem('blocs.mode')==='l',LN=lvl?Cogito.levels.cur(GM):1,lastT=Date.now();
+// niveau > 100 non chargé au lancement : on démarre en Libre (page masquée) le temps de charger le paquet, puis on bascule
+let bootLv=0;if(lvl&&!Cogito.levels.has(LN)){bootLv=LN;lvl=false;document.querySelector('main').style.visibility='hidden'}
 const KEY=()=>lvl?'blocs.lstate.'+LN:daily?(Cogito.arch()?'blocs.dstate.'+Cogito.day():'blocs.dstate'):'blocs.state',BKEY=()=>lvl?'blocs.lbest.'+LN:daily?'blocs.dbest.'+Cogito.day():'blocs.best';
 /*G1*/// tirage pseudo-aléatoire reproductible (défi du jour)
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -122,7 +124,7 @@ function lines(g){const rows=[],cols=[];for(let i=0;i<N;i++){let fr=true,fc=true
 function apply(g,p,r,c){const n=g.slice();p.cells.forEach(([a,b])=>n[(r+a)*N+c+b]=p.col);const L=lines(n);L.rows.forEach(i=>{for(let j=0;j<N;j++)n[i*N+j]=-1});L.cols.forEach(i=>{for(let j=0;j<N;j++)n[j*N+i]=-1});return n}
 function solvable(g,ps){let budget=6000;const rec=(g,left)=>{if(!left.length)return true;for(let i=0;i<left.length;i++){const p=left[i],rest=left.filter((_,k)=>k!==i);
   for(let r=0;r<=N-p.h;r++)for(let c=0;c<=N-p.w;c++){if(--budget<0)return true;if(fits(g,p,r,c)&&rec(apply(g,p,r,c),rest))return true}}return false};return rec(g,ps)}
-function newTray(g){if(S&&S.n)return lvTray(LV[S.n-1],S.k=(S.k||0)+1);if(S&&S.d){const R=rng(S.d*7919+(S.k=(S.k||0)+1));return[rndPiece(R),rndPiece(R),rndPiece(R)]}
+function newTray(g){if(S&&S.n)return lvTray(window.LEVELS[S.n-1],S.k=(S.k||0)+1);if(S&&S.d){const R=rng(S.d*7919+(S.k=(S.k||0)+1));return[rndPiece(R),rndPiece(R),rndPiece(R)]}
  let fb=null;for(let t=0;t<30;t++){const s=[rndPiece(),rndPiece(),rndPiece()];if(solvable(g,s))return s;if(!fb&&s.some(p=>canPlace(g,p)))fb=s}return fb||[rndPiece(),rndPiece(),rndPiece()]}
 
 /* ---------- niveaux : suite de pièces et plateau de départ fixes, déduits de la graine ---------- */
@@ -138,7 +140,7 @@ function lvBoard(L){const g=Array(N*N).fill(-1),R=rng(L[0]*31337+7);let n=L[2],g
 /*G2*/
 /* ---------- état ---------- */
 let S=null,best=0,shown=0;
-function fresh(){if(lvl){const L=LV[LN-1];S={g:lvBoard(L),tray:lvTray(L,0),score:0,combo:0,miss:0,over:false,d:0,k:0,n:LN,ok:false,sec:0};lastT=Date.now();return}
+function fresh(){if(lvl){const L=window.LEVELS[LN-1];S={g:lvBoard(L),tray:lvTray(L,0),score:0,combo:0,miss:0,over:false,d:0,k:0,n:LN,ok:false,sec:0};lastT=Date.now();return}
  const g=Array(N*N).fill(-1);S={g,tray:null,score:0,combo:0,miss:0,over:false,d:daily?Cogito.day():0,k:0};S.tray=newTray(g)}
 function loadState(){S=null;best=+(localStorage.getItem(BKEY())||0);
  try{const o=JSON.parse(localStorage.getItem(KEY()));if(o&&o.g&&o.g.length===N*N&&o.tray&&(!daily||o.d===Cogito.day())&&(lvl?o.n===LN:!o.n))S=o}catch(e){}
@@ -176,9 +178,9 @@ function drawAll(){slots.forEach((_,i)=>drawSlot(i,drag&&drag.i===i));tick()}
 function tick(){if(raf)return;raf=requestAnimationFrame(function f(now){raf=0;const live=drawBoard(now);
  if(shown!==S.score){shown+=Math.max(1,Math.ceil((S.score-shown)*.18));if(shown>S.score)shown=S.score}
  $('score').textContent=shown.toLocaleString('fr-FR');if(live||shown!==S.score)raf=requestAnimationFrame(f)})}
-const lvS2=L=>Math.round((L[4]+L[5])/2),lvStars=()=>{const L=LV[S.n-1];return S.score>=L[5]?3:S.score>=lvS2(L)?2:S.ok||S.score>=L[4]?1:0},fm=v=>v.toLocaleString('fr-FR');
-function hud(){if(lvl){const L=LV[LN-1],st=lvStars(),pc=Math.min(100,S.score/L[5]*100);$('best').textContent='Meilleur : '+fm(best);$('combo').textContent=S.combo>1?'Combo ×'+S.combo:'';
-  Cogito.levels.bar(GM,$('cgLv'),LN,{info:'objectif '+fm(L[4])+' pts',onPick:openPick,onGo:loadLv});$('lvtr').textContent=L[3]?'Plateau '+Math.min(S.k+1,L[3])+'/'+L[3]:'Plateau '+(S.k+1);
+const lvS2=L=>Math.round((L[4]+L[5])/2),lvStars=()=>{const L=window.LEVELS[S.n-1];return S.score>=L[5]?3:S.score>=lvS2(L)?2:S.ok||S.score>=L[4]?1:0},fm=v=>v.toLocaleString('fr-FR');
+function hud(){if(lvl){const L=window.LEVELS[LN-1],st=lvStars(),pc=Math.min(100,S.score/L[5]*100);$('best').textContent='Meilleur : '+fm(best);$('combo').textContent=S.combo>1?'Combo ×'+S.combo:'';
+  Cogito.levels.bar(GM,$('cgLv'),LN,{info:fm(L[4])+' pts',onPick:openPick,onGo:loadLv});$('lvtr').textContent=L[3]?'Plateau '+Math.min(S.k+1,L[3])+'/'+L[3]:'Plateau '+(S.k+1);
   $('lvfill').style.width=pc+'%';$('lvm1').style.left=L[4]/L[5]*100+'%';$('lvm2').style.left=lvS2(L)/L[5]*100+'%';
   $('lvtx').textContent=st>=3?'★★★ atteintes':st?'Objectif atteint ✓ · prochain palier '+'★'.repeat(st+1)+' : '+fm(st<2?lvS2(L):L[5]):'Objectif : '+fm(S.score)+' / '+fm(L[4])+' points';
   $('valid').style.display=S.ok&&!S.over?'block':'none';if(S.ok&&!S.over)$('valid').textContent='Terminer avec '+'★'.repeat(Math.max(1,st))+' ('+fm(S.score)+' pts)';return}
@@ -215,30 +217,34 @@ function place(i,r,c){const p=S.tray[i],g=S.g;p.cells.forEach(([a,b])=>g[(r+a)*N
   floatText(`+${pts}${S.combo>1?`<small>Combo ×${S.combo}</small>`:''}${empty?'<small>Plateau vidé !</small>':''}`,Math.max(.5,Math.min(N-1.5,cr)),Math.max(1,Math.min(N-2,cc)));
   if(navigator.vibrate)navigator.vibrate(n>1?[12,40,18]:14)}
  else{if(++S.miss>=3)S.combo=0;if(navigator.vibrate)navigator.vibrate(6)}
- if(S.tray.every(x=>!x)&&!(S.n&&LV[S.n-1][3]&&S.k+1>=LV[S.n-1][3]))S.tray=newTray(g);
+ if(S.tray.every(x=>!x)&&!(S.n&&window.LEVELS[S.n-1][3]&&S.k+1>=window.LEVELS[S.n-1][3]))S.tray=newTray(g);
  if(S.score>best)best=S.score;
- if(S.n){const L=LV[S.n-1];if(!S.ok&&S.score>=L[4]){S.ok=true;Cogito.levels.done(GM,S.n,1);floatText('Objectif atteint !',3.5,3.5)}
+ if(S.n){const L=window.LEVELS[S.n-1];if(!S.ok&&S.score>=L[4]){S.ok=true;Cogito.levels.done(GM,S.n,1);floatText('Objectif atteint !',3.5,3.5)}
   if(S.score>=L[5]||!S.tray.some(x=>x&&canPlace(g,x)))S.over=true}
  else if(!S.tray.some(x=>x&&canPlace(g,x))){S.over=true;Cogito.win('blocs',{daily:!!S.d,l:S.d?'Défi du jour':'Partie libre',s:S.score,end:true})}
  save();hud();drawAll();if(S.over)setTimeout(showOver,650)}
 
 /* ---------- fin / nouvelle partie ---------- */
-function showLvOver(){const L=LV[S.n-1],st=S.ok||S.score>=L[4]?lvStars()||1:0,last=S.n>=Cogito.levels.N;$('oS').textContent=fm(S.score);
+function showLvOver(){const L=window.LEVELS[S.n-1],st=S.ok||S.score>=L[4]?lvStars()||1:0,last=S.n>=Cogito.levels.N;$('oS').textContent=fm(S.score);
  $('next').style.display=st&&!last?'block':'none';$('lvs').style.display='block';$('again').className=st&&!last?'sec':'';
  if(st){Cogito.levels.done(GM,S.n,st);if(!S.logged){S.logged=1;Cogito.win(GM,{l:'Niveau '+S.n,t:S.sec,s:S.score});save()}
-  $('oT').textContent='Niveau '+S.n+' réussi';$('oSt').innerHTML=Cogito.stars(st);$('oB').innerHTML=(last?'Félicitations, tu as terminé les 100 niveaux !':'Objectif : '+fm(L[4])+(st<3?' · prochain palier : '+fm(st<2?lvS2(L):L[5]):''));$('again').textContent='Rejouer'}
+  $('oT').textContent='Niveau '+S.n+' réussi';$('oSt').innerHTML=Cogito.stars(st);$('oB').innerHTML=(last?'Félicitations, tu as terminé les 1000 niveaux !':'Objectif : '+fm(L[4])+(st<3?' · prochain palier : '+fm(st<2?lvS2(L):L[5]):''));$('again').textContent='Rejouer'}
  else{$('oSt').innerHTML='';$('oT').textContent='Objectif manqué';$('oB').textContent='Il fallait '+fm(L[4])+' points, tu en as '+fm(S.score)+(L[3]&&S.k+1>=L[3]&&S.tray.every(x=>!x)?' : les plateaux sont épuisés.':' : plus de place.');$('again').textContent='Réessayer'}
  $('over').style.display='grid'}
 function showOver(){$('oSt').innerHTML='';$('next').style.display=$('lvs').style.display='none';$('again').textContent='Rejouer';$('again').className='';if(S.n)return showLvOver();$('oS').textContent=S.score.toLocaleString('fr-FR');const rec=S.score>0&&S.score>=best;
  $('oT').textContent=rec?'Nouveau record !':'Plus de place';$('oB').textContent=(rec?'Bravo.':(daily?'Meilleur du jour : ':'Record : ')+best.toLocaleString('fr-FR'))+(daily?' Même suite de pièces pour tous : rejoue pour améliorer ton score.':'');$('over').style.display='grid'}
 function restart(){fresh();shown=0;anims=[];save();hud();drawAll();$('over').style.display='none'}
-$('again').onclick=restart;
-function setMode(m){if(drag)return;daily=m==='d';lvl=m==='l'&&LV.length>0;if(lvl)LN=Cogito.levels.cur(GM);try{localStorage.setItem('blocs.mode',m)}catch(e){}
+$('again').onclick=()=>{if(retryFn){const f=retryFn;retryFn=null;$('over').style.display='none';f();return}restart()};
+function needLv(n,go){Cogito.levels.need(n,ok=>{if(ok)return go();retryFn=()=>needLv(n,go);
+ $('oSt').innerHTML='';$('next').style.display='none';$('lvs').style.display='block';$('oT').textContent='Niveaux indisponibles';$('oB').textContent='Le niveau '+n+' n’a pas pu être chargé (hors ligne ?).';$('again').textContent='Réessayer';$('again').className='';$('over').style.display='grid';document.querySelector('main').style.visibility=''})}
+let retryFn=null;
+function setMode(m){if(drag)return;if(m==='l'&&!Cogito.levels.has(Cogito.levels.cur(GM)))return needLv(Cogito.levels.cur(GM),()=>setMode(m));daily=m==='d';lvl=m==='l';if(lvl)LN=Cogito.levels.cur(GM);try{localStorage.setItem('blocs.mode',m)}catch(e){}
  syncMode();loadState();anims=[];save();hud();drawAll();$('over').style.display=S.over?'grid':'none';if(S.over)showOver()}
 function syncMode(){$('mFree').setAttribute('aria-pressed',!daily&&!lvl);$('mDaily').setAttribute('aria-pressed',daily);$('mLv').setAttribute('aria-pressed',lvl);$('lvprog').style.display=lvl?'':'none';$('cgLv').hidden=!lvl;$('newg').textContent=lvl?'Recommencer le niveau':'Nouvelle partie'}
 $('mFree').onclick=()=>{if(daily||lvl)return setMode('f');$('newg').onclick()};$('mDaily').onclick=()=>{if(daily)return;setMode('d')};$('mLv').onclick=()=>{if(lvl)openPick();else setMode('l')};syncMode();
-function loadLv(){if(drag)return;LN=Cogito.levels.cur(GM);loadState();anims=[];save();hud();drawAll();$('over').style.display=S.over?'grid':'none';if(S.over)showOver()}
-function openPick(){if(drag)return;Cogito.levels.pick(GM,{cur:LN,section:a=>'objectif '+fm(LV[a-1][4])+'+',onPick:loadLv})}
+function loadLv(){if(drag)return;needLv(Cogito.levels.cur(GM),loadLv2)}
+function loadLv2(){LN=Cogito.levels.cur(GM);loadState();anims=[];save();hud();drawAll();$('over').style.display=S.over?'grid':'none';if(S.over)showOver()}
+function openPick(){if(drag)return;Cogito.levels.pick(GM,{cur:LN,section:a=>'objectif '+fm(window.LEVELS[a-1][4])+'+',onPick:loadLv})}
 $('lvs').onclick=openPick;
 $('next').onclick=()=>{Cogito.levels.setCur(GM,S.n+1);loadLv()};
 $('valid').onclick=()=>{if(!S.ok||S.over)return;S.over=true;save();hud();drawAll();showOver()};
@@ -247,6 +253,7 @@ let armed=0;$('newg').onclick=()=>{if(S.over||S.score===0||armed){clearTimeout(a
 
 window.addEventListener('resize',layout);
 hud();layout();save();if(S.over)showOver();
+if(bootLv)Cogito.levels.need(bootLv,ok=>{document.querySelector('main').style.visibility='';if(ok)setMode('l');else{retryFn=()=>location.reload();$('lvs').style.display='none';$('oT').textContent='Niveaux indisponibles';$('oB').textContent='Le niveau '+bootLv+' n’a pas pu être chargé (hors ligne ?).';$('again').textContent='Réessayer';$('over').style.display='grid'}});
 if(document.fonts)document.fonts.ready.then(layout);
 }
 </script>

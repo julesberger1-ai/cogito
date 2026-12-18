@@ -84,7 +84,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li>Jamais plus de deux symboles identiques côte à côte, en ligne comme en colonne.</li>
 <li>Deux cases séparées par <b>=</b> portent le même symbole ; séparées par <b>×</b>, des symboles opposés.</li>
 </ul>
-<p><b>Niveaux</b> : 100 grilles fixes, de plus en plus difficiles (4×4, 6×6, 8×8 puis 10×10). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
+<p><b>Niveaux</b> : 1000 grilles fixes, de plus en plus difficiles (4×4, 6×6, 8×8 puis 10×10). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
 <p>Chaque grille a une solution unique, trouvable sans deviner. Facile se résout avec les règles de base ; à partir de Difficile, il faut parfois envisager toutes les façons de compléter une ligne.</p>
 </details>
 </main>
@@ -178,14 +178,14 @@ function renderLv(){$('lv').innerHTML=LVS.map((l,i)=>`<button data-i="${i}" aria
 renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('soleils.lv',lv);renderLv();load()};
 function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
-  $('cgLv').hidden=!LM;if(LM&&window.LEVELS){const n=Cogito.levels.cur(G),z=LEV(n).n;Cogito.levels.bar(G,$('cgLv'),n,{info:z+'×'+z,onPick:pickLv,onGo:()=>load()})}}
+  $('cgLv').hidden=!LM;if(LM){const n=Cogito.levels.cur(G);Cogito.levels.need(n,ok=>{if(!ok||!LM)return;const z=LEV(n).n;Cogito.levels.bar(G,$('cgLv'),n,{info:z+'×'+z,onPick:pickLv,onGo:()=>load()})})}}
 function leaveLM(){if(LM){LM=false;store.set('soleils.lm',false);syncMode()}}
 function setMode(d){leaveLM();daily=d;store.set('soleils.daily',d);syncMode();load()}
 $('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
 let armed=0;$('mNew').onclick=()=>{
   if(LM||daily||done||armed){clearTimeout(armed);armed=0;return newGrid()}
   tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
-// Niveaux : 100 grilles fixes (levels.js) ; la solution est déduite par le solveur logique
+// Niveaux : 1000 grilles fixes (levels.js, lv/2.js…lv/10.js ; paquets de 100 chargés à la demande) ; la solution est déduite par le solveur logique
 const LEVC={};
 function LEV(n){if(LEVC[n])return LEVC[n];const [sz,g,sg]=window.LEVELS[n-1].split('.'),N=+sz,cl={giv:{},sg:[]};
   for(let i=0;i<g.length;i++)if(g[i]!=='0')cl.giv[i]=+g[i];
@@ -198,13 +198,16 @@ syncMode();
 const key=()=>P.key||'soleils.p.'+P.lv+'.'+P.seed;
 function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()} // garde le temps de la grille quittée
   const L=CUR(),li=lv;let seed;
-  if(LM){const ln=Cogito.levels.cur(G),lw=LEV(ln);clearInterval(tick);$('busy').style.display='none';
+  if(LM){const ln=Cogito.levels.cur(G);clearInterval(tick);if(!Cogito.levels.has(ln))$('busy').style.display='grid';
+  Cogito.levels.need(ln,ok=>{$('busy').style.display='none';if(!LM||Cogito.levels.cur(G)!==ln)return;
+    if(!ok){tip('<b>Niveaux indisponibles</b> (hors ligne ?). Réessayez une fois connecté.');return}
+    const lw=LEV(ln);
     P={n:lw.n,lv:-1,lvl:ln,seed:ln,key:'soleils.p.L'+ln,sol:lw.sol,clues:lw.clues};
     const sv=(x=>x&&x.done?null:x)(store.get(P.key,null)),N=lw.n*lw.n;
     st=sv&&sv.st&&sv.st.length===N?sv.st:new Array(N).fill(0);for(const k in P.clues.giv)st[+k]=P.clues.giv[k];
     elapsed=sv?sv.el:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];vis={bad:new Set(),badS:new Set()};syncMode();
     tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TIP0);
-    build();draw();startTimer();return}
+    build();draw();startTimer()});return}
   if(daily)seed=today()*100+li*10+L.n;
   else{const ck='soleils.cur.'+li;seed=store.get(ck,null)||((Math.random()*1e9)|0);store.set(ck,seed)}
   clearInterval(tick);const bz=setTimeout(()=>$('busy').style.display='grid',100);
@@ -254,7 +257,7 @@ function drawSigns(){const{badS}=vis;$('board').querySelectorAll('.s').forEach(d
 function check(){if(st.includes(0))return;const{bad}=errors();if(bad.size)return;
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
   if(P.key){const n=P.lvl,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed});syncMode();
-    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les 100 niveaux !':'');
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les 1000 niveaux !':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
     return setTimeout(()=>$('win').style.display='grid',350)}
   $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';

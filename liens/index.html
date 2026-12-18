@@ -80,7 +80,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 </ul>
 <p>Posez le doigt sur un point ou sur le bout d’un lien, puis glissez. Revenez en arrière pour raccourcir. Si vous passez sur le lien d’une autre couleur, il est coupé à cet endroit.</p>
 <p>Chaque grille a une solution unique. Moins il y a de paires, plus c’est difficile.</p>
-<p><b>Niveaux</b> : 100 niveaux fixes de difficulté croissante (de 5×5 à 10×10). Chaque niveau réussi ouvre le suivant. Étoiles : 3★ sans indice ni lien signalé faux, 2★ avec 1 ou 2 indices ou vérifications ratées, 1★ au-delà.</p>
+<p><b>Niveaux</b> : 1000 niveaux fixes de difficulté croissante (de 5×5 à 11×11). Chaque niveau réussi ouvre le suivant. Étoiles : 3★ sans indice ni lien signalé faux, 2★ avec 1 ou 2 indices ou vérifications ratées, 1★ au-delà.</p>
 </details>
 </main>
 <div id="win"><div><h2 id="wH">Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wPick" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
@@ -252,13 +252,13 @@ let armed=0;$('mNew').onclick=()=>{
   if(lvl||daily)return newGrid();
   if(done||armed){clearTimeout(armed);armed=0;return newGrid()}
   tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
-// ===== Mode Niveaux : 100 niveaux fixes (levels.js) =====
-const LVL=window.LEVELS||[],NLV=Cogito.levels.N;
+// ===== Mode Niveaux : 1000 niveaux fixes (levels.js + lv/k.js, par paquets de 100) =====
+const NLV=Cogito.levels.N,LVL=n=>(window.LEVELS||[])[n-1];
 function decode(str){const[a,b]=str.split('|'),n=+a,sol=b.split(',').map(t=>{const[st,m]=t.split('.');let c=+st;const p=[c];for(const ch of m){c+=[-n,1,n,-1][+ch];p.push(c)}return p});
   return{n,sol,dots:sol.map(s=>[s[0],s[s.length-1]])}}
 const lvN=()=>Cogito.levels.cur('liens');
-function lvBar(){const n=lvN(),P0=decode(LVL[n-1]);Cogito.levels.bar('liens',$('cgLv'),n,{info:`${P0.n}×${P0.n} · ${P0.dots.length} paires`,onPick:pickLv,onGo:()=>load()})}
-function pickLv(){Cogito.levels.pick('liens',{cur:lvN(),section:a=>{const z=decode(LVL[a-1]).n,y=decode(LVL[Math.min(a+8,NLV-1)]).n;return z===y?z+'×'+z:z+'×'+z+' → '+y+'×'+y},onPick:()=>{if(!lvl)return setLvl();load()}})}
+function lvBar(){const n=lvN(),P0=decode(LVL(n));Cogito.levels.bar('liens',$('cgLv'),n,{info:`${P0.n}×${P0.n} · ${P0.dots.length} paires`,onPick:pickLv,onGo:()=>load()})}
+function pickLv(){Cogito.levels.pick('liens',{cur:lvN(),section:a=>{const z=decode(LVL(a)).n,y=decode(LVL(Math.min(a+9,NLV))).n;return z===y?z+'×'+z:z+'×'+z+' → '+y+'×'+y},onPick:()=>{if(!lvl)return setLvl();load()}})}
 function setLvl(){lvl=true;store.set('liens.lvl',true);modeUI();load()}
 $('mLv').onclick=()=>{if(!lvl)setLvl();else pickLv()};modeUI();
 
@@ -290,8 +290,13 @@ function pregen(){if(!warmed){warmed=true;LV.forEach(L=>gen(L,dseed(L),()=>{},1)
 
 const key=()=>'liens.p.'+(P.lvl?'lv.'+P.lvl:P.n+'.'+P.seed);
 function loadLvl(){
-  clearInterval(tick);const n=lvN();lvBar();
-  const p=decode(LVL[n-1]);p.seed='L'+n;p.lvl=n;P=p;
+  clearInterval(tick);const n=lvN();
+  const bz=setTimeout(()=>{$('busy').textContent='Chargement du niveau…';$('busy').style.display='grid'},150);
+  Cogito.levels.need(n,ok=>{clearTimeout(bz);$('busy').textContent='Génération de la grille…';if(!lvl||lvN()!==n)return;
+    if(!ok){$('busy').style.display='none';tip('<b>Niveaux indisponibles</b> (hors ligne ?). Connexion nécessaire pour charger ce niveau.');return}
+    lvBar();loadLvl2(n)})}
+function loadLvl2(n){
+  const p=decode(LVL(n));p.seed='L'+n;p.lvl=n;P=p;
   dotC=new Int8Array(P.n*P.n).fill(-1);P.dots.forEach((d,c)=>{dotC[d[0]]=c;dotC[d[1]]=c});
   const sv=(x=>x&&x.done?null:x)(store.get(key(),null));
   paths=sv&&Array.isArray(sv.paths)&&sv.paths.length===P.dots.length?sv.paths:P.dots.map(d=>[d[0]]);
@@ -481,7 +486,7 @@ window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor(
 {const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 
 // accès pour les tests
-window.__liens={LV,decode,LVL,
+window.__liens={LV,decode,LVL:()=>window.LEVELS,
   generate:(n,seed,k)=>E.genL(n,seed,k||LV.find(l=>l.n===n).k),
   count:p=>{const r=E.solveL(p,2,5e7);return{n:r.sols.length,over:r.over}},
   cur:()=>P,paths:()=>copy()};

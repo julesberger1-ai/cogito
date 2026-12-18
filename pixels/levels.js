@@ -1,5 +1,5 @@
-/* 100 niveaux fixes de Pixels [taille, nom, solution] — difficulté croissante régulière : effort de résolution estimé (étapes de logique des lignes pondérées par leur difficulté) en progression géométrique de 12 à 440, une taille par palier de 5×5 à 15×15. Tous à solution unique, résolubles ligne par ligne. */
-window.LEVELS=[
+/* 1000 niveaux fixes de Pixels [taille, nom, solution], par paquets de 100 (levels.js = 1–100, lv/2.js … lv/10.js = 101–1000, chargés à la demande). Difficulté croissante régulière : effort de résolution estimé (étapes de logique des lignes pondérées par leur difficulté) en progression géométrique de 12 à 440 sur 1–100 (une taille par palier de 5×5 à 15×15), puis de 440 à 650 sur 101–1000 en 15×15 (maximum du mode Libre). Tous à solution unique, résolubles ligne par ligne. */
+Cogito.levels.add(1,[
 [5,"un sablier","#####.###...#...###.#####"],
 [5,"un kaléidoscope","#.#.#.#.#.##.##.#.#.#.#.#"],
 [5,"une mosaïque","##########..###..#####..#"],
@@ -100,4 +100,4 @@ window.LEVELS=[
 [15,"un grillage","#..#.....#.##...#.........#.#.#..#.#..##.#.###..#..#....###.#..##.#.#....#.#....#.###.#.#.#..#.#..#.#.#..##..#.###..##.#..######...#.#..#.#....##.#####.#.###..###.##...#.#.##.....###.##.#...#.###....#.#...#.#.##..##..##.##..."],
 [15,"des vagues","###.#.#.##..##...##.#.#.#..#.#...##.##..##.#..#.#..#..#.#.#......##.##.####.#.....#....##.##.#..####..#...##.....##.####.#.#...#..#..#..#.#..##..##...#.#..#......#.#.#.###.##.##.#.#..#..##....##.#....#.........##..##.##.#.##."],
 [15,"une constellation","###.....###.###...###...##..##...#.####.#..#.####.....#..#########..##........#..#.###.#.....###..##..###...#..#.#.#.##.##..#.#...##....#.#..###......###...#.##.##.##..##.#.#.##.##..#.#.#.##.####.#####.#....####..###.#.####.."]
-];
+]);
