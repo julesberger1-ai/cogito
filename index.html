@@ -370,7 +370,7 @@ const gapTxt=(rows,i,unit)=>{const r=rows[i],tie=rows.find(x=>x!==r&&x.rank===r.
  return `${nf(d)} ${unit(d)} ${r.rank===1?'d’avance sur':'derrière'} ${esc(o.player)}`};
 // Podium (hauteur des marches proportionnelle au total : un podium serré se voit) puis suite du classement
 function standings(rows,unit,me){const max=rows.length?rows[0].v:0,ht=r=>Math.round(34+54*(max?r.v/max:1));
- const slot=(r,k)=>r?`<div class="pd${r.pid===ME?' me':''}">${av(r,'lg')}<span class="nm">${esc(r.player)}</span><span class="pv"><b>${nf(r.v)}</b> ${unit(r.v)}</span><div class="st s${r.rank}" style="height:${ht(r)}px">${r.rank}</div></div>`
+ const slot=(r,k)=>r?`<div class="pd${r.pid===ME?' me':''}">${av(r,'lg')}<span class="nm">${esc(r.player)}</span><span class="pv"><b>${nf(r.v)}</b> ${unit(r.v)}</span>${r.psub?`<span class="pv">${r.psub}</span>`:''}<div class="st s${r.rank}" style="height:${ht(r)}px">${r.rank}</div></div>`
   :`<div class="pd free"><i class="av lg"></i><span class="nm">Place libre</span><span class="pv">&nbsp;</span><div class="st" style="height:${[0,62,46,36][k]}px">${k}</div></div>`;
  const line=r=>`<div class="ln${r.pid===ME?' me':''}"><b class="rk">${r.rank}</b>${av(r)}<span class="nm">${esc(r.player)}${r.sub?`<small>${r.sub}</small>`:''}</span><span class="tr"><i style="width:${Math.max(6,Math.round(100*r.v/max))}%"></i></span><b class="v">${nf(r.v)}</b></div>`;
  const mi=rows.findIndex(r=>r.pid===ME),more=rows.length-15;
@@ -382,7 +382,7 @@ function meCard(rows,unit,o){const i=rows.findIndex(r=>r.pid===ME);
 const join=()=>`<form class="join" id="bdJ"><b>Entre dans la course</b><span>Choisis un pseudo : tes résultats sans indice seront classés avec ceux des autres joueurs.</span><div><input id="bdJn" maxlength="20" placeholder="Ton pseudo" autocomplete="nickname" aria-label="Pseudo"><button>Valider</button></div></form>`;
 const RULE={day:'Un défi du jour réussi sans indice rapporte des points selon sa difficulté (1 Facile, 2 Moyen, 3 Difficile, 4 Expert, jusqu’à 6 pour Légendaire ; 2 pour le Cube et le Défi Blocs), plus 1 point par joueur battu sur cette grille. Seule ta première réussite du jour compte (ton meilleur score pour Blocs).',
  week:'La semaine additionne les points de chaque jour, du lundi au dimanche : chaque défi du jour réussi sans indice rapporte les points de sa difficulté (1 Facile à 4 Expert), plus 1 par joueur battu.',
- rec:'Records établis sans indice. Les niveaux sont les mêmes pour tous ; en partie libre, chacun joue ses propres grilles.'};
+ rec:'Le général additionne les étoiles et les niveaux réussis de tous les jeux, y compris ceux faits avec indice. Les temps et scores des records sont ceux établis sans indice. Les niveaux sont les mêmes pour tous ; en partie libre, chacun joue ses propres grilles.'};
 const foot=()=>{const p=C.board.pseudo(),n=C.board.pending();return `<p class="rule">${RULE[BD.tab]}</p><button class="inv wide">Inviter un joueur</button><p class="who" id="bdMsg" role="status"></p>`+
  (p?`<p class="who">Tu joues sous le pseudo <b>${esc(p)}</b>. <button id="bdP">Changer</button>${n?`<br>${pl(n,'résultat')} en attente d’envoi.`:''}</p>`:'')};
 // Résultats d'une grille : temps (ou score pour Blocs), écart avec le premier, les `top` premiers puis ma ligne
@@ -398,11 +398,11 @@ const weekOf=(T,k)=>{const mon=C.shift(T,-((C.toDate(T).getDay()+6)%7)+7*k);retu
 
 function board(){const B=C.board,T=C.realToday(),run=++BD.run;
  if(!BD.day||BD.day>T)BD.day=T;
- if(!BD.game){let l=null;try{l=JSON.parse(localStorage.getItem('cogito.last'))}catch(e){}BD.game=C.NAMES[l]?l:G[0][0]}
+ if(!BD.game)BD.game='all';
  const [mon,sun]=weekOf(T,BD.wk),nav=(l,p,n,lab)=>`<div class="bdnav"><button id="bdPrev" aria-label="${lab} précédent${lab==='Semaine'?'e':''}"${p?'':' disabled'}>‹</button><b>${l}</b><button id="bdNext" aria-label="${lab} suivant${lab==='Semaine'?'e':''}"${n?'':' disabled'}>›</button></div>`;
  const ctx=BD.tab==='day'?nav(BD.day===T?'Aujourd’hui':cap(C.label(BD.day)),BD.day>C.FIRST,BD.day<T,'Jour')
   :BD.tab==='week'?nav(BD.wk?`Du ${C.label(mon,{day:'numeric',month:'short'})} au ${C.label(sun,{day:'numeric',month:'short'})}`:'Cette semaine',sun>C.FIRST+6,BD.wk<0,'Semaine')
-  :`<div class="chips" id="bdG">${G.map(([id,n])=>`<button data-g="${id}" aria-pressed="${id===BD.game}">${n}</button>`).join('')}</div>`;
+  :`<div class="chips" id="bdG">${[['all','Général']].concat(G).map(([id,n])=>`<button data-g="${id}" aria-pressed="${id===BD.game}">${n}</button>`).join('')}</div>`;
  open('Classement',`<div class="seg" id="bdT">${[['day','Jour'],['week','Semaine'],['rec','Records']].map(([k,l])=>`<button data-t="${k}" aria-pressed="${BD.tab===k}">${l}</button>`).join('')}</div>`+ctx+'<div id="bdB"><div class="sk"></div></div>',()=>{
   $('bdT').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===BD.tab)return;BD.tab=b.dataset.t;board()};
   if(BD.tab==='day'){$('bdPrev').onclick=()=>{BD.day=C.shift(BD.day,-1);board()};$('bdNext').onclick=()=>{BD.day=C.shift(BD.day,1);board()}}
@@ -450,7 +450,13 @@ async function tabWeek(el,T,run){const [mon,sun]=weekOf(T,BD.wk);
  el.querySelector('.wk').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;BD.tab='day';BD.day=+b.dataset.d;board()}}
 
 /* Records d'un jeu : course aux niveaux, meilleur résultat par difficulté en partie libre, puis niveau par niveau */
-async function tabRec(el,T,run){const g=BD.game,name=C.NAMES[g],gq='game=eq.'+g,N=C.levels.total(g),fq=gq+'&day=is.null&level=not.like.Niveau*';
+/* Records, vue de départ : toutes les étoiles et tous les niveaux réussis, tous jeux confondus */
+const uEt=n=>n>1?'étoiles':'étoile';
+async function tabAll(el,T,run){
+ const P=await bget('totaux','order=etoiles.desc,nb.desc&limit=1000');if(run!==BD.run||!el.isConnected)return;
+ const rows=rankBy(P.map(r=>({pid:r.pid,player:r.player,v:r.etoiles,w:r.nb,sub:nf(r.nb)+' niveau'+(r.nb>1?'x réussis':' réussi')+' · '+nf(r.jeux)+' jeu'+(r.jeux>1?'x':''),psub:nf(r.nb)+' niveau'+(r.nb>1?'x':'')})),(a,b)=>b.v-a.v||b.w-a.w);
+ el.innerHTML=`<h4>Étoiles et niveaux réussis, tous jeux confondus</h4>`+standings(rows,uEt,!C.board.pseudo()?join():meCard(rows,uEt,{none:'Aucun niveau classé',noneSub:'Réussis un niveau pour entrer dans la course.',cta:''}))+'<p class="mute sm">Choisis un jeu ci-dessus pour voir ses records et ses niveaux.</p>'+foot()}
+async function tabRec(el,T,run){if(BD.game==='all')return tabAll(el,T,run);const g=BD.game,name=C.NAMES[g],gq='game=eq.'+g,N=C.levels.total(g),fq=gq+'&day=is.null&level=not.like.Niveau*';
  if(!BD.lv[g])BD.lv[g]=Math.min(N,Math.max(1,+C.levels.get(g).c||1));
  const [P,F0,Fm]=await Promise.all([bget('progression',gq+'&order=nb.desc&limit=1000'),bget('rangs',fq+'&order=rk&limit=1000'),ME?bget('rangs',fq+'&pid=eq.'+ME):[]]);
  if(run!==BD.run||!el.isConnected)return;
@@ -534,7 +540,7 @@ function sets(){const s=C.settings(),T=[['auto','Automatique'],['dark','Sombre']
    if(b.dataset.k==='sound'&&v)C.sfx('win',1);if(b.dataset.k==='vib'&&v)try{navigator.vibrate(20)}catch(e){}})})}
 
 document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({stats,arch,set:sets})[b.dataset.s]()};
-$('bdt').onclick=()=>{BD.day=null;BD.wk=0;board()};teaser();
+$('bdt').onclick=()=>{BD.day=null;BD.wk=0;BD.game='all';board()};teaser();
 {const m=/^#classement(?:=([a-z0-9]+))?$/.exec(location.hash);if(m){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(C.NAMES[m[1]]){BD.tab='rec';BD.game=m[1]}board()}}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }

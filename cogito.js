@@ -298,6 +298,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   // Rattrapage : les niveaux déjà réussis avant le classement comptent aussi dans « niveaux réussis ».
   // Le temps vient du journal quand une réussite sans indice y figure, sinon il est inconnu (UNK : affiché « — », jamais classé).
   const UNK = 9999999;
+  const starsOf = (g, n) => { const v = LS.get('cogito.lv.' + g, null), s = v && v.d ? Math.round(+v.d[n]) : 0; return s >= 1 && s <= 3 ? s : 0 };
   let filling = null;
   function backfill() {
     if (filling) return filling;
@@ -315,7 +316,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
             if (x == null || !(x >= 0)) return;
             best[n] = best[n] == null ? x : g === 'blocs' ? Math.max(best[n], x) : Math.min(best[n], x);
           });
-          const dev = device(), rows = ns.map(n => ({ game: g, level: 'Niveau ' + n, day: null, value: best[n] != null ? Math.max(1, Math.round(best[n])) : g === 'blocs' ? 1 : UNK, player: p, device: dev }));
+          const dev = device(), rows = ns.map(n => ({ game: g, level: 'Niveau ' + n, day: null, value: best[n] != null ? Math.max(1, Math.round(best[n])) : g === 'blocs' ? 1 : UNK, etoiles: starsOf(g, n) || null, player: p, device: dev }));
           for (let i = 0; i < rows.length; i += 250) {
             let st = 0;
             try {
@@ -396,6 +397,8 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     const v = hinted ? (e.g === 'blocs' ? 1 : UNK) : e.g === 'blocs' ? e.s : e.t;
     if (v == null || !(v >= 0)) return;
     const row = { game: e.g, level: String(e.l || '—').slice(0, 40), day: e.pd ? iso(e.pd) : null, value: Math.max(1, Math.round(v)) };
+    // Niveau : étoiles obtenues (meilleur score gardé sur l'appareil), pour le classement général des étoiles
+    if (!e.pd && /^Niveau \d{1,4}$/.test(e.l || '')) { const st = starsOf(e.g, +e.l.slice(7)); if (st) row.etoiles = st }
     const q = LS.get('cogito.sendq', []); q.push(row); while (q.length > 200) q.shift(); LS.set('cogito.sendq', q);
     if (hinted) { if (pseudo()) flush(); return }
     if (pseudo()) flush().then(ok => rankStrip(row, k, ok)); else askPseudo(row, k);
