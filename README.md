@@ -45,6 +45,11 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Liens** : dans l'esprit de Flow — relier chaque paire de couleurs sans croiser les tubes, en remplissant toute la grille.
   - Facile 6×6, Moyen 7×7, Difficile 8×8, Expert 10×10
   - Solution unique, grille du jour, indices, chronomètre et records
+- **Sorties** : dans l’esprit de Block Out — faire glisser chaque bloc de couleur jusqu’à une porte de sa couleur sur le bord du plateau ; les blocs ne pivotent pas et une porte trop étroite ne laisse pas passer un bloc trop large.
+  - Facile 6×6, Moyen 6×6, Difficile 7×7, Expert 7×7 (selon le nombre de blocs à écarter avant de pouvoir tout sortir), murs à partir de Moyen
+  - Grilles générées et résolues hors ligne (`sorties/grilles.js`), grille du jour, toucher un bloc libre le fait sortir
+  - Mode Niveaux : 100 niveaux du 4×4 au 7×7
+  - Note sur 3 étoiles (3 à l’optimum, 2 jusqu’à +25 % de coups), indice (prochain coup optimal), annulation, chronomètre et records
 
 ## Installer sur le téléphone
 Ouvrir https://julesberger1-ai.github.io/cogito/ puis :

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sorties · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<meta name="theme-color" content="#1c2127">
+<script src="../cogito.js"></script>
+<script src="levels.js" defer></script>
+<script src="grilles.js" defer></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<meta name="claude:search" content="Jeu de logique Sorties, dans l’esprit de Block Out : faites glisser des blocs de couleur jusqu’à la porte de leur couleur, sur le bord du plateau, sans rotation ; une porte trop étroite ne laisse pas passer un bloc trop large. Quatre niveaux (Facile, Moyen, Difficile, Expert) classés par nombre de déplacements nécessaires, grille du jour, 100 niveaux, indice, annulation, chronomètre et records. Thème sombre, pensé pour le tactile.">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:14px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:13px}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:var(--bg);opacity:.7}
+.stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:16px}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+#wrap{position:relative}
+/* Plateau : un anneau (--m) autour de la grille accueille les portes */
+#board{--m:6.5%;position:relative;width:100%;aspect-ratio:1;border-radius:14px;background:#313a45;touch-action:none;overflow:hidden}
+#inner{position:absolute;inset:var(--m);background:#161a1f;border-radius:6px}
+#cells{position:absolute;inset:0;display:grid;gap:0}
+#cells i{margin:6%;background:#242b34;border-radius:16%}
+#cells i.wl{background:transparent;margin:0;border-radius:0;background:repeating-linear-gradient(45deg,#313a45 0 3px,#161a1f 3px 8px)}
+.door{position:absolute;background:var(--c);border-radius:4px;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.door svg{height:74%;width:auto;aspect-ratio:1;display:block}.door.v svg{width:74%;height:auto}
+#blocks{position:absolute;inset:0}
+.blk{position:absolute;touch-action:none;cursor:grab;transition:left .09s ease-out,top .09s ease-out}
+.blk svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.blk.drag{z-index:3;cursor:grabbing}
+.blk.drag svg{filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.blk.out{transition:left .35s cubic-bezier(.5,0,1,.6),top .35s cubic-bezier(.5,0,1,.6),opacity .35s ease-in;opacity:0;pointer-events:none}
+.blk.no{animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-5%)}75%{transform:translateX(5%)}}
+.blk.hint svg{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{filter:brightness(1.25)}}
+.ghost{position:absolute;pointer-events:none;z-index:2;animation:pulse .9s ease-in-out infinite}
+.ghost svg{position:absolute;inset:0;width:100%;height:100%}
+.door.hint{animation:pulse .9s ease-in-out infinite}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(28,33,39,.82);border-radius:14px;font-size:20px}
+#tip{min-height:52px;margin:14px 2px 4px;color:var(--mute);font-size:15px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:14px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:9;padding:20px}
+#win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+</style>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Sorties</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLev" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
+<div class="lv" id="lv"></div>
+<div class="stat"><span>Coups : <b id="mv">0</b></span><span>Blocs : <b id="nb">–</b></span><span>Optimum : <b id="opt">–</b></span></div>
+<div id="wrap"><div id="board"><div id="inner"><div id="cells"></div><div id="blocks"></div></div><div id="doors"></div></div><div id="busy">Chargement…</div></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bReset" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>Recommencer</button>
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+</div>
+<details class="help"><summary>Règles</summary>
+<ul>
+<li>Faites glisser chaque bloc jusqu’à une <b>porte de sa couleur</b>, sur le bord du plateau : il sort et disparaît. Le plateau est gagné quand tous les blocs sont sortis.</li>
+<li>Les blocs glissent case par case, dans les quatre directions, sans pivoter ni passer par-dessus un autre bloc ou un mur (cases hachurées).</li>
+<li>Un bloc ne passe que si la porte est <b>assez large</b> : un bloc de 3 cases de large ne sort pas par une porte de 2. Toute la largeur du bloc doit faire face à la porte, et le chemin jusqu’au bord doit être libre.</li>
+<li>Toucher un bloc qui peut sortir le fait sortir directement. Chaque symbole rappelle une couleur.</li>
+<li>Un <b>coup</b> est un glissement d’un bloc, aussi loin qu’on veut (une sortie compte pour un coup). L’« Optimum » est le minimum, calculé par le programme : il faut au moins un coup par bloc, plus les blocs à écarter.</li>
+<li>Mode <b>Niveaux</b> : 100 niveaux fixes, du 4×4 au 7×7, de plus en plus de blocs à écarter. Étoiles : 3 à l’optimum, 2 jusqu’à 25 % de coups en plus ; un indice plafonne à 2 étoiles, plusieurs à 1.</li>
+</ul>
+<p>Difficulté (blocs à écarter avant de pouvoir tout sortir) : Facile 6×6 (1 à 2), Moyen 6×6 (3 à 4), Difficile 7×7 (5 à 6), Expert 7×7 (7 et plus).</p>
+<p>« Indice » montre le prochain coup d’une solution la plus courte depuis la position actuelle.</p>
+</details>
+</main>
+<div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLev" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
+
+<script type="text/plain" id="core">
+// Sorties : moteur commun (page du jeu, worker de génération, générateur hors ligne des niveaux).
+// Plateau n×n, murs, portes colorées sur le pourtour, blocs (polyominos colorés, sans rotation).
+// Un coup = glisser un bloc vers n'importe quelle position atteignable (translations libres sur cases vides) ;
+// s'il atteint une porte de sa couleur assez large, il sort. Sortir ne gêne jamais : un bloc qui peut sortir sort.
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Formes de base ; toutes leurs orientations sont générées (le bloc ne pivote pas en jeu)
+const BASE=[[[0,0]],[[0,0],[0,1]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2],[0,3]],
+ [[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,1],[0,2],[1,0],[1,1]],[[0,0],[1,0],[1,1],[1,2],[0,2]]];
+const SHAPES=(()=>{const out=[],seen=new Set();
+ BASE.forEach((b,bi)=>{let s=b;for(let k=0;k<8;k++){const q=(k===4?s.map(([r,c])=>[r,-c]):s.map(([r,c])=>[c,-r]));s=q;
+   const mr=Math.min(...s.map(x=>x[0])),mc=Math.min(...s.map(x=>x[1])),n=s.map(([r,c])=>[r-mr,c-mc]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+   const key=n.map(x=>x.join('')).join('');if(!seen.has(key)){seen.add(key);out.push({cells:n,base:bi,key})}}});
+ return out})();
+const dims=cells=>({h:Math.max(...cells.map(x=>x[0]))+1,w:Math.max(...cells.map(x=>x[1]))+1});
+// Format texte : "n|murs|portes|blocs" ; murs = indices séparés par « . » ; porte = côté(0 haut,1 droite,2 bas,3 gauche) début largeur couleur ;
+// bloc = couleur.ligne.colonne.cellules (paires ligne-colonne relatives)
+function parse(str){const[a,w,d,b]=str.split('|'),n=+a,wall=new Uint8Array(n*n);
+ if(w)w.split('.').forEach(i=>wall[+i]=1);
+ const doors=d.split(' ').map(t=>({s:+t[0],a:+t[1],w:+t[2],c:+t[3]}));
+ const B=[],pos=[];
+ b.split(' ').forEach(t=>{const[c,r,cc,cs]=t.split('.'),cells=[];for(let i=0;i<cs.length;i+=2)cells.push([+cs[i],+cs[i+1]]);
+   const dm=dims(cells);B.push({c:+c,cells,h:dm.h,w:dm.w});pos.push(+r*n+ +cc)});
+ return{n,wall,doors,B,pos}}
+function ser(P,pos){pos=pos||P.pos;const n=P.n,w=[];for(let i=0;i<n*n;i++)if(P.wall[i])w.push(i);
+ return n+'|'+w.join('.')+'|'+P.doors.map(d=>''+d.s+d.a+d.w+d.c).join(' ')+'|'+P.B.map((b,i)=>b.c+'.'+((pos[i]/n)|0)+'.'+(pos[i]%n)+'.'+b.cells.map(x=>x.join('')).join('')).join(' ')}
+// Occupation : -1 mur, i+1 bloc i (sauf « skip »), 0 libre ; pos[i]<0 = bloc sorti
+function occ(P,pos,skip){const n=P.n,g=new Int8Array(n*n);for(let i=0;i<n*n;i++)if(P.wall[i])g[i]=-1;
+ for(let i=0;i<P.B.length;i++){if(i===skip||pos[i]<0)continue;const r=(pos[i]/P.n)|0,c=pos[i]%P.n;for(const[dr,dc]of P.B[i].cells)g[(r+dr)*n+c+dc]=i+1}return g}
+function fits(P,g,b,r,c){const n=P.n;if(r<0||c<0||r+b.h>n||c+b.w>n)return false;for(const[dr,dc]of b.cells)if(g[(r+dr)*n+c+dc])return false;return true}
+// Tables précalculées par bloc et par ancre : cases couvertes (null si hors plateau ou sur un mur),
+// voisines, et pour chaque porte compatible les cases qui doivent être libres pour sortir.
+function prep(P){if(P._t)return P._t;const n=P.n,T=[];
+ P.B.forEach((b,i)=>{const cov=[],ray=[];
+  for(let p=0;p<n*n;p++){const r=(p/n)|0,c=p%n;cov.push(null);ray.push(null);
+   if(r+b.h>n||c+b.w>n)continue;const cs=b.cells.map(([dr,dc])=>(r+dr)*n+c+dc);if(cs.some(x=>P.wall[x]))continue;cov[p]=Int16Array.from(cs);
+   const rs=[];P.doors.forEach((d,k)=>{if(d.c!==b.c)return;const hz=d.s%2===0,lo=hz?c:r,hi=lo+(hz?b.w:b.h);if(lo<d.a||hi>d.a+d.w)return;
+    const set=new Set();let bad=false;
+    for(const[dr,dc]of b.cells){const rr=r+dr,cc=c+dc;
+     if(d.s===0)for(let y=rr-1;y>=0;y--)set.add(y*n+cc);else if(d.s===2)for(let y=rr+1;y<n;y++)set.add(y*n+cc);
+     else if(d.s===3)for(let x=cc-1;x>=0;x--)set.add(rr*n+x);else for(let x=cc+1;x<n;x++)set.add(rr*n+x)}
+    for(const x of set)if(P.wall[x])bad=true;if(!bad)rs.push([k,Int16Array.from(set)])});
+   ray[p]=rs}
+  const nb=cov.map((x,p)=>{if(!x)return null;const r=(p/n)|0,c=p%n,o=[];if(r>0&&cov[p-n])o.push(p-n);if(r<n-1&&cov[p+n])o.push(p+n);if(c>0&&cov[p-1])o.push(p-1);if(c<n-1&&cov[p+1])o.push(p+1);return o});
+  T.push({cov,ray,nb})});
+ return P._t=T}
+const ok1=(g,cs,me)=>{for(let k=0;k<cs.length;k++){const v=g[cs[k]];if(v&&v!==me)return false}return true};
+// Positions atteignables (ancres) du bloc i, en glissant case par case : Map ancre → ancre précédente
+function reach(P,g,i,from){const T=prep(P)[i],me=i+1,seen=new Map([[from,-1]]),Q=[from];
+ for(let h=0;h<Q.length;h++){const p=Q[h];for(const q of T.nb[p]){if(seen.has(q))continue;if(ok1(g,T.cov[q],me)){seen.set(q,p);Q.push(q)}}}
+ return seen}
+// Le bloc i, ancré en p, peut-il sortir ? Renvoie l'indice de la porte (ou -1)
+function exitAt(P,g,i,p){const rs=prep(P)[i].ray[p];if(!rs)return -1;for(const[k,cs]of rs)if(ok1(g,cs,i+1))return k;return -1}
+// Sortie possible en un coup ? → {p: ancre de sortie, d: porte, R} ou null
+function canExit(P,pos,i,g){g=g||occ(P,pos,-1);const T=prep(P)[i],me=i+1,from=pos[i],seen=new Map([[from,-1]]),Q=[from];
+ for(let h=0;h<Q.length;h++){const p=Q[h],d=exitAt(P,g,i,p);if(d>=0)return{p,d,R:seen};
+  for(const q of T.nb[p]){if(seen.has(q))continue;if(ok1(g,T.cov[q],me)){seen.set(q,p);Q.push(q)}}}
+ return null}
+function lift(P,g,i,p){for(const x of prep(P)[i].cov[p])g[x]=0}
+// Fait sortir tous les blocs qui le peuvent (répété) ; renvoie le nombre de sorties
+function closure(P,pos,g){g=g||occ(P,pos,-1);let k=0,ch=true;while(ch){ch=false;for(let i=0;i<P.B.length;i++)if(pos[i]>=0&&canExit(P,pos,i,g)){lift(P,g,i,pos[i]);pos[i]=-1;k++;ch=true}}return k}
+const keyOf=pos=>String.fromCharCode.apply(null,pos.map(x=>x+1));
+// Chaque bloc doit pouvoir sortir seul (murs seulement) ; sinon la grille est perdue d'avance
+function aloneOk(P){const none=P.pos.map(()=>-1);for(let i=0;i<P.B.length;i++){const t=none.slice();t[i]=P.pos[i];if(!canExit(P,t,i))return false}return true}
+// Recherche en largeur sur les coups de « placement » (les sorties sont faites dès que possible : elles ne gênent jamais).
+// Renvoie {extra: placements minimaux, states, path: [[bloc, ancre]…]} ; extra -1 si impossible ; null si trop grand.
+function solve(P,start,lim,tl){lim=lim||200000;const T=tl?Date.now()+tl:0;const s0=start.slice();closure(P,s0);
+ if(s0.every(x=>x<0))return{extra:0,states:1,path:[]};
+ const par=new Map([[keyOf(s0),null]]),Q=[s0];
+ for(let h=0;h<Q.length;h++){const s=Q[h],g=occ(P,s,-1);
+  for(let i=0;i<P.B.length;i++){if(s[i]<0)continue;const R=reach(P,g,i,s[i]);
+   for(const p of R.keys()){if(p===s[i])continue;const t=s.slice();t[i]=p;
+    const g2=g.slice();lift(P,g2,i,s[i]);for(const x of prep(P)[i].cov[p])g2[x]=i+1;closure(P,t,g2);
+    const k=keyOf(t);if(par.has(k))continue;par.set(k,[s,i,p]);
+    if(t.every(x=>x<0)){const path=[];let c=t;for(;;){const e=par.get(keyOf(c));if(!e)break;path.push([e[1],e[2]]);c=e[0]}return{extra:path.length,states:par.size,path:path.reverse()}}
+    Q.push(t);if(par.size>lim||(T&&(par.size&255)===0&&Date.now()>T))return null}}}
+ return{extra:-1,states:par.size}}
+// Coups optimaux depuis une position quelconque : nombre de blocs restants + placements
+function optFrom(P,pos,lim){const r=solve(P,pos,lim);if(!r||r.extra<0)return r;return Object.assign(r,{opt:pos.filter(x=>x>=0).length+r.extra})}
+
+
+</script>
+<script>
+{
+const CORE=document.getElementById('core').textContent;
+const{rng,parse,occ,prep,reach,canExit,ok1,solve}=new Function(CORE+';return{rng,parse,occ,prep,reach,canExit,ok1,solve}')();
+const LV=[{name:'Facile',r:'6×6'},{name:'Moyen',r:'6×6'},{name:'Difficile',r:'7×7'},{name:'Expert',r:'7×7'}];
+// Couleurs des blocs et des portes (palette commune), nom pour les indices, symbole d'appoint (daltonisme)
+const CI=[0,1,3,2,4,5,7,6];
+const col=c=>Cogito.PAL[CI[c%8]];
+const SYM=['<circle cx="0" cy="0" r=".5"/>','<path d="M0-.58.55.42H-.55z"/>','<rect x="-.45" y="-.45" width=".9" height=".9" rx=".08"/>','<path d="M0-.6.6 0 0 .6-.6 0z"/>','<path d="M-.18-.58h.36v.4h.4v.36h-.4v.4h-.36v-.4h-.4v-.36h.4z"/>','<path d="M-.55-.2.55-.2.55.2-.55.2z"/>','<path d="M-.5-.5.5.5M.5-.5-.5.5" stroke-width=".26" fill="none"/>','<circle cx="0" cy="0" r=".46" fill="none" stroke-width=".24"/>'];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let lvm=false,hn=0,lvn=1,lv=Math.min(Math.max(store.get('sorties.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,els=[],winT=0;
+
+$('date').textContent=Cogito.dateLabel();
+function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.r}</small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('sorties.lv',lv);
+  [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
+function setMode(d){lvm=false;daily=d;$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);$('mLev').setAttribute('aria-pressed',false);$('lv').style.display='';$('cgLv').hidden=true;load()}
+$('mDaily').onclick=()=>{if(!lvm&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{
+  if(lvm||daily||done||!hist.length||armed){clearTimeout(armed);armed=0;return lvm?setMode(false):newGrid()}
+  tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
+
+// ===== Mode Niveaux (100 niveaux fixes, window.LEVELS = ['optimum|grille', …]) =====
+const LG='sorties';
+function lvParse(n){const q=(window.LEVELS||[])[n-1];if(!q)return null;const k=q.indexOf('|'),p=parse(q.slice(k+1));p.src=q.slice(k+1);p.opt=+q.slice(0,k);p.lvl='L';p.idx=n;return p}
+const lvSec=n=>{const a=lvParse(n),b=lvParse(n+9);return a&&b?(a.n===b.n?a.n+'×'+a.n:a.n+'×'+a.n+' à '+b.n+'×'+b.n):''};
+function lvBar(){Cogito.levels.bar(LG,$('cgLv'),lvn,{info:P?P.n+'×'+P.n+' · '+P.opt+' coups':'',onPick:openPick,onGo:goLv})}
+function setLvm(){lvm=true;daily=false;lvn=Cogito.levels.cur(LG);$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',false);$('mLev').setAttribute('aria-pressed',true);$('lv').style.display='none';$('cgLv').hidden=false;load()}
+function goLv(n){lvn=n;Cogito.levels.setCur(LG,n);load()}
+function openPick(){if(!window.LEVELS)return;if(tick){elapsed=Math.floor((Date.now()-t0)/1000);save()}Cogito.levels.pick(LG,{cur:lvn,section:lvSec,onPick:goLv,onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
+$('mLev').onclick=()=>{if(lvm)openPick();else setLvm()};
+$('wLev').onclick=()=>{$('win').style.display='none';openPick()};
+
+// ===== Grilles : réserve générée et vérifiée hors ligne (window.POOL[difficulté] = ['optimum|grille', …]) =====
+const pool=l=>(window.POOL||[])[l]||[];
+function dIdx(l){const R=rng(Cogito.day()*10+l+7);R();return Math.floor(R()*pool(l).length)}
+function pick(l){const L=pool(l),seen=new Set(store.get('sorties.seen.'+l,[])),di=dIdx(l);
+  let c=[];for(let i=0;i<L.length;i++)if(i!==di&&!seen.has(i))c.push(i);
+  if(!c.length){store.set('sorties.seen.'+l,[]);c=[...Array(L.length).keys()].filter(i=>i!==di)}
+  return c[Math.floor(Math.random()*c.length)]}
+function fromPool(l,i){const q=pool(l)[i],k=q.indexOf('|'),p=parse(q.slice(k+1));p.src=q.slice(k+1);p.opt=+q.slice(0,k);p.lvl=l;p.idx=i;return p}
+
+// ===== État de la partie =====
+const key=()=>'sorties.p.'+P.lvl+'.'+P.idx;
+const TIP0='Glissez chaque bloc jusqu’à une <b>porte de sa couleur</b>, sur le bord. Une porte trop étroite ne le laisse pas passer.';
+function tip(h){$('tip').innerHTML=h}
+function restore(){const sv=store.get(key(),null);
+  pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.B.length?sv.pos:P.pos.slice();
+  hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0}
+function load(){
+  clearTimeout(winT);clearInterval(tick);$('win').style.display='none';
+  if(!window.POOL||!window.LEVELS||!pool(lv).length){$('busy').style.display='grid';return setTimeout(load,60)}
+  $('busy').style.display='none';
+  if(lvm){const p=lvParse(lvn);if(!p)return;P=p;restore();build();
+    tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TIP0);stats();startTimer();lvBar();return}
+  const l=lv;let i;
+  if(daily)i=dIdx(l);
+  else{const ck='sorties.cur.'+l,s=store.get(ck,null);i=s!=null&&s<pool(l).length?s:pick(l);store.set(ck,i)}
+  P=fromPool(l,i);restore();build();
+  tip(done?(daily?'<b>Grille du jour résolue.</b> Touchez « Libre » pour en jouer une autre.':'<b>Grille résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
+  stats();startTimer();
+}
+function newGrid(){const s=store.get('sorties.seen.'+lv,[]);if(!daily&&P&&P.lvl===lv&&!s.includes(P.idx)){s.push(P.idx);store.set('sorties.seen.'+lv,s)}
+  store.set('sorties.cur.'+lv,pick(lv));if(daily)setMode(false);else load()}
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showTime(){$('timer').textContent=fmt(elapsed)}
+const cap2=o=>o+Math.max(2,Math.ceil(o*.25));
+const starsOf=(m,o)=>m<=o?3:m<=cap2(o)?2:1;
+function save(){if(P)store.set(key(),{pos,hist,el:elapsed,done,hn})}
+function stats(){$('mv').textContent=hist.length;$('opt').textContent=P.opt;$('nb').textContent=pos.filter(x=>x>=0).length+'/'+P.B.length}
+
+// ===== Rendu =====
+const pct=x=>x*100/P.n+'%';
+function blockSVG(b,c,ghost){const W=b.w,H=b.h,set=new Set(b.cells.map(([r,cc])=>r+','+cc)),g=.07,rx=.2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`,body='';
+  for(const[r,cc]of b.cells){body+=`<rect x="${cc+g}" y="${r+g}" width="${1-2*g}" height="${1-2*g}" rx="${rx}"/>`;
+    if(set.has(r+','+(cc+1)))body+=`<rect x="${cc+.5}" y="${r+g}" width="1" height="${1-2*g}"/>`;
+    if(set.has((r+1)+','+cc))body+=`<rect x="${cc+g}" y="${r+.5}" width="${1-2*g}" height="1"/>`;
+    if(set.has(r+','+(cc+1))&&set.has((r+1)+','+cc)&&set.has((r+1)+','+(cc+1)))body+=`<rect x="${cc+.5}" y="${r+.5}" width="1" height="1"/>`}
+  if(ghost)return s+`<g fill="${c}" fill-opacity=".38">${body}</g><g fill="none" stroke="#e6e8eb" stroke-opacity=".8" stroke-width=".05" stroke-dasharray=".14 .1">${b.cells.map(([r,cc])=>`<rect x="${cc+.12}" y="${r+.12}" width=".76" height=".76" rx=".16"/>`).join('')}</g></svg>`;
+  const[r0,c0]=b.cells[0];
+  return s+`<g fill="rgba(0,0,0,.28)" transform="translate(0 .05)">${body}</g><g fill="${c}">${body}</g>`+
+    `<g transform="translate(${c0+.5} ${r0+.52}) scale(.17)" fill="rgba(22,26,31,.5)" stroke="rgba(22,26,31,.5)">${SYM[b.c%8]}</g></svg>`}
+function place(i,p,el){el=el||els[i];const n=P.n;el.style.left=pct(p%n);el.style.top=pct((p/n)|0)}
+function build(){
+  const n=P.n,cl=$('cells');cl.style.gridTemplateColumns=`repeat(${n},1fr)`;cl.style.gridTemplateRows=`repeat(${n},1fr)`;
+  let h='';for(let i=0;i<n*n;i++)h+=`<i${P.wall[i]?' class="wl"':''}></i>`;cl.innerHTML=h;
+  // portes, dans l'anneau autour de la grille (en % du plateau)
+  const m=6.5,cw=(100-2*m)/n,th=m*.62;
+  $('doors').innerHTML=P.doors.map((d,k)=>{const L=m+d.a*cw+cw*.06,W=d.w*cw-cw*.12,c=col(d.c),hz=d.s%2===0;
+    const st=hz?`left:${L}%;width:${W}%;height:${th}%;${d.s===0?'top':'bottom'}:${(m-th)/2}%`:`top:${L}%;height:${W}%;width:${th}%;${d.s===3?'left':'right'}:${(m-th)/2}%`;
+    const sv=`<svg viewBox="-1 -1 2 2" aria-hidden="true"><g fill="rgba(22,26,31,.55)" stroke="rgba(22,26,31,.55)">${SYM[d.c%8]}</g>`;
+    return `<div class="door${hz?'':' v'}" data-k="${k}" style="--c:${c};${st}">${sv}</svg></div>`}).join('');
+  const bl=$('blocks');bl.innerHTML='';els=[];
+  P.B.forEach((b,i)=>{const el=document.createElement('div');el.className='blk';el.dataset.i=i;
+    el.style.width=pct(b.w);el.style.height=pct(b.h);el.innerHTML=blockSVG(b,col(b.c));
+    bl.appendChild(el);els.push(el);if(pos[i]>=0)place(i,pos[i],el);else el.style.display='none'});
+}
+function clearHint(){els.forEach(e=>e.classList.remove('hint'));document.querySelectorAll('.ghost').forEach(g=>g.remove());document.querySelectorAll('.door.hint').forEach(d=>d.classList.remove('hint'))}
+// Sortie animée par la porte k
+function animOut(i,p,k){const el=els[i],d=P.doors[k],n=P.n,b=P.B[i];place(i,p,el);void el.offsetWidth;el.classList.add('out');
+  const r=(p/n)|0,c=p%n;
+  if(d.s===0)el.style.top=pct(-b.h-.3);else if(d.s===2)el.style.top=pct(n+.3);else if(d.s===3)el.style.left=pct(-b.w-.3);else el.style.left=pct(n+.3);
+  const dv=document.querySelector(`.door[data-k="${k}"]`);if(dv){dv.animate&&dv.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:450})}
+  setTimeout(()=>{if(els[i]===el&&pos[i]<0)el.style.display='none'},380)}
+
+// ===== Interaction =====
+const DIRS=[[-1,0,0],[0,1,1],[1,0,2],[0,-1,3]]; // dr, dc, côté atteint
+const bl=$('blocks');
+bl.addEventListener('pointerdown',e=>{
+  if(!P||done||drag)return;const el=e.target.closest('.blk');if(!el)return;e.preventDefault();
+  const i=+el.dataset.i;if(pos[i]<0)return;
+  const g=occ(P,pos,-1),R=reach(P,g,i,pos[i]);
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  clearHint();
+  drag={i,el,x:e.clientX,y:e.clientY,p0:pos[i],cur:pos[i],g,R,cs:bl.clientWidth/P.n,id:e.pointerId,moved:false};
+  el.classList.add('drag');
+});
+// Porte du côté s par laquelle le bloc i, ancré en p, peut sortir (ou -1)
+function exitSide(i,p,s,g){const rs=prep(P)[i].ray[p];if(!rs)return -1;for(const[k,cs]of rs)if(P.doors[k].s===s&&ok1(g,cs,i+1))return k;return -1}
+window.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;const n=P.n,b=P.B[drag.i];
+  const fx=(e.clientX-drag.x)/drag.cs,fy=(e.clientY-drag.y)/drag.cs;
+  if(Math.abs(fx)>.25||Math.abs(fy)>.25)drag.moved=true;
+  const tr=((drag.p0/n)|0)+Math.round(fy),tc=drag.p0%n+Math.round(fx);
+  // avance case par case vers le doigt ; contre un bord, sortie si une porte de la couleur convient
+  for(let k=0;k<2*n+4;k++){const r=(drag.cur/n)|0,c=drag.cur%n,dr=tr-r,dc=tc-c;if(!dr&&!dc)break;
+    const tries=Math.abs(dr)>=Math.abs(dc)?[[Math.sign(dr),0],[0,Math.sign(dc)]]:[[0,Math.sign(dc)],[Math.sign(dr),0]];let stepped=false;
+    for(const[a,bb]of tries){if(!a&&!bb)continue;const nr=r+a,nc=c+bb;
+      if(nr>=0&&nc>=0&&nr+b.h<=n&&nc+b.w<=n){const q=nr*n+nc;if(drag.R.has(q)){drag.cur=q;stepped=true;break}}
+      else{const s=DIRS.find(d=>d[0]===a&&d[1]===bb)[2],kd=exitSide(drag.i,drag.cur,s,drag.g);if(kd>=0)return exitNow(kd)}}
+    if(!stepped)break}
+  // contre le bord, une légère poussée vers la porte suffit (pas besoin d'amener le doigt une case plus loin)
+  {const r=(drag.cur/n)|0,c=drag.cur%n,rf=((drag.p0/n)|0)+fy,cf=drag.p0%n+fx,T=.2,
+    push=[[r===0&&rf<-T,0],[c+b.w===n&&cf>n-b.w+T,1],[r+b.h===n&&rf>n-b.h+T,2],[c===0&&cf<-T,3]];
+   for(const[on,s]of push)if(on){const kd=exitSide(drag.i,drag.cur,s,drag.g);if(kd>=0)return exitNow(kd)}}
+  place(drag.i,drag.cur,drag.el);
+});
+function exitNow(k){const{i,el,p0,cur}=drag;drag=null;el.classList.remove('drag');
+  hist.push([i,p0]);pos[i]=-1;animOut(i,cur,k);afterMove()}
+function endDrag(e){
+  if(!drag||(e&&e.pointerId!==drag.id))return;
+  const{i,el,p0,cur,moved}=drag;drag=null;el.classList.remove('drag');place(i,cur,el);
+  if(cur===p0){if(!moved)tapBlock(i);return}
+  hist.push([i,p0]);pos[i]=cur;afterMove();
+}
+window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+// Toucher un bloc : il sort s'il le peut, sinon il tremble
+function tapBlock(i){const x=canExit(P,pos,i);
+  if(!x){const el=els[i];el.classList.remove('no');void el.offsetWidth;el.classList.add('no');tip(`Le bloc <b>${cname(P.B[i].c)}</b> ne peut pas sortir pour l’instant : glissez-le, ou dégagez son chemin.`);return}
+  hist.push([i,pos[i]]);pos[i]=-1;animOut(i,x.p,x.d);afterMove()}
+const cname=c=>['ambre','bleu','rose','vert','violet','turquoise','brique','sable'][c%8];
+function afterMove(){stats();save();clearHint();try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
+  tip(TIP0);if(pos.every(x=>x<0))win()}
+
+function win(){
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  const m=hist.length;
+  if(lvm){const cap=hn===0?3:hn===1?2:1,stars=Math.min(starsOf(m,P.opt),cap),n=lvn,last=n>=Cogito.levels.N;
+    Cogito.levels.done(LG,n,stars);Cogito.win('sorties',{l:'Niveau '+n,t:elapsed});lvBar();
+    $('win').querySelector('h2').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(stars);
+    $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 100 niveaux\u00a0!':'');
+    $('wNext').style.display=last?'none':'';$('wNext').textContent='Niveau suivant';$('wLev').style.display=''}
+  else{
+    $('wLev').style.display='none';$('win').querySelector('h2').textContent='Bravo\u00a0!';$('wNext').style.display='';$('wNext').textContent='Nouvelle grille';
+    const bk='sorties.best.'+P.lvl,best=store.get(bk,null),rec=!hn&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
+    const stars=Math.min(starsOf(m,P.opt),hn===0?3:hn===1?2:1);
+    $('wStars').innerHTML=Cogito.stars(stars);
+    $('wTxt').textContent=`${LV[P.lvl].name} : ${m} coup${m>1?'s':''} / ${P.opt} optimal`+(m<=P.opt?', parfait\u00a0!':` (${m-P.opt} de plus ; 3 étoiles à ${P.opt}, 2 jusqu’à ${cap2(P.opt)}).`)+(hn?` ${hn} indice${hn>1?'s':''}.`:'')+` Temps : ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
+    Cogito.win('sorties',{daily,l:LV[P.lvl].name,t:elapsed,h:hn||undefined});
+    if(!daily){const s=store.get('sorties.seen.'+P.lvl,[]);if(!s.includes(P.idx)){s.push(P.idx);store.set('sorties.seen.'+P.lvl,s)}}}
+  try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  tip('<b>Tous les blocs sont sortis !</b>');
+  const pw=P;winT=setTimeout(()=>{if(P===pw)$('win').style.display='grid'},650);
+}
+
+// ===== Outils =====
+function applyPos(){els.forEach((el,i)=>{el.classList.remove('out','drag','no');el.style.opacity='';el.style.display=pos[i]<0?'none':'';if(pos[i]>=0)place(i,pos[i],el)})}
+$('bUndo').onclick=()=>{if(done||!hist.length||drag)return;const[i,p]=hist.pop();pos[i]=p;clearHint();applyPos();stats();save();tip(TIP0)};
+$('bReset').onclick=()=>{if(drag)return;if(done){pos=P.pos.slice();hist=[];elapsed=0;hn=0;done=false;clearHint();applyPos();stats();save();tip(TIP0);startTimer();return}
+  if(!hist.length)return;pos=P.pos.slice();hist=[];clearHint();applyPos();stats();save();tip('Plateau remis en place. Le chronomètre continue.')};
+$('bHint').onclick=()=>{
+  if(done||!P||drag)return;clearHint();
+  // 1) un bloc peut déjà sortir
+  for(let i=0;i<P.B.length;i++){if(pos[i]<0)continue;const x=canExit(P,pos,i);if(x){hn++;save();els[i].classList.add('hint');
+    const dv=document.querySelector(`.door[data-k="${x.d}"]`);if(dv)dv.classList.add('hint');
+    tip(`<b>Indice :</b> le bloc <b>${cname(P.B[i].c)}</b> peut sortir dès maintenant par la porte qui clignote (touchez-le).`);return}}
+  // 2) prochain placement d'une solution la plus courte
+  tip('Recherche du meilleur coup…');
+  const P0=P,h0=hist.length;
+  solveAsync(P.src,pos.slice(),r=>{if(P!==P0||hist.length!==h0||done)return;
+    if(!r||r.extra<0||!r.path.length){tip(r&&r.extra<0?'<b>Bloqué :</b> plus aucune solution depuis cette position. Annulez quelques coups ou recommencez.':'Position trop compliquée à analyser : annulez quelques coups ou recommencez.');return}
+    const[i,q]=r.path[0];hn++;save();els[i].classList.add('hint');
+    const g=document.createElement('div');g.className='ghost';g.style.width=els[i].style.width;g.style.height=els[i].style.height;g.innerHTML=blockSVG(P.B[i],col(P.B[i].c),1);place(i,q,g);$('blocks').appendChild(g);
+    const left=pos.filter(x=>x>=0).length+r.extra;
+    tip(`<b>Indice :</b> déplacez le bloc <b>${cname(P.B[i].c)}</b> à l’emplacement en pointillés. Il reste ${left} coups au mieux.`)});
+};
+// Recherche de l'indice dans un worker (le téléphone ne fige pas sur les grandes grilles) ; repli sur place
+let WK=null,wid=0;const WQ={};
+function solveAsync(src,ps,cb){
+  const local=()=>setTimeout(()=>cb(solve(parse(src),ps,60000)),20);
+  try{
+    if(WK===null){WK=new Worker(URL.createObjectURL(new Blob([CORE+';onmessage=e=>{const[id,s,p]=e.data;postMessage({id,r:solve(parse(s),p,60000)})}'],{type:'text/javascript'})));
+      WK.onmessage=e=>{const f=WQ[e.data.id];delete WQ[e.data.id];f&&f(e.data.r)};WK.onerror=()=>{WK=false}}
+    if(WK===false)return local();
+    const id=++wid;WQ[id]=cb;WK.postMessage([id,src,ps]);
+    setTimeout(()=>{if(WQ[id]){delete WQ[id];try{WK.terminate()}catch(e){}WK=null;cb(null)}},12000);
+  }catch(e){WK=false;local()}
+}
+$('wNext').onclick=()=>{$('win').style.display='none';if(lvm)goLv(Math.min(lvn+1,Cogito.levels.N));else newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';tip(lvm?'<b>Résolu !</b> Touchez › pour le niveau suivant.':'<b>Résolu !</b> Touchez « Libre » pour rejouer.')};
+window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+{const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)}
+
+// accès pour les tests
+window.__sorties={cur:()=>P,pos:()=>pos.slice(),hist:()=>hist.slice(),solve:()=>solve(P,pos,60000),canExit:i=>canExit(P,pos,i),move:(i,p)=>{hist.push([i,pos[i]]);pos[i]=p;applyPos();afterMove()},exit:i=>tapBlock(i),mode:()=>({lvm,lvn,daily,lv})};
+
+load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>

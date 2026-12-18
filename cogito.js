@@ -213,7 +213,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     // Teinte sombre d'une couleur (fond de zone sur le thème ardoise) : mélange avec la couleur des cases
     tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') },
     levels: Levels(),
-    NAMES: { rois: 'Rois', blocs: 'Blocs', cube: 'Cube', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens' },
+    NAMES: { rois: 'Rois', blocs: 'Blocs', cube: 'Cube', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties' },
     // Étoiles d'un niveau réussi, même présentation dans tous les jeux (écran de victoire)
     stars: s => `<div class="cg-stars" aria-label="${s} étoile${s > 1 ? 's' : ''} sur 3">${'★'.repeat(s)}<span>${'☆'.repeat(3 - s)}</span></div>`
   };
@@ -373,6 +373,14 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['À vous', 'La voiture rouge veut aller à droite. Quel véhicule lui barre la route ? Touchez-le.',
         { g: ['..y.', 'rry.', '....', '..bb'], L: { '.': { f: E }, r: { f: RED }, y: { f: '#e0a458' }, b: { f: '#43a862' } }, tg: [[0, 2], [1, 2]], any: true, grp: [[[0, 2], [1, 2]]], put: { f: '#e0a458', x: '↓', c: '#1c2127' }, no: 'Celui-là n’est pas sur le chemin de la voiture rouge.', noE: 'Case vide : touchez un véhicule.', ok: 'Oui, la voiture jaune. Verticale, elle ne peut que monter ou descendre : vers le haut elle bute contre le bord, il faut la descendre de deux cases… mais la voiture verte est dessous. On décale d’abord la verte à gauche : c’est tout le jeu.' }],
       ['Dans le jeu', 'Glissez les véhicules du doigt. Le nombre minimal de coups est affiché : 3 étoiles si vous l’atteignez, 2 jusqu’à 50 % de plus. « Indice » montre le meilleur coup suivant.']
+    ],
+    sorties: [
+      ['Le principe', 'Faites sortir tous les blocs. Chacun glisse jusqu’à une porte de sa couleur, sur le bord du plateau. Les blocs ne pivotent pas et ne passent pas les uns par-dessus les autres.'],
+      ['À vous', 'Le bloc bleu doit sortir par la porte bleue, en haut, mais le bloc ambre lui barre la route. Lequel faut-il déplacer d’abord ? Touchez-le.',
+        { g: ['BB---', 'aa..-', 'bb..-', '....-', '....A'], L: { '-': { f: '#313a45' }, B: { f: BLUE, x: '▲', c: '#1c2127' }, A: { f: GOLD, x: '▶', c: '#1c2127' }, a: { f: GOLD }, b: { f: BLUE }, '.': { f: E } }, tg: [[1, 0], [1, 1]], any: true, grp: [[[1, 0], [1, 1]]], no: 'Pas celui-là : le bloc bleu est coincé tant que l’ambre est au-dessus de lui.', noE: 'Case vide : touchez un bloc.', ok: 'Oui. L’ambre glisse à droite, descend, puis sort par sa porte en bas à droite. Le bleu monte ensuite tout droit.' }],
+      ['Assez large ?', 'Le bloc vert fait 3 cases de large. Laquelle des deux portes vertes peut le laisser passer ? Touchez-la.',
+        { g: ['GG--', '....', 'ggg.', '....', '-GGG'], L: { '-': { f: '#313a45' }, G: { f: GREEN, x: '◆', c: '#1c2127' }, g: { f: GREEN }, '.': { f: E } }, tg: [[4, 1], [4, 2], [4, 3]], any: true, grp: [[[4, 1], [4, 2], [4, 3]]], no: 'Trop étroite : 2 cases pour un bloc de 3 de large.', noE: 'Touchez une porte (bande verte au bord).', ok: 'Oui, celle du bas fait 3 cases. Il faut d’abord glisser le bloc d’une case vers la droite pour qu’il soit bien en face, puis le descendre.' }],
+      ['Dans le jeu', 'Glissez un bloc du doigt : il suit votre doigt case par case et sort dès qu’il pousse contre une porte de sa couleur assez large. Toucher un bloc qui peut sortir le fait sortir directement. Le nombre minimal de coups est affiché : 3 étoiles si vous l’atteignez. « Indice » montre le meilleur coup suivant.']
     ],
     cube: [
       ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],
