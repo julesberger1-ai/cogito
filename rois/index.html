@@ -75,7 +75,8 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .help{margin-top:22px;color:var(--mute);font-size:16px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div{margin:auto}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
@@ -471,7 +472,8 @@ const LVS={1:[{name:'Difficile',n:12,t:4,tr:300},{name:'Expert',n:13,t:4,tr:300}
 const ZL=Cogito.ZONES; // couleur de chaque zone (CSS --z) : le fond de case en est une version adoucie, rois et points restent sombres
 const KING='<svg viewBox="0 0 24 24"><path d="M3 7.5 7.3 11 12 4l4.7 7L21 7.5 19.5 18a2.5 2.5 0 0 1-2.5 2H7a2.5 2.5 0 0 1-2.5-2z"/></svg>';
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 
 let lvMode=store.get('rois.lvmode',false)===true,ln=1,errs=0,hints=0,hl2=[],K=store.get('rois.k',1)===2?2:1,shown=[],lv=0,daily=store.get('rois.daily',true)!==false,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],worker=null;
 
@@ -480,7 +482,7 @@ $('date').textContent=Cogito.dateLabel();
 
 const PF=()=>K>1?'rois2.':'rois.';
 const CUR=()=>LVS[K][lv];
-function renderLv(){lv=Math.min(store.get(PF()+'lv',0),LVS[K].length-1);
+function renderLv(){lv=Math.min(Math.max(store.get(PF()+'lv',0),0),LVS[K].length-1);
   $('lv').style.gridTemplateColumns=`repeat(${LVS[K].length},minmax(0,1fr))`;
   $('lv').innerHTML=LVS[K].map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('');
   [...$('kSel').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===K));
@@ -539,13 +541,15 @@ function pickLv(){Cogito.levels.pick('rois',{cur:ln,
   section:n=>n>90?'9×9 et 10×10 · 2 rois':`${5+((n-1)/10|0)}×${5+((n-1)/10|0)}`,
   onPick:n=>{ln=n;lvMode=true;store.set('rois.lvmode',true);load()}})}
 function enterLv(){withLv(()=>{lvMode=true;store.set('rois.lvmode',true);ln=Cogito.levels.cur('rois');load()})}
+let lid=0;
 function loadLv(){
+  lid++;
   if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}
   clearInterval(tick);$('busy').style.display='none';
   if(!window.LEVELS)return withLv(loadLv);
   ln=Math.max(1,Math.min(LN,ln));const L=window.LEVELS[ln-1],n=L[1],k=L[0];
   P={n,K:k,ln,seed:'L'+ln,reg:[...L[2]].map(c=>parseInt(c,36)),q:L[3].match(/../g).map(x=>parseInt(x,36)),lvl:L[4]};
-  const sv=(x=>x&&x.done?null:x)(store.get(key(),null));
+  const sv=(x=>x&&x.done?null:x)(sget(key(),v=>Array.isArray(v.st)));
   st=sv?sv.st:new Array(n*n).fill(0);elapsed=sv?sv.el:0;hints=sv?sv.h||0:0;errs=sv?sv.e||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
   $('rule1').textContent=k>1?'Deux rois par ligne et par colonne.':'Un seul roi par ligne et par colonne.';$('rule2').textContent=k>1?'Deux rois par zone de couleur.':'Un seul roi par zone de couleur.';
   applyMode();Cogito.levels.bar('rois',$('cgLv'),ln,{info:`${n}×${n}${k>1?' · 2 rois':''}`,onPick:()=>withLv(pickLv),onGo:x=>{ln=x;load()}});
@@ -556,7 +560,7 @@ function key(){if(P.ln)return 'rois.L.'+P.ln;return (P.K>1?'rois2.':'rois.')+'p.
 function load(){
   if(lvMode)return loadLv();
   if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()} // garde le temps de la grille quittée
-  const L=CUR();let seed;
+  const L=CUR(),my=++lid;let seed;
   if(daily)seed=dseed(L,K);
   else{const ck=PF()+'cur.'+L.n,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
   const t1=Date.now();let pr=0;$('bBar').firstChild.style.width='0';$('bTxt').textContent='Génération de la grille…';
@@ -564,9 +568,9 @@ function load(){
   const bz=setTimeout(()=>$('busy').style.display='grid',120);clearInterval(tick);
   gen(L,seed,p=>{
     clearTimeout(bz);clearInterval(bt);$('busy').style.display='none';
-    if(CUR()!==L)return;
+    if(my!==lid)return;
     P={n:L.n,K,seed,reg:p.reg,q:p.q,lvl:p.lvl};
-    const sv=store.get(key(),null);
+    const sv=sget(key(),v=>Array.isArray(v.st));
     st=sv?sv.st:new Array(L.n*L.n).fill(0);elapsed=sv?sv.el:0;hints=sv?sv.h||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     tip(done?'<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.':'Touchez une case : un point, puis un roi (les cases qu’il bloque se marquent seules). Glissez pour poser plusieurs points.');
     build();draw();startTimer();pregen();

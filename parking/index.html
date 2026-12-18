@@ -35,8 +35,8 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #wStars{font-size:36px;letter-spacing:6px;line-height:1.1;margin:2px 0 4px;color:var(--acc)}
 #wStars .off{color:var(--panel2)}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
-.lv button small{color:var(--mute);font-size:13px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+.lv button small{color:var(--mute);font-size:14px;justify-self:stretch;text-align:center;white-space:normal}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lv button[aria-pressed=true] small{color:var(--bg);opacity:.7}
 </style>
@@ -77,12 +77,14 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #tip{min-height:52px;margin:16px 2px 4px;color:var(--mute);font-size:15px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
-.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
+@media (max-width:340px){.tools{gap:6px}}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
 .tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .help{margin-top:22px;color:var(--mute);font-size:14px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(28,33,39,.82);z-index:9;padding:20px}
+#win>div{margin:auto}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
@@ -279,7 +281,8 @@ const LV=[{name:'Facile',r:'5–9'},{name:'Moyen',r:'10–17'},{name:'Difficile'
 const COL=[['ambre','ambre','var(--p1)'],['bleu','bleue','var(--p2)'],['vert','verte','var(--p3)'],['rose','rose','var(--p4)'],['violet','violette','var(--p5)'],['turquoise','turquoise','var(--p6)'],['sable','sable','var(--p7)']];
 const COL2=COL.map(c=>[c[0]+' clair',c[1]+(c[1]==='ambre'||c[1]==='sable'||c[1]==='rose'?' clair':' claire'),`color-mix(in srgb,${c[2]},#fff 35%)`]);COL.push(...COL2);
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 
 let lvm=false,hn=0,lvn=1,lv=Math.min(Math.max(store.get('parking.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,hint=null,els=[];
 
@@ -338,10 +341,11 @@ function pregen(){if(!warmed){warmed=true;LV.forEach((_,l)=>gen(l,dseed(l),()=>{
 const key=()=>'parking.p.'+P.lvl+'.'+P.seed;
 const TIP0='Faites glisser les véhicules pour dégager la voiture <b>rouge</b> et la mener à la <b>sortie</b>, à droite.';
 function tip(h){$('tip').innerHTML=h}
+let lid=0;
 function load(){
-  clearTimeout(winT);
+  const my=++lid;clearTimeout(winT);
   if(lvm){clearInterval(tick);$('busy').style.display='none';const p=lvParse(lvn);if(!p)return;
-    P=p;const sv=store.get(key(),null);
+    P=p;const sv=sget(key(),v=>Array.isArray(v.pos));
     pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.V.length?sv.pos:P.V.map(v=>v.p);
     hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0;hint=null;
     build();tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TIP0);
@@ -352,9 +356,9 @@ function load(){
   const bz=setTimeout(()=>$('busy').style.display='grid',120);clearInterval(tick);
   gen(l,seed,p=>{
     clearTimeout(bz);$('busy').style.display='none';
-    if(lv!==l)return;
+    if(my!==lid)return;
     P=p;P.seed=seed;P.lvl=l;
-    const sv=store.get(key(),null);
+    const sv=sget(key(),v=>Array.isArray(v.pos));
     pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.V.length?sv.pos:P.V.map(v=>v.p);
     hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0;hint=null;
     build();

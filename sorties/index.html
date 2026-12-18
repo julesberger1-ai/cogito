@@ -35,7 +35,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
-.lv button small{color:var(--mute);font-size:13px}
+.lv button small{color:var(--mute);font-size:14px;justify-self:stretch;text-align:center}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lv button[aria-pressed=true] small{color:var(--bg);opacity:.7}
 .stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:16px}
@@ -66,12 +66,14 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #tip{min-height:52px;margin:14px 2px 4px;color:var(--mute);font-size:15px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
-.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
+@media (max-width:340px){.tools{gap:6px}}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
 .tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .help{margin-top:22px;color:var(--mute);font-size:14px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(28,33,39,.82);z-index:9;padding:20px}
+#win>div{margin:auto}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
@@ -199,7 +201,8 @@ const CI=[0,1,3,2,4,5,7,6];
 const col=c=>Cogito.PAL[CI[c%8]];
 const SYM=['<circle cx="0" cy="0" r=".5"/>','<path d="M0-.58.55.42H-.55z"/>','<rect x="-.45" y="-.45" width=".9" height=".9" rx=".08"/>','<path d="M0-.6.6 0 0 .6-.6 0z"/>','<path d="M-.18-.58h.36v.4h.4v.36h-.4v.4h-.36v-.4h-.4v-.36h.4z"/>','<path d="M-.55-.2.55-.2.55.2-.55.2z"/>','<path d="M-.5-.5.5.5M.5-.5-.5.5" stroke-width=".26" fill="none"/>','<circle cx="0" cy="0" r=".46" fill="none" stroke-width=".24"/>'];
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 
 let lvm=false,hn=0,lvn=1,lv=Math.min(Math.max(store.get('sorties.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,els=[],winT=0;
 
@@ -238,7 +241,7 @@ function fromPool(l,i){const q=pool(l)[i],k=q.indexOf('|'),p=parse(q.slice(k+1))
 const key=()=>'sorties.p.'+P.lvl+'.'+P.idx;
 const TIP0='Glissez chaque bloc jusqu’à une <b>porte de sa couleur</b>, sur le bord. Une porte trop étroite ne le laisse pas passer.';
 function tip(h){$('tip').innerHTML=h}
-function restore(){const sv=store.get(key(),null);
+function restore(){const sv=sget(key(),v=>Array.isArray(v.pos));
   pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.B.length?sv.pos:P.pos.slice();
   hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0}
 function load(){
@@ -249,7 +252,7 @@ function load(){
     tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TIP0);stats();startTimer();lvBar();return}
   const l=lv;let i;
   if(daily)i=dIdx(l);
-  else{const ck='sorties.cur.'+l,s=store.get(ck,null);i=s!=null&&s<pool(l).length?s:pick(l);store.set(ck,i)}
+  else{const ck='sorties.cur.'+l,s=store.get(ck,null);i=Number.isInteger(s)&&s>=0&&s<pool(l).length?s:pick(l);store.set(ck,i)}
   P=fromPool(l,i);restore();build();
   tip(done?(daily?'<b>Grille du jour résolue.</b> Touchez « Libre » pour en jouer une autre.':'<b>Grille résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
   stats();startTimer();

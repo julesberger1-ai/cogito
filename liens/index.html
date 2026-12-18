@@ -34,7 +34,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
-.lv button small{color:var(--mute);font-size:13px}
+.lv button small{color:var(--mute);font-size:14px}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lv button[aria-pressed=true] small{color:var(--panel2)}
 </style>
@@ -52,12 +52,13 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:15px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
-.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:13px;color:var(--mute);padding:8px 0}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
 .tools svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .help{margin-top:22px;color:var(--mute);font-size:14px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.8);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(28,33,39,.8);z-index:9;padding:20px}
+#win>div{margin:auto}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
@@ -233,7 +234,8 @@ COL.push('#e3cf6b','#59a8d6','#c8e08a','#e08fbf','#9c8cd9','#c4c4c4');
 for(let i=COL.length;i<40;i++){COL.push(`hsl(${(i*137)%360} 45% 68%)`);CNAME.push('couleur '+(i+1))}
 const LET=i=>String.fromCharCode(65+i);
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 const TIP0='Reliez chaque point à son jumeau, sans croiser les liens, et remplissez toutes les cases.';
 
 let lv=Math.min(Math.max(store.get('liens.lv',0),0),LV.length-1),daily=store.get('liens.daily',true)!==false,lvl=store.get('liens.lvl',false)===true,errs=0,P=null,hints=0,paths=[],dotC=null,hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],drag=false,snap=null,cur=-1;
@@ -289,11 +291,12 @@ function pregen(){if(!warmed){warmed=true;LV.forEach(L=>gen(L,dseed(L),()=>{},1)
   if(!s){s=(Math.random()*1e9)|0;store.set(nk,s)}gen(L,s,()=>{},1)}
 
 const key=()=>'liens.p.'+(P.lvl?'lv.'+P.lvl:P.n+'.'+P.seed);
+let lid=0;
 function loadLvl(){
-  clearInterval(tick);const n=lvN();lvBar();
+  lid++;clearInterval(tick);const n=lvN();lvBar();
   const p=decode(LVL[n-1]);p.seed='L'+n;p.lvl=n;P=p;
   dotC=new Int8Array(P.n*P.n).fill(-1);P.dots.forEach((d,c)=>{dotC[d[0]]=c;dotC[d[1]]=c});
-  const sv=(x=>x&&x.done?null:x)(store.get(key(),null));
+  const sv=(x=>x&&x.done?null:x)(sget(key(),v=>Array.isArray(v.paths)));
   paths=sv&&Array.isArray(sv.paths)&&sv.paths.length===P.dots.length?sv.paths:P.dots.map(d=>[d[0]]);
   elapsed=sv?sv.el||0:0;hints=sv?sv.h||0:0;errs=sv?sv.e||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];cur=-1;drag=false;
   $('busy').style.display='none';$('win').style.display='none';
@@ -302,16 +305,16 @@ function loadLvl(){
 }
 function load(){
   if(lvl)return loadLvl();
-  const L=CUR();let seed;
+  const L=CUR(),my=++lid;let seed;
   if(daily)seed=dseed(L);
   else{const ck='liens.cur.'+L.n,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
   const bz=setTimeout(()=>$('busy').style.display='grid',120);clearInterval(tick);
   gen(L,seed,p=>{
     clearTimeout(bz);$('busy').style.display='none';
-    if(CUR()!==L)return;
+    if(my!==lid)return;
     P=p;P.seed=seed;
     dotC=new Int8Array(P.n*P.n).fill(-1);P.dots.forEach((d,c)=>{dotC[d[0]]=c;dotC[d[1]]=c});
-    const sv=store.get(key(),null);
+    const sv=sget(key(),v=>Array.isArray(v.paths));
     paths=sv&&Array.isArray(sv.paths)&&sv.paths.length===P.dots.length?sv.paths:P.dots.map(d=>[d[0]]);
     elapsed=sv?sv.el||0:0;hints=sv?sv.h||0:0;errs=0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];cur=-1;
     if(done)tip('<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.');else progress();

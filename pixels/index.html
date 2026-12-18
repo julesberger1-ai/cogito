@@ -29,7 +29,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
-.lv button small{color:var(--mute);font-size:13px}
+.lv button small{color:var(--mute);font-size:14px}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lv button[aria-pressed=true] small{color:var(--bg);opacity:.7}
 #wrap{position:relative;margin:0 -8px}
@@ -43,14 +43,15 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:15px}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
-.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:12px;color:var(--mute);padding:8px 0}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
 .tools svg{width:28px;height:28px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tools button[aria-pressed=true] svg{stroke:var(--bg)}
 .help{margin-top:22px;color:var(--mute);font-size:14px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(28,33,39,.82);z-index:9;padding:20px}
+#win>div{margin:auto}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
@@ -226,7 +227,8 @@ function picOf(n,seed){const R=E.rng(seed),[lo,hi]=TARGET[n],fams=FAM.filter(f=>
 function freshSeed(){return(Math.random()*1e9|0)+1}
 const LV=[{name:'Facile',n:7},{name:'Moyen',n:10},{name:'Difficile',n:12},{name:'Expert',n:15}];
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 const TIP0='Touchez pour <b>remplir</b>, glissez pour peindre une ligne. <b>Vide (croix)</b> ou appui long : bloquer une case vide.';
 
 let lv=Math.min(Math.max(store.get('pixels.lv',0),0),LV.length-1),daily=true,lvm=false,lvl=1,aid=0,P=null,st=[],hist=[],elapsed=0,t0=0,tick=null,done=false;
@@ -264,7 +266,7 @@ function load(){
   setTimeout(()=>{
     let p=lvm?levelPic(lvl):picOf(L.n,seed);
     clearTimeout(bz);$('busy').style.display='none';if(lv!==li||lvl!==lj||lvm!==lk)return;
-    P=p;const N=L.n*L.n,sv=(x=>lvm&&x&&x.done?null:x)(store.get(key(),null));
+    P=p;const N=L.n*L.n,sv=(x=>lvm&&x&&x.done?null:x)(sget(key(),v=>Array.isArray(v.st)));
     st=sv&&Array.isArray(sv.st)&&sv.st.length===N?sv.st:new Array(N).fill(0);
     elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;aid=sv?sv.ai||0:0;hist=[];cur=-1;hl=-1;hlLine=null;bad=new Set();V={z:1,ox:0,oy:0};
     tip(done?(lvm?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);

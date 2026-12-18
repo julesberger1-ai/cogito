@@ -19,7 +19,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:560px;margin:0 auto;padding:28px 16px 40px}
 h1{font-size:40px;line-height:1.05;margin:0}
-.sub{color:var(--mute);margin:4px 0 26px}
+.sub{color:var(--mute);margin:4px 0 18px}
 .g{display:grid;gap:14px}
 a.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;background:var(--panel);border-radius:20px;padding:14px;color:inherit;text-decoration:none;min-height:124px}
 a.card:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -31,10 +31,30 @@ a.card:active{transform:scale(.985)}
 .card .pg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.card .pg span{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.card .pg i{display:block;height:100%;background:var(--acc)}
 .card h2 .bd{font-size:14px;font-weight:600;vertical-align:middle;margin-left:8px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--mute);white-space:nowrap}
 .card h2 .bd.ok{background:var(--ok);color:var(--bg)}
-.today{background:var(--panel);border-radius:18px;padding:14px 16px;margin:0 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
-.today b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
-.today span{color:var(--mute);font-size:15px}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.today{background:var(--panel);border-radius:18px;padding:14px 16px;margin:0 0 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}
+.today.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.today b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.today span{color:var(--mute);font-size:14px;line-height:1.25;display:block}
+.go{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0 0 12px}
+.go:empty{display:none}
+.go a{display:flex;flex-direction:column;justify-content:center;min-height:56px;padding:6px 14px;border-radius:14px;background:var(--acc);color:var(--on-acc);text-decoration:none;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go a small{font-weight:500;font-size:13px;opacity:.8}
+.go a.alt{background:var(--panel);color:var(--ink)}
+.go a:active{transform:scale(.985)}
+.g.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+a.tile{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;background:var(--panel);border-radius:16px;padding:10px;color:inherit;text-decoration:none;min-height:76px}
+a.tile:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+a.tile:active{transform:scale(.98)}
+.tile svg{width:56px;height:56px;display:block}
+.tile h2{font-size:18px;line-height:1.1;margin:0 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .pg{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.tile .pg span{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.tile .pg i{display:block;height:100%;background:var(--acc)}
+.tile .dj{position:absolute;top:5px;left:51px;width:20px;height:20px;border-radius:50%;border:2px solid var(--panel);place-items:center;font-size:11px;font-weight:700;color:transparent;line-height:1}
+.tile .dj{display:none}.tile .dj.ok{display:grid;background:var(--ok);color:var(--bg)}
+@media (orientation:landscape) and (max-height:600px){.g.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:359px){main{padding-left:12px!important;padding-right:12px!important}a.tile{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px}.tile svg{width:44px;height:44px}.tile .dj{left:38px;top:3px}.tile h2{font-size:16px}.tile .pg{font-size:12px}.nav button{font-size:14px}.today{padding:12px}.today b{font-size:20px}.today span{font-size:13px}.go a{padding:6px 10px}}
+html[data-theme=light] a.tile{box-shadow:0 1px 4px rgba(30,30,30,.08)}
+.sh .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
 .nav button,.sh button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:46px;cursor:pointer}
 dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:16px/1.5 var(--font)}
 dialog.sh::backdrop{background:rgba(10,12,15,.6)}
@@ -63,7 +83,6 @@ dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
 .mnav button{width:48px}
 .dl a{display:flex;justify-content:space-between;align-items:center;min-height:46px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
-.soon{border:1.5px dashed var(--line);border-radius:20px;padding:18px;color:var(--mute);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -72,9 +91,9 @@ dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 <h1>Cogito</h1>
 <p class="sub">Casse-tête logiques et jeux de réflexion.</p>
 <div class="today" id="today"></div>
+<div class="go" id="go"></div>
 <div class="nav"><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
 <div class="g" id="list"></div>
-<p class="soon">D’autres casse-tête arrivent bientôt.</p>
 </main>
 <dialog class="sh" id="sheet"><div class="in" id="shIn"></div></dialog>
 <script>
@@ -101,7 +120,13 @@ const GAMES=[
  {href:'liens/',name:'Liens',desc:'Relie chaque paire de couleurs sans croiser les tubes, en remplissant toute la grille.',art:'liens',rec:()=>{
    try{for(const n of[10,8,7,5]){const v=+(localStorage.getItem('liens.best.'+n)||0);if(v)return `Record ${n}×${n} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
  {href:'sorties/',name:'Sorties',desc:'Fais glisser chaque bloc jusqu’à la porte de sa couleur, sans le faire pivoter.',art:'sorties',rec:()=>{
-   const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('sorties.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}}
+   const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('sorties.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'sudoku/',name:'Sudoku',desc:'Remplis la grille : chaque chiffre une seule fois par ligne, colonne et bloc. Notes, indices qui expliquent, du 4×4 au 9×9.',art:'sudoku',rec:()=>{
+   const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('sudoku.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'ponts/',name:'Ponts',desc:'Relie les îles par des ponts, autant que leur nombre l’indique, sans les croiser, pour tout connecter.',art:'ponts',rec:()=>{
+   const L=['Facile 7×7','Moyen 9×9','Difficile 11×11','Expert 13×13'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('ponts.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'tubes/',name:'Tubes',desc:'Verse les doses de couleur d’un tube à l’autre jusqu’à ce que chaque tube n’en contienne plus qu’une.',art:'tubes',rec:()=>{
+   const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('tubes.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}}
 ];
 const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0 0 4 2 0 4z" fill="#e0a458"/></marker></defs><rect width="5" height="5" rx=".5" fill="#161a1f"/><path d="M2.5.55 4.3 1.55 2.5 2.55.7 1.55z" fill="#4a5563"/><path d="M.7 1.55 2.5 2.55V4.55L.7 3.55z" fill="#2c343e"/><path d="M2.5 2.55 4.3 1.55V3.55L2.5 4.55z" fill="#38414c"/><g fill="none" stroke="#e0a458" stroke-width=".2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"><path d="M1.75 1.85 3.05 1.15"/><path d="M1.15 2.25V3.3"/><path d="M1.95 4V3.05L1.5 2.8"/><path d="M2.95 4.05 3.85 3.55V2.7"/></g><path d="M2.5.55 4.3 1.55V3.55L2.5 4.55.7 3.55V1.55z M2.5 2.55V4.55M.7 1.55 2.5 2.55 4.3 1.55" fill="none" stroke="#161a1f" stroke-width=".08" stroke-linejoin="round"/></svg>',rois:(()=>{const C=['#b1a58e','#8494a7','#a18fa8','#8ca08e','#8aa2a4'],R=[[0,0,1,1,1],[0,2,2,1,1],[0,2,3,3,4],[0,0,3,4,4],[0,3,3,4,4]],K=[[0,1],[1,3],[2,0],[3,2],[4,4]];
   let s='<svg viewBox="0 0 5 5" aria-hidden="true"><defs><clipPath id="r"><rect width="5" height="5" rx=".45"/></clipPath></defs><g clip-path="url(#r)">';
@@ -142,9 +167,30 @@ const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah"
   [['#c97b5a',[[0,0],[1,0],[2,0],[3,0],[3,1]]],['#6fb3b0',[[0,1],[0,2],[0,3],[1,3]]],['#8fb89a',[[1,1],[2,1],[2,2],[1,2]]],['#e0a458',[[2,3],[3,3],[3,2]]]].forEach(([f,P])=>{
    s+=`<path d="M${P.map(([c,r])=>`${c+.5} ${r+.5}`).join('L')}" fill="none" stroke="${f}" stroke-width=".3" stroke-linecap="round" stroke-linejoin="round"/>`;
    [P[0],P[P.length-1]].forEach(([c,r])=>s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="${f}"/>`)});
+  return s+'</svg>'})(),
+ sudoku:(()=>{const G=['1.3.','.4.2','2.4.','.3.1'],S=.95,P=.99,B=.1,O=(5-(4*S+3*.04+B))/2;
+  let s='<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".45" fill="#161a1f"/>';
+  G.forEach((row,r)=>[...row].forEach((ch,c)=>{const x=O+c*P+(c>1?B:0),y=O+r*P+(r>1?B:0);
+    s+=`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${S}" height="${S}" rx=".14" fill="${ch==='.'?'#242b34':'#2c343e'}"/>`;
+    if(ch!=='.')s+=`<text x="${(x+S/2).toFixed(2)}" y="${(y+S/2+.01).toFixed(2)}" font-size=".72" font-weight="700" font-family="Inter,system-ui,sans-serif" text-anchor="middle" dominant-baseline="central" fill="#e6e8eb">${ch}</text>`}));
+  const x=O+1*P,y=O;
+  return s+`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${S}" height="${S}" rx=".14" fill="#242b34"/><text x="${(x+S/2).toFixed(2)}" y="${(y+S/2+.01).toFixed(2)}" font-size=".72" font-weight="700" font-family="Inter,system-ui,sans-serif" text-anchor="middle" dominant-baseline="central" fill="#e0a458">2</text></svg>`})(),
+ ponts:'<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".5" fill="#161a1f"/><g stroke="#b9c0c8" stroke-width=".13" stroke-linecap="round" fill="none"><path d="M1 .88H4M1 1.12H4"/><path d="M1 1V4"/><path d="M4 1V3.9"/><path d="M1 4H3.9"/></g><g stroke="#4a5563" stroke-width=".08" fill="#242b34"><circle cx="1" cy="1" r=".52"/><circle cx="4" cy="1" r=".52"/><circle cx="1" cy="4" r=".52"/></g><circle cx="4" cy="4" r=".52" fill="#e0a458"/><g font-family="sans-serif" font-weight="700" font-size=".62" text-anchor="middle"><g fill="#d9dde2"><text x="1" y="1.22">3</text><text x="4" y="1.22">3</text><text x="1" y="4.22">2</text></g><text x="4" y="4.22" fill="#161a1f">2</text></g></svg>',
+ tubes:(()=>{const P=['#e0a458','#7fa2c9','#8fb89a','#c98a8a'],T=['0000','1231','2310','3'],X=[.34,1.5,2.66,3.82];
+  let s='<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".45" fill="#161a1f"/>';
+  T.forEach((t,i)=>{const x=X[i]-.05,w=.9,y=.6,h=3.9;
+    s+=`<path d="M${x} ${y}V${y+h-w/2}a${w/2} ${w/2} 0 0 0 ${w} 0V${y}" fill="#242b34" stroke="#313a45" stroke-width=".07" stroke-linecap="round"/>`;
+    [...t].forEach((ch,k)=>{const yy=y+h-.1-(k+1)*.9;s+=`<rect x="${x+.09}" y="${yy+.07}" width="${w-.18}" height=".76" rx=".16" fill="${P[+ch]}"/>`})});
   return s+'</svg>'})()};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('list').innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels?Cogito.levels.count(id):0,r=g.rec(),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}<div class="pg" aria-label="Niveaux : ${nl} sur 100"><span><i style="width:${nl}%"></i></span>Niveaux ${nl}/100</div></div></a>`}).join('');
+// Accueil : grille compacte (par défaut) ou liste détaillée (réglage « Affichage »)
+window.renderGames=()=>{const el=document.getElementById('list'),grid=Cogito.settings().home!=='list',done=Cogito.doneOn(Cogito.realToday());
+ el.classList.toggle('grid',grid);
+ el.innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels.count(id),dn=(done[id]||[]).length,art=ART[g.art]||'<svg viewBox="0 0 4 4"><rect width="4" height="4" rx=".4" fill="#161a1f"/></svg>';
+  if(grid)return `<a class="tile" href="${g.href}" aria-label="${esc(g.name)} : niveaux ${nl} sur 100, défi du jour ${dn?'fait':'à faire'}">${art}<div><h2>${esc(g.name)}</h2><div class="pg"><span><i style="width:${nl}%"></i></span>${nl}/100</div></div><span class="dj${dn?' ok':''}" aria-hidden="true">✓</span></a>`;
+  let r='';try{r=g.rec()}catch(e){}
+  return `<a class="card" href="${g.href}">${art}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}<div class="pg" aria-label="Niveaux : ${nl} sur 100"><span><i style="width:${nl}%"></i></span>Niveaux ${nl}/100</div></div></a>`}).join('')};
+renderGames();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
 </script>
@@ -152,28 +198,35 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{update
 /* Défis du jour, statistiques, archives et réglages */
 {
 const C=Cogito,$=id=>document.getElementById(id);
-const G=[['rois','Rois'],['cube','Cube'],['blocs','Blocs'],['soleils','Duo'],['fil','Fil'],['pixels','Pixels'],['parking','Parking'],['liens','Liens'],['sorties','Sorties']];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const jours=n=>n+(n>1?' jours':' jour');
-function summary(){const d=C.doneOn(C.realToday()),n=G.filter(([id])=>d[id]).length,s=C.streaks();
- $('today').innerHTML=`<div><b>${n}/${G.length}</b><span>défis du jour faits</span></div><div><b>${s.cur?'🔥 '+s.cur:'0'}</b><span>${s.cur?jours(s.cur)+' de suite':'série en cours'}${s.best>s.cur?` · record ${s.best}`:''}</span></div>`}
+const G=Object.entries(C.NAMES);
+const stars=()=>G.reduce((a,[id])=>{const d=C.levels.get(id).d;for(const k in d)a+=d[k]||0;return a},0);
+function summary(){const d=C.doneOn(C.realToday()),n=G.filter(([id])=>d[id]).length,s=C.streaks(),st=stars();
+ $('today').innerHTML=`<div><b>${n}/${G.length}</b><span>défis du jour</span></div><div><b>${s.cur?'🔥 '+s.cur:'0'}</b><span>${s.cur?jours(s.cur)+' de suite':'série en cours'}${s.cur&&!s.today?' · à prolonger':s.best>s.cur?' · record '+s.best:''}</span></div><div><b>★ ${st}</b><span>étoiles${st?' sur '+G.length*300:''}</span></div>`;
+ // Raccourcis : reprendre le dernier jeu ouvert, et le prochain défi du jour à faire
+ let last=null;try{last=JSON.parse(localStorage.getItem('cogito.last'))}catch(e){}
+ if(!C.NAMES[last])last=null;
+ const nx=(G.find(([id])=>!d[id]&&id!==last)||G.find(([id])=>!d[id])||[])[0];
+ $('go').innerHTML=(last?`<a href="${last}/"><small>Reprendre</small>${esc(C.NAMES[last])} ›</a>`:'')+(nx?`<a class="${last?'alt':''}" href="${nx}/"><small>Défi du jour</small>${esc(C.NAMES[nx])} ›</a>`:'')}
 summary();
 
 const sh=$('sheet'),inn=$('shIn');
 function open(title,html,after){inn.innerHTML=`<div class="top"><h3>${title}</h3><button class="x" aria-label="Fermer">✕</button></div>`+html;
  inn.querySelector('.x').onclick=()=>sh.close();if(!sh.open)sh.showModal?sh.showModal():sh.setAttribute('open','');after&&after()}
 sh.addEventListener('click',e=>{if(e.target===sh)sh.close()});
-sh.addEventListener('close',summary);
+sh.addEventListener('close',()=>{summary();renderGames()});
 
 /* Statistiques */
-function stats(){const s=C.streaks(),L=C.log(),since=localStorage.getItem('cogito.since');
- let h=`<div class="today" style="background:var(--panel)"><div><b>${s.cur}</b><span>série actuelle</span></div><div><b>${s.best}</b><span>meilleure série</span></div><div><b>${L.length}</b><span>parties terminées</span></div><div><b>${L.filter(e=>e.pd).length}</b><span>grilles du jour</span></div></div>`;
+function stats(){const s=C.streaks(),L=C.log();let since=null;try{since=JSON.parse(localStorage.getItem('cogito.since'))}catch(e){}
+ const nl=G.reduce((a,[id])=>a+C.levels.count(id),0);
+ let h=`<div class="today two" style="background:var(--panel)"><div><b>${s.cur}</b><span>série actuelle</span></div><div><b>${s.best}</b><span>meilleure série</span></div><div><b>${L.length}</b><span>parties terminées</span></div><div><b>${L.filter(e=>e.pd).length}</b><span>grilles du jour</span></div><div><b>${nl}</b><span>niveaux réussis sur ${G.length*100}</span></div><div><b>★ ${stars()}</b><span>étoiles sur ${G.length*300}</span></div></div>`;
  if(!L.length)h+=`<p class="mute">Les statistiques se remplissent à chaque grille résolue. Une série compte les jours consécutifs où tu as résolu au moins une grille du jour, le jour même.</p>`;
  G.forEach(([id,name])=>{const g=C.gameStats(id);if(!g.n)return;
   const lv=Object.entries(g.levels),sc=lv.some(([,x])=>x.ns);
-  h+=`<h4>${name}</h4><p class="mute" style="margin:0 0 4px">${g.n} partie${g.n>1?'s':''} · ${g.daily} du jour · série ${g.streak.cur} (record ${g.streak.best})</p><table><tr><th>Niveau</th><th>Parties</th>${sc?'<th>Moyenne</th><th>Meilleur</th>':'<th>Temps moyen</th><th>Meilleur</th>'}</tr>`+
+  h+=`<h4>${name}</h4><p class="mute" style="margin:0 0 4px">${g.n} partie${g.n>1?'s':''} · ${g.daily} du jour · série ${g.streak.cur} (record ${g.streak.best}) · niveaux ${C.levels.count(id)}/100</p><table><tr><th>Niveau</th><th>Parties</th>${sc?'<th>Moyenne</th><th>Meilleur</th>':'<th>Temps moyen</th><th>Meilleur</th>'}</tr>`+
    lv.map(([k,x])=>`<tr><td>${esc(k)}</td><td>${x.n}</td>${x.ns?`<td>${Math.round(x.sumS/x.ns).toLocaleString('fr-FR')}</td><td>${x.bestS.toLocaleString('fr-FR')}</td>`:`<td>${x.nt?C.fmt(Math.round(x.sum/x.nt)):'–'}</td><td>${x.best!=null?C.fmt(x.best):'–'}</td>`}</tr>`).join('')+'</table>'});
- if(since)h+=`<p class="mute" style="margin-top:16px">Statistiques enregistrées depuis le ${C.label(JSON.parse(since),{day:'numeric',month:'long',year:'numeric'})}. Les records affichés sur l’accueil incluent les parties plus anciennes.</p>`;
+ if(since)h+=`<p class="mute" style="margin-top:16px">Statistiques enregistrées depuis le ${C.label(since,{day:'numeric',month:'long',year:'numeric'})}. Les records affichés sur l’accueil incluent les parties plus anciennes.</p>`;
  open('Statistiques',h)}
 
 /* Archives */
@@ -200,7 +253,20 @@ function sets(){const s=C.settings(),T=[['auto','Automatique'],['dark','Sombre']
  open('Réglages',`<h4 style="margin-top:4px">Thème</h4><div class="seg" id="th">${T.map(([k,l])=>`<button data-t="${k}" aria-pressed="${s.theme===k}">${l}</button>`).join('')}</div>
 <p class="mute" style="margin:2px 0 8px">Automatique suit le réglage du téléphone. Les plateaux de jeu restent sombres.</p>
 <div class="row"><span>Sons<br><span class="mute">Petit son à chaque coup marquant et en fin de partie</span></span>${sw('sound',s.sound)}</div>
-<div class="row"><span>Vibrations<br><span class="mute">Non prises en charge sur iPhone</span></span>${sw('vib',s.vib)}</div>`,()=>{
+<div class="row"><span>Vibrations<br><span class="mute">Non prises en charge sur iPhone</span></span>${sw('vib',s.vib)}</div>
+<h4>Accueil</h4><div class="seg" id="hm">${[['grid','Grille compacte'],['list','Liste détaillée']].map(([k,l])=>`<button data-h="${k}" aria-pressed="${(s.home||'grid')===k}">${l}</button>`).join('')}</div>
+<h4>Sauvegarde</h4><p class="mute" style="margin:2px 0 6px">Ta progression (niveaux, records, séries) est enregistrée sur cet appareil uniquement. Exporte-la dans un fichier pour la conserver ou la transférer sur un autre téléphone.</p>
+<div class="two"><button id="bkOut">Exporter</button><button id="bkIn">Importer</button></div><input type="file" id="bkFile" accept=".json,application/json" hidden><p class="mute" id="bkMsg" role="status"></p>`,()=>{
+  $('hm').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.setSetting('home',b.dataset.h);[...$('hm').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderGames()};
+  const msg=t=>$('bkMsg').textContent=t;
+  $('bkOut').onclick=async()=>{const name='cogito-'+C.realToday()+'.json',txt=JSON.stringify(C.backup());
+   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde Cogito'});return msg('Sauvegarde partagée.')}}catch(e){if(e&&e.name==='AbortError')return}
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('Fichier « '+name+' » enregistré.')};
+  $('bkIn').onclick=()=>$('bkFile').click();
+  $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch(x){}
+   if(!o||o.app!=='cogito')return msg('Ce fichier n’est pas une sauvegarde Cogito.');
+   if(!confirm('Remplacer la progression de cet appareil par celle du fichier du '+new Date(o.at).toLocaleDateString('fr-FR')+' ?'))return;
+   if(C.restore(o)){msg('Progression restaurée.');setTimeout(()=>location.reload(),600)}else msg('La restauration a échoué.')};
   $('th').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.setSetting('theme',b.dataset.t);[...$('th').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
   inn.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';C.setSetting(b.dataset.k,v);b.setAttribute('aria-checked',v);
    if(b.dataset.k==='sound'&&v)C.sfx('win',1);if(b.dataset.k==='vib'&&v)try{navigator.vibrate(20)}catch(e){}})})}
