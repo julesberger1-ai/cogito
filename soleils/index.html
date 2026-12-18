@@ -218,7 +218,7 @@ function load(){const my=++lid;if(P&&!done){if(tick)elapsed=Math.floor((Date.now
     P={n:L.n,lv:li,seed,sol:p.sol,clues:p.clues};
     const sv=sget(key(),v=>Array.isArray(v.st)),N=L.n*L.n;
     st=sv&&sv.st&&sv.st.length===N?sv.st:new Array(N).fill(0);for(const k in P.clues.giv)st[+k]=P.clues.giv[k];
-    elapsed=sv?sv.el:0;hints=0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
+    elapsed=sv?sv.el:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     tip(done?'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.':TIP0);
     build();draw();startTimer()},20)}
 function newGrid(){leaveLM();if(daily){const s=store.get('soleils.cur.'+lv,null),sv=s&&store.get('soleils.p.'+lv+'.'+s,null);if(s&&!(sv&&sv.done))return setMode(false)}store.set('soleils.cur.'+lv,(Math.random()*1e9)|0);if(daily)setMode(false);else load()}
@@ -259,14 +259,14 @@ function draw(defer){const cs=$('board').querySelectorAll('.c'),{bad}=visErrors(
 function drawSigns(){const{badS}=vis;$('board').querySelectorAll('.s').forEach(d=>d.classList.toggle('bad',badS.has(+d.dataset.k)))}
 function check(){if(st.includes(0))return;const{bad}=errors();if(bad.size)return;
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
-  if(P.key){const n=P.lvl,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed});syncMode();
+  if(P.key){const n=P.lvl,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints||undefined});syncMode();
     $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les 1000 niveaux !':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
     return setTimeout(()=>$('win').style.display='grid',350)}
   $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';
   const bk='soleils.best.'+P.lv,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`${LVS[P.lv].name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
-  Cogito.win('soleils',{daily,l:LVS[P.lv].name+' '+P.n+'×'+P.n,t:elapsed});
+  Cogito.win('soleils',{daily,l:LVS[P.lv].name+' '+P.n+'×'+P.n,t:elapsed,h:hints||undefined});
   setTimeout(()=>$('win').style.display='grid',350)}
 function set(ch,defer){if(done||!ch.length)return;hist.push(ch.map(([i])=>[i,st[i]]));ch.forEach(([i,v])=>st[i]=v);hl=[];hl2=[];draw(!!defer);save();check()}
 

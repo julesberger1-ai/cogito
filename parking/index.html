@@ -443,7 +443,7 @@ function win(){
   const sk='parking.stars.'+P.lvl,stars=starsOf(m,P.opt);
   $('wStars').innerHTML=[1,2,3].map(i=>`<span${i>stars?' class="off"':''}>★</span>`).join('');
   $('wTxt').textContent=`${LV[P.lvl].name} : ${m} coup${m>1?'s':''} / ${P.opt} optimal`+(m<=P.opt?', parfait\u00a0!':` (${m-P.opt} de plus). 3 étoiles à ${P.opt} coups, 2 jusqu’à ${Math.ceil(P.opt*1.5)}.`)+` Temps : ${fmt(elapsed)}.`+(rec?' Nouveau record de temps\u00a0!':` Record : ${fmt(best)}.`)+(recM&&!(m<=P.opt)?' Meilleur nombre de coups\u00a0!':'');
-  Cogito.win('parking',{daily,l:LV[P.lvl].name,t:elapsed,stars});
+  Cogito.win('parking',{daily,l:LV[P.lvl].name,t:elapsed,stars,h:hn||undefined});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Sortie atteinte !</b>');
   // la voiture rouge quitte le parking
@@ -452,7 +452,7 @@ function win(){
 }
 function winLv(){
   const m=hist.length,cap=hn===0?3:hn===1?2:1,stars=Math.min(starsOf(m,P.opt),cap),n=lvn,last=n>=Cogito.levels.N;
-  Cogito.levels.done(LG,n,stars);Cogito.win('parking',{l:'Niveau '+n,t:elapsed});lvBar();
+  Cogito.levels.done(LG,n,stars);Cogito.win('parking',{l:'Niveau '+n,t:elapsed,h:hn||undefined});lvBar();
   $('win').querySelector('h2').textContent='Niveau '+n+' réussi';
   $('wStars').innerHTML=Cogito.stars(stars);
   $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 1000 niveaux\u00a0!':'');

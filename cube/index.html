@@ -186,7 +186,7 @@ function start0(o){
 const newSeed=()=>Math.floor(Math.random()*2**31);
 let cp=false;const time=()=>elapsed+(over||cp?0:(performance.now()-tStart)/1000);
 function save(){if(mode==='lv'&&(over==='win'||over==='shown'))return;const st={v:3,lives,rem:A.filter(a=>a.gone).map(a=>a.i)};
- if(mode==='lv'){st.L=L;st.t=time();st.h=hinted?1:0}else{st.seed=seed;st.t=time();if(mode==='day')st.d=Cogito.day()}
+ if(mode==='lv'){st.L=L;st.t=time();st.h=hinted?1:0}else{st.seed=seed;st.t=time();st.h=hinted?1:0;if(mode==='day')st.d=Cogito.day()}
  ls.set(KEY(mode),JSON.stringify(st));ls.set(BKEY,String(best));if(!Cogito.arch())ls.set(MKEY,String(mode))}
 function lvState(l){let st=null;try{st=JSON.parse(ls.get(LVK(l)))}catch(e){}return st&&st.L===l?st:{L:l}}
 function loadMode(m){mode=m;if(typeof m==="number"){free=m;ls.set(FKEY,String(m))}if(m==='lv'){migrate();L=Cogito.levels.cur('cube')}let st=null;if(m!=='lv')try{st=JSON.parse(ls.get(KEY(m)))}catch(e){}
@@ -314,17 +314,17 @@ function showWin(){const o=$('oK');
  $('oK2').style.display=mode==='lv'?'':'none';o.style.display='';$('oS').style.display='none';
  if(mode==='lv'){const last=L>=LVN;$('oT').textContent=last?'Félicitations !':'Niveau '+L+' réussi';$('oS').style.display='';$('oS').innerHTML=Cogito.stars(wonSt);
   $('oB').textContent=last?'Les 1000 niveaux sont terminés. Bravo !':`Cube vidé${lives===maxLives?' sans faute':''}.`;o.textContent='Niveau suivant';o.style.display=last?'none':'';
-  o.onclick=()=>{$('over').style.display='none';Cogito.levels.setCur('cube',L+1);start(lvState(L+1))};$('oK2').onclick=()=>{$('over').style.display='none';openPick()};Cogito.win('cube',{l:'Niveau '+L,t:Math.round(elapsed)})}
+  o.onclick=()=>{$('over').style.display='none';Cogito.levels.setCur('cube',L+1);start(lvState(L+1))};$('oK2').onclick=()=>{$('over').style.display='none';openPick()};Cogito.win('cube',{l:'Niveau '+L,t:Math.round(elapsed),h:hinted?1:undefined})}
  else{const m=curMode(),prev=+(ls.get(TKEY(mode))||0),t=Math.round(elapsed),rec=!prev||t<prev;if(rec)ls.set(TKEY(mode),String(t));
   $('oT').textContent=rec?'Nouveau record !':'Cube vidé !';$('oB').textContent=mode==='day'?`Cube du jour résolu en ${fmt(t)}${rec?'':` · meilleur temps ${fmt(prev)}`}.`:`${m.t} ${m.s} en ${fmt(t)}${rec?'':` · record ${fmt(prev)}`}.`;
-  Cogito.win('cube',{daily:mode==='day',l:mode==='day'?'Cube du jour':m.t+' '+m.s,t});
+  Cogito.win('cube',{daily:mode==='day',l:mode==='day'?'Cube du jour':m.t+' '+m.s,t,h:hinted?1:undefined});
   o.textContent=mode==='day'?'Rejouer':'Nouveau cube';o.onclick=()=>{$('over').style.display='none';loadNew()}}
  $('over').style.display='grid'}
 function showLost(){const o=$('oK');$('oK2').style.display=mode==='lv'?'':'none';o.style.display='';$('oS').style.display='none';$('oK2').onclick=()=>{$('over').style.display='none';openPick()};$('oT').textContent='Plus de vies';$('oB').textContent=`Il restait ${A.filter(a=>!a.gone).length} flèches.`;o.textContent='Réessayer';
  o.onclick=()=>mode==='lv'?start({L}):start({seed});$('over').style.display='grid'}
 function loadNew(){ls.set(KEY(mode),'');loadMode(mode)}
 $('hint').onclick=()=>{if(over)return;const a=A.find(x=>!x.gone&&x.ray.every(c=>occ[c]<0));if(!a)return;
- if(mode==='lv'&&!hinted){hinted=true;save()}
+ if(!hinted){hinted=true;save()}
  hintA=a;hintT=performance.now()+2400;const H=G.cells[a.cells.at(-1)];
  if(Z>1){Z=1;panX=panY=0}
  if(!vis(H.f)||dot(mv(M,H.nr),[0,0,1])<.5)turnTo=H.nr;vel=[0,0];tick()};

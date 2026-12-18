@@ -54,7 +54,7 @@ a.tile:active{transform:scale(.98)}
 @media (max-width:359px){main{padding-left:12px!important;padding-right:12px!important}a.tile{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px}.tile svg{width:44px;height:44px}.tile .dj{left:38px;top:3px}.tile h2{font-size:16px}.tile .pg{font-size:12px}.nav button{font-size:14px}.today{padding:12px}.today b{font-size:20px}.today span{font-size:13px}.go a{padding:6px 10px}}
 html[data-theme=light] a.tile{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .sh .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
-.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
 .nav button,.sh button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:46px;cursor:pointer}
 dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:16px/1.5 var(--font)}
 dialog.sh::backdrop{background:rgba(10,12,15,.6)}
@@ -82,7 +82,82 @@ dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 .cal button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--ok)}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
 .mnav button{width:48px}
-.sh table.bd{margin:2px 0 4px}.sh table.bd td{padding:6px 4px;border-bottom:1px solid var(--line)}.sh table.bd td:first-child{width:34px;color:var(--mute)}.sh table.bd td:nth-child(2){text-align:left}.sh table.bd td:last-child{text-align:right;white-space:nowrap}.sh table.bd tr.me td{color:var(--acc);font-weight:600}.sh .bdl{margin:8px 0 0;font-size:14px}.sh h4.bdh{font-size:16px;margin:14px 0 2px}.bdn{display:flex;align-items:center;gap:8px;font-weight:600}.bdn input{width:84px;min-height:40px;font:inherit;text-align:center;color:var(--ink);background:var(--panel2);border:0;border-radius:12px}.bdsel{width:100%;min-height:46px;font:inherit;color:var(--ink);background:var(--panel2);border:0;border-radius:14px;padding:0 12px;margin:6px 0 4px}
+/* Classement entre joueurs : carte de l'accueil, podium, lignes de classement */
+.bdt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:16px;padding:10px 12px 10px 14px;margin:0 0 8px;min-height:62px;cursor:pointer}
+.bdt:active{transform:scale(.985)}
+.bdt svg{flex:none;width:30px;height:30px;fill:var(--acc)}
+.bdt .tx{flex:1;min-width:0}.bdt .tx b{display:block;font-size:17px;line-height:1.2}
+.bdt .tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:14px;line-height:1.3}
+.bdt>i{font-style:normal;color:var(--mute);font-size:22px;line-height:1}
+html[data-theme=light] .bdt{box-shadow:0 1px 4px rgba(30,30,30,.08)}
+.rk{flex:none;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:13px;font-weight:700;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rk.r1{background:var(--acc);color:var(--on-acc)}.rk.r2{background:#b9c1ca;color:#1c2127}.rk.r3{background:#c98a6a;color:#1c2127}
+.bdt .rk{min-width:34px;height:34px;border-radius:17px;font-size:16px}.bdt .rk:not(.r1):not(.r2):not(.r3){background:var(--panel2);color:var(--ink)}
+.av{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-weight:700;font-size:14px;line-height:1;color:#1c2127}
+.av.lg{width:46px;height:46px;font-size:21px}
+.av.me{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
+.sh .sk{height:230px;border-radius:16px;background:var(--panel);opacity:.45;margin-top:16px}
+.sh .sm{font-size:14px;margin:8px 0 0}
+.bdnav{display:flex;align-items:center;gap:8px;margin:8px 0 0}
+.bdnav>b{flex:1;text-align:center;font-size:17px}
+.bdnav button{flex:none;width:46px;min-height:42px;font-size:20px}.bdnav button[disabled]{opacity:.3;cursor:default}
+.chips{position:relative;display:flex;gap:6px;overflow-x:auto;margin:8px -16px 0;padding:0 16px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);font-weight:600}
+.podium{display:grid;grid-template-columns:1fr 1.14fr 1fr;align-items:end;gap:8px;margin:18px 0 0;border-bottom:2px solid var(--panel2)}
+.pd{display:flex;flex-direction:column;align-items:center;min-width:0}
+.pd .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:15px;line-height:1.2;margin-top:9px}
+.pd .pv{color:var(--mute);font-size:13.5px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}.pd .pv b{color:var(--ink);font-size:17px}
+.pd .st{width:100%;margin-top:7px;border-radius:12px 12px 0 0;background:var(--panel2);color:var(--mute);display:grid;place-items:center;font-weight:700;font-size:22px}
+.pd .st.s1{background:var(--acc);color:var(--on-acc);font-size:28px}
+.pd.me .nm{color:var(--acc)}
+.pd.free .av{background:transparent;border:1.5px dashed var(--mute);opacity:.45}
+.pd.free .nm{color:var(--mute);font-weight:400;font-size:13.5px}
+.pd.free .st{background:transparent;border:1.5px dashed var(--mute);border-bottom:0;opacity:.45}
+.mec{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:12px 12px 12px 14px;margin:14px 0 4px;min-height:70px}
+.mec .rk{min-width:40px;height:40px;border-radius:20px;font-size:18px}.mec .rk:not(.r1):not(.r2):not(.r3){background:var(--panel2);color:var(--ink)}
+.mec .tx{flex:1;min-width:0}.mec .tx b{display:block;font-size:18px;line-height:1.25}
+.mec .tx span{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.mec .cta{flex:none;display:grid;place-items:center;min-height:46px;max-width:42%;padding:0 14px;border-radius:12px;background:var(--acc);color:var(--on-acc);font-weight:600;text-decoration:none;text-align:center;line-height:1.15}
+.join{background:var(--panel);border-radius:16px;padding:14px 16px;margin:14px 0 4px}
+.join>b{display:block;font-size:18px}.join>span{display:block;color:var(--mute);font-size:14px;line-height:1.35;margin:2px 0 10px}
+.join>div{display:flex;gap:8px}
+.join input{flex:1;min-width:0;min-height:46px;border-radius:12px;border:1.5px solid var(--panel2);background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
+.join input:focus{outline:none;border-color:var(--acc)}
+.join button{background:var(--acc);color:var(--on-acc);font-weight:600;padding:0 16px;border-radius:12px}
+.ln{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line)}
+.ln .nm,.tl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln .nm small{display:block;color:var(--mute);font-size:12.5px;line-height:1.2;font-weight:400}
+.ln .tr{flex:none;width:64px;height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.ln .tr i{display:block;height:100%;border-radius:3px;background:var(--mute)}
+.ln .v,.tl .v{flex:none;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.ln.me .nm,.ln.me .v,.tl.me .nm,.tl.me .v{color:var(--acc);font-weight:600}.ln.me .tr i{background:var(--acc)}
+.gm{border-bottom:1px solid var(--line)}
+.gs{display:flex;align-items:center;gap:10px;min-height:58px;list-style:none}
+summary.gs{cursor:pointer}summary.gs::-webkit-details-marker{display:none}
+summary.gs::after{content:'›';flex:none;width:14px;text-align:center;color:var(--mute);font-size:20px;line-height:1;transition:transform .15s}
+.gm[open]>summary.gs::after{transform:rotate(90deg)}
+.gs>svg{flex:none;width:38px;height:38px;border-radius:9px;display:block;box-shadow:0 0 0 1px var(--panel2)}
+.gs .gn{flex:1;min-width:0;font-weight:600;line-height:1.25}
+.gs .gn small{display:block;color:var(--mute);font-weight:400;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs .gp{flex:none;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.gs .play{flex:none;display:grid;place-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1.5px solid var(--acc);color:var(--acc);font-weight:600;font-size:15px;text-decoration:none}
+div.gs .play{margin-right:24px}
+.gb{padding:0 0 10px}
+.gl{display:flex;justify-content:space-between;gap:8px;margin:8px 0 0;color:var(--mute);font-size:13.5px}
+.tl{display:flex;align-items:center;gap:8px;min-height:40px}
+.tl .gap{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wk button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:6px 0;border-radius:12px;font-size:13px;color:var(--mute)}
+.wk button.td{box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--ink)}.wk button[disabled]{opacity:.4;cursor:default}
+.wk .no{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--panel2)}
+.lvn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:17px}
+.lvn input{width:84px;min-height:42px;font:inherit;text-align:center;color:var(--ink);background:var(--panel);border:0;border-radius:12px}
+.rule{margin:20px 0 12px;color:var(--mute);font-size:14px;line-height:1.45}
+.sh .inv.wide{width:100%;min-height:48px;font-weight:600}
+.sh .mec .cta{border:0;font:inherit;font-weight:600;cursor:pointer}
+.who{margin:10px 0 0;color:var(--mute);font-size:14.5px;line-height:1.5;text-align:center}.who:empty{display:none}.who b{color:var(--ink)}
+.sh .who button{min-height:0;padding:0;background:none;border-radius:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:inherit}
 .dl a{display:flex;justify-content:space-between;align-items:center;min-height:46px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -93,7 +168,8 @@ dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 <p class="sub">Casse-tête logiques et jeux de réflexion.</p>
 <div class="today" id="today"></div>
 <div class="go" id="go"></div>
-<div class="nav"><button data-s="board">Classement</button><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
+<button class="bdt" id="bdt"></button>
+<div class="nav"><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
 <div class="g" id="list"></div>
 </main>
 <dialog class="sh" id="sheet"><div class="in" id="shIn"></div></dialog>
@@ -185,6 +261,8 @@ const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah"
   return s+'</svg>'})()};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Accueil : grille compacte (par défaut) ou liste détaillée (réglage « Affichage »)
+// Vignette d'un jeu, réutilisée par le classement
+window.gameArt=id=>{const g=GAMES.find(x=>x.href===id+'/');return g&&ART[g.art]||''};
 window.renderGames=()=>{const el=document.getElementById('list'),grid=Cogito.settings().home!=='list',done=Cogito.doneOn(Cogito.realToday());
  el.classList.toggle('grid',grid);
  el.innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels.count(id),NLV=Cogito.levels.total(id),dn=(done[id]||[]).length,art=ART[g.art]||'<svg viewBox="0 0 4 4"><rect width="4" height="4" rx=".4" fill="#161a1f"/></svg>';
@@ -216,52 +294,144 @@ const sh=$('sheet'),inn=$('shIn');
 function open(title,html,after){inn.innerHTML=`<div class="top"><h3>${title}</h3><button class="x" aria-label="Fermer">✕</button></div>`+html;
  inn.querySelector('.x').onclick=()=>sh.close();if(!sh.open)sh.showModal?sh.showModal():sh.setAttribute('open','');after&&after()}
 sh.addEventListener('click',e=>{if(e.target===sh)sh.close()});
-sh.addEventListener('close',()=>{summary();renderGames()});
+sh.addEventListener('close',()=>{summary();renderGames();teaser()});
 
-/* Classement partagé : grilles du jour et records (Supabase) */
-let bdTab='day',bdGame=null,bdDay=null,bdLv={};
-function board(){const B=C.board,me=B.device(),T=C.realToday();if(!bdDay)bdDay=T;if(!bdGame)bdGame=G[0][0];
- const iso=n=>`${Math.floor(n/10000)}-${String(Math.floor(n/100)%100).padStart(2,'0')}-${String(n%100).padStart(2,'0')}`;
- const val=(g,v)=>g==='blocs'?v.toLocaleString('fr-FR')+' pts':C.fmt(v);
- // Ordre des difficultés : celui des onglets de chaque jeu (Facile → Expert…), sinon alphabétique
- const ORD=['Facile','Moyen','Difficile','Expert','Maître','Légendaire','Titan'],rk=l=>{const k=ORD.findIndex(o=>l.startsWith(o));return k<0?99:k};
- const lvSort=(a,b)=>rk(a)-rk(b)||a.localeCompare(b,'fr',{numeric:true});
- // Tableau classé : les `top` premiers, puis ma ligne si je suis plus loin
- const table=(rows,cmp,cell,top)=>{rows.sort(cmp);const mine=rows.findIndex(r=>r.device===me);
-  const tr=(r,i)=>`<tr${r.device===me?' class="me"':''}><td>${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td>${esc(r.player)}</td><td>${cell(r)}</td></tr>`;
-  return '<table class="bd">'+rows.slice(0,top).map(tr).join('')+(mine>=top?tr(rows[mine],mine):'')+'</table>'};
- const best=g=>(a,b)=>g==='blocs'?b.best-a.best:a.best-b.best;
- const p=B.pseudo(),pend=B.pending(),nLv=C.levels.total(bdGame);
- if(!bdLv[bdGame])bdLv[bdGame]=Math.min(nLv,Math.max(1,(C.levels.get(bdGame)||{}).c||1));
- const head=`<div class="row" style="padding-top:0"><span>Pseudo<br><span class="mute">${p?esc(p):'Pas encore choisi'}${pend&&p?' · '+pend+' score'+(pend>1?'s':'')+' en attente d’envoi':''}</span></span><button id="bdP" style="padding:0 14px">${p?'Modifier':'Choisir'}</button></div>
-<div class="seg" id="bdT"><button data-t="day" aria-pressed="${bdTab==='day'}">Du jour</button><button data-t="rec" aria-pressed="${bdTab==='rec'}">Records</button></div>`;
- let body;
- if(bdTab==='day')body=`<div class="mnav"><button id="bdPrev" aria-label="Jour précédent">‹</button><b>${bdDay===T?'Aujourd’hui':C.label(bdDay)}</b><button id="bdNext" aria-label="Jour suivant"${bdDay>=T?' disabled':''}>›</button></div><div id="bdL"><p class="mute">Chargement…</p></div>`;
- else body=`<select id="bdG" class="bdsel">${G.map(([id,n])=>`<option value="${id}"${id===bdGame?' selected':''}>${n}</option>`).join('')}</select>
-<h4>Meilleurs temps${bdGame==='blocs'?' et scores':''}</h4><div id="bdA"><p class="mute">Chargement…</p></div>
-<h4>Mode Niveaux · progression</h4><p class="mute bdl" style="margin:0 0 2px">Nombre de niveaux réussis sans indice</p><div id="bdB"><p class="mute">Chargement…</p></div>
-<h4>Un niveau en particulier</h4><div class="mnav"><button id="bdLm" aria-label="Niveau précédent"${bdLv[bdGame]<=1?' disabled':''}>‹</button><label class="bdn">Niveau <input id="bdLn" type="number" inputmode="numeric" min="1" max="${nLv}" value="${bdLv[bdGame]}"></label><button id="bdLp" aria-label="Niveau suivant"${bdLv[bdGame]>=nLv?' disabled':''}>›</button></div><div id="bdC"><p class="mute">Chargement…</p></div>`;
- open('Classement',head+body+'<p class="mute" style="margin-top:14px">Seules les parties gagnées sans indice comptent, et les grilles du jour seulement le jour même. Temps pour tous les jeux, score pour Blocs.</p>',()=>{
-  $('bdP').onclick=()=>{const n=prompt('Ton pseudo (2 à 20 caractères) :',p||'');if(n==null)return;if(!B.setPseudo(n))alert('Le pseudo doit faire 2 à 20 caractères.');board()};
-  $('bdT').onclick=e=>{const b=e.target.closest('button');if(!b)return;bdTab=b.dataset.t;board()};
-  const fill=(el,q,view,render,empty)=>B.get(q,view).then(rows=>{if(!el.isConnected)return;el.innerHTML=rows.length?render(rows):`<p class="mute">${empty}</p>`})
-   .catch(()=>{if(el.isConnected)el.innerHTML='<p class="mute">Classement indisponible : vérifie ta connexion.</p>'});
-  if(bdTab==='day'){
-   $('bdPrev').onclick=()=>{bdDay=C.shift(bdDay,-1);board()};$('bdNext').onclick=()=>{if(bdDay<T){bdDay=C.shift(bdDay,1);board()}};
-   fill($('bdL'),'day=eq.'+iso(bdDay)+'&limit=5000','classement',rows=>G.map(([id,name])=>{const R=rows.filter(r=>r.game===id);if(!R.length)return'';
-    return`<h4>${name}</h4>`+[...new Set(R.map(r=>r.level))].sort(lvSort).map(l=>`<p class="mute bdl">${esc(l)}</p>`+table(R.filter(r=>r.level===l),best(id),r=>val(id,r.best),10)).join('')}).join(''),'Aucun temps publié pour ce jour.');
-   return}
-  const g=bdGame,gq='game=eq.'+g;
-  $('bdG').onchange=e=>{bdGame=e.target.value;board()};
-  // Grilles libres : une ligne par difficulté (quelques-unes par jeu)
-  fill($('bdA'),gq+'&day=is.null&level=not.like.Niveau*&limit=5000','classement',rows=>[...new Set(rows.map(r=>r.level))].sort(lvSort)
-   .map(l=>`<p class="mute bdl">${esc(l)}</p>`+table(rows.filter(r=>r.level===l),best(g),r=>val(g,r.best),5)).join(''),'Aucun record publié en partie libre.');
-  // Mode Niveaux : classement par nombre de niveaux réussis (puis plus haut niveau atteint)
-  fill($('bdB'),gq+'&limit=5000','progression',rows=>table(rows,(a,b)=>b.nb-a.nb||b.top-a.top,r=>`${r.nb.toLocaleString('fr-FR')} <span class="mute">/ ${nLv.toLocaleString('fr-FR')}</span>`,10),'Aucun niveau publié pour ce jeu.');
-  const lv=bdLv[g];
-  fill($('bdC'),gq+'&day=is.null&level=eq.'+encodeURIComponent('Niveau '+lv),'classement',rows=>table(rows,best(g),r=>val(g,r.best),10),'Personne n’a encore publié ce niveau.');
-  const go=n=>{n=Math.max(1,Math.min(nLv,Math.round(n)||1));if(n!==bdLv[g]){bdLv[g]=n;board()}};
-  $('bdLm').onclick=()=>go(lv-1);$('bdLp').onclick=()=>go(lv+1);$('bdLn').onchange=e=>go(+e.target.value)})}
+/* ---------- Classement entre joueurs (Supabase) : course du jour, de la semaine, records ----------
+   Points : chaque défi du jour réussi sans indice rapporte 1 point, plus 1 point par joueur battu sur ce défi
+   (vues rangs et points_jour). Les joueurs sont désignés par leur identifiant public (pid) ; ME est le mien. */
+const BD={tab:'day',day:null,wk:0,game:null,lv:{},run:0,mem:new Map()};let ME='';
+const iso=n=>`${Math.floor(n/10000)}-${String(Math.floor(n/100)%100).padStart(2,'0')}-${String(n%100).padStart(2,'0')}`;
+const ord=k=>k===1?'1er':k+'e',nf=n=>n.toLocaleString('fr-FR'),cap=s=>s.charAt(0).toUpperCase()+s.slice(1),pl=(n,w)=>nf(n)+' '+w+(n>1?'s':'');
+const uPt=n=>n>1?'pts':'pt',uNv=n=>n>1?'niveaux':'niveau';
+// Lecture d'une vue, gardée 15 s en mémoire : changer d'onglet ou rouvrir le panneau ne refait pas les mêmes requêtes
+const bget=(view,q)=>{const k=view+'?'+q,h=BD.mem.get(k);if(h&&Date.now()-h.t<15000)return h.p;const p=C.board.get(q,view);BD.mem.set(k,{t:Date.now(),p});p.catch(()=>BD.mem.delete(k));return p};
+// Pastille d'un joueur : son initiale sur une couleur de la palette (ambre réservé à soi). La couleur est attribuée à sa
+// première apparition sur cet appareil, la moins utilisée d'abord : chacun garde la sienne d'un écran et d'un jour à l'autre.
+const COL=(()=>{try{return JSON.parse(localStorage.getItem('cogito.bd.col'))||{}}catch(e){return{}}})();
+const hue=id=>{if(!(id in COL)){const k=Object.keys(COL);if(k.length>150)k.slice(0,50).forEach(x=>delete COL[x]);
+  const n=[0,0,0,0,0];Object.values(COL).forEach(c=>{if(c>=0&&c<5)n[c|0]++});COL[id]=n.indexOf(Math.min(...n));try{localStorage.setItem('cogito.bd.col',JSON.stringify(COL))}catch(e){}}
+ const c=COL[id];return C.PAL[1+(c>=0&&c<5?c|0:0)]};
+const av=(r,c)=>`<i class="av${c?' '+c:''}${r.pid===ME?' me':''}" style="background:${r.pid===ME?'var(--acc)':hue(String(r.pid||''))}" aria-hidden="true">${esc(([...String(r.player||'?').trim()][0]||'?').toUpperCase())}</i>`;
+const rb=k=>`<b class="rk${k<4?' r'+k:''}">${k}</b>`;
+// Classe des joueurs ; les ex æquo partagent le rang du premier d'entre eux
+const rankBy=(rows,cmp)=>{rows.sort((a,b)=>cmp(a,b)||String(a.player).localeCompare(String(b.player),'fr'));rows.forEach((r,i)=>r.rank=i&&!cmp(rows[i-1],r)?rows[i-1].rank:i+1);return rows};
+// Écart avec le joueur le plus proche : celui qu'on vise, ou celui qu'on tient à distance quand on mène
+const gapTxt=(rows,i,unit)=>{const r=rows[i],tie=rows.find(x=>x!==r&&x.rank===r.rank);
+ if(rows.length===1)return 'seul en course pour l’instant';
+ if(tie)return (r.rank===1?'à égalité en tête avec ':'à égalité avec ')+esc(tie.player);
+ const o=r.rank===1?rows[1]:rows[i-1],d=Math.abs(o.v-r.v);
+ if(!d)return r.rank===1?`devant ${esc(o.player)} au nombre de défis gagnés`:`même total que ${esc(o.player)}, moins de défis gagnés`;
+ return `${nf(d)} ${unit(d)} ${r.rank===1?'d’avance sur':'derrière'} ${esc(o.player)}`};
+// Podium (hauteur des marches proportionnelle au total : un podium serré se voit) puis suite du classement
+function standings(rows,unit,me){const max=rows.length?rows[0].v:0,ht=r=>Math.round(34+54*(max?r.v/max:1));
+ const slot=(r,k)=>r?`<div class="pd${r.pid===ME?' me':''}">${av(r,'lg')}<span class="nm">${esc(r.player)}</span><span class="pv"><b>${nf(r.v)}</b> ${unit(r.v)}</span><div class="st s${r.rank}" style="height:${ht(r)}px">${r.rank}</div></div>`
+  :`<div class="pd free"><i class="av lg"></i><span class="nm">Place libre</span><span class="pv">&nbsp;</span><div class="st" style="height:${[0,62,46,36][k]}px">${k}</div></div>`;
+ const line=r=>`<div class="ln${r.pid===ME?' me':''}"><b class="rk">${r.rank}</b>${av(r)}<span class="nm">${esc(r.player)}${r.sub?`<small>${r.sub}</small>`:''}</span><span class="tr"><i style="width:${Math.max(6,Math.round(100*r.v/max))}%"></i></span><b class="v">${nf(r.v)}</b></div>`;
+ const mi=rows.findIndex(r=>r.pid===ME),more=rows.length-15;
+ return `<div class="podium">${slot(rows[1],2)}${slot(rows[0],1)}${slot(rows[2],3)}</div>`+(me||'')+rows.slice(3,15).map(line).join('')+(mi>=15?line(rows[mi]):'')+(more-(mi>=15?1:0)>0?`<p class="mute sm">Et ${nf(more-(mi>=15?1:0))} autre${more-(mi>=15?1:0)>1?'s joueurs':' joueur'} au classement.</p>`:'')}
+// Ma position : rang, écart avec le joueur visé, et l'action qui fait gagner des points
+function meCard(rows,unit,o){const i=rows.findIndex(r=>r.pid===ME);
+ if(i<0)return `<div class="mec"><div class="tx"><b>${o.none}</b>${o.noneSub?`<span>${o.noneSub}</span>`:''}</div>${o.cta||''}</div>`;
+ const r=rows[i],solo=rows.length===1;return `<div class="mec">${rb(r.rank)}<div class="tx"><b>${solo?'Seul en course':ord(r.rank)+' sur '+rows.length}</b><span>${solo?'Chaque joueur battu rapporte un point.':cap(gapTxt(rows,i,unit))}</span></div>${solo?'<button class="cta inv">Inviter</button>':o.cta||''}</div>`}
+const join=()=>`<form class="join" id="bdJ"><b>Entre dans la course</b><span>Choisis un pseudo : tes résultats sans indice seront classés avec ceux des autres joueurs.</span><div><input id="bdJn" maxlength="20" placeholder="Ton pseudo" autocomplete="nickname" aria-label="Pseudo"><button>Valider</button></div></form>`;
+const RULE={day:'Un défi du jour réussi sans indice rapporte 1 point, plus 1 point par joueur battu sur ce défi. Seule ta première réussite du jour compte (ton meilleur score pour Blocs).',
+ week:'La semaine additionne les points de chaque jour, du lundi au dimanche : 1 point par défi du jour réussi sans indice, plus 1 point par joueur battu.',
+ rec:'Records établis sans indice. Les niveaux sont les mêmes pour tous ; en partie libre, chacun joue ses propres grilles.'};
+const foot=()=>{const p=C.board.pseudo(),n=C.board.pending();return `<p class="rule">${RULE[BD.tab]}</p><button class="inv wide">Inviter un joueur</button><p class="who" id="bdMsg" role="status"></p>`+
+ (p?`<p class="who">Tu joues sous le pseudo <b>${esc(p)}</b>. <button id="bdP">Changer</button>${n?`<br>${pl(n,'résultat')} en attente d’envoi.`:''}</p>`:'')};
+// Résultats d'une grille : temps (ou score pour Blocs), écart avec le premier, les `top` premiers puis ma ligne
+const val=(g,v)=>g==='blocs'?nf(v):C.fmt(v),gapV=(g,v,f)=>g==='blocs'?'−'+nf(f-v):'+'+C.fmt(v-f);
+const tline=(g,r,f)=>`<div class="tl${r.pid===ME?' me':''}">${rb(r.rk)}${av(r)}<span class="nm">${esc(r.player)}</span>${r.rk>1?`<span class="gap">${gapV(g,r.best,f.best)}</span>`:''}<b class="v">${val(g,r.best)}</b></div>`;
+const grid=(g,X,top)=>{X=X.slice().sort((a,b)=>a.rk-b.rk);const mi=X.findIndex(r=>r.pid===ME);return X.slice(0,top).map(r=>tline(g,r,X[0])).join('')+(mi>=top?tline(g,X[mi],X[0]):'')};
+// Ordre des difficultés : celui des onglets de chaque jeu, sinon alphabétique
+const ORD=['Facile','Moyen','Difficile','Expert','Maître','Légendaire','Titan'],rkL=l=>{const k=ORD.findIndex(o=>l.startsWith(o));return k<0?99:k};
+const lvSort=(a,b)=>rkL(a)-rkL(b)||a.localeCompare(b,'fr',{numeric:true});
+const art=id=>window.gameArt(id);
+const merge=(A,M)=>A.concat(M.filter(m=>!A.some(r=>r.pid===m.pid&&r.game===m.game&&r.level===m.level)));
+const weekOf=(T,k)=>{const mon=C.shift(T,-((C.toDate(T).getDay()+6)%7)+7*k);return[mon,C.shift(mon,6)]};
+
+function board(){const B=C.board,T=C.realToday(),run=++BD.run;
+ if(!BD.day||BD.day>T)BD.day=T;
+ if(!BD.game){let l=null;try{l=JSON.parse(localStorage.getItem('cogito.last'))}catch(e){}BD.game=C.NAMES[l]?l:G[0][0]}
+ const [mon,sun]=weekOf(T,BD.wk),nav=(l,p,n,lab)=>`<div class="bdnav"><button id="bdPrev" aria-label="${lab} précédent${lab==='Semaine'?'e':''}"${p?'':' disabled'}>‹</button><b>${l}</b><button id="bdNext" aria-label="${lab} suivant${lab==='Semaine'?'e':''}"${n?'':' disabled'}>›</button></div>`;
+ const ctx=BD.tab==='day'?nav(BD.day===T?'Aujourd’hui':cap(C.label(BD.day)),BD.day>C.FIRST,BD.day<T,'Jour')
+  :BD.tab==='week'?nav(BD.wk?`Du ${C.label(mon,{day:'numeric',month:'short'})} au ${C.label(sun,{day:'numeric',month:'short'})}`:'Cette semaine',sun>C.FIRST+6,BD.wk<0,'Semaine')
+  :`<div class="chips" id="bdG">${G.map(([id,n])=>`<button data-g="${id}" aria-pressed="${id===BD.game}">${n}</button>`).join('')}</div>`;
+ open('Classement',`<div class="seg" id="bdT">${[['day','Jour'],['week','Semaine'],['rec','Records']].map(([k,l])=>`<button data-t="${k}" aria-pressed="${BD.tab===k}">${l}</button>`).join('')}</div>`+ctx+'<div id="bdB"><div class="sk"></div></div>',()=>{
+  $('bdT').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===BD.tab)return;BD.tab=b.dataset.t;board()};
+  if(BD.tab==='day'){$('bdPrev').onclick=()=>{BD.day=C.shift(BD.day,-1);board()};$('bdNext').onclick=()=>{BD.day=C.shift(BD.day,1);board()}}
+  else if(BD.tab==='week'){$('bdPrev').onclick=()=>{BD.wk--;board()};$('bdNext').onclick=()=>{BD.wk++;board()}}
+  else{const c=$('bdG'),s=c.querySelector('[aria-pressed=true]');c.scrollLeft=s.offsetLeft-(c.clientWidth-s.offsetWidth)/2;
+   c.onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.g===BD.game)return;BD.game=b.dataset.g;board()}}});
+ const el=$('bdB'),done=()=>{if(run!==BD.run||!el.isConnected)return;
+  const f=$('bdJ');if(f)f.onsubmit=e=>{e.preventDefault();const i=$('bdJn');if(B.setPseudo(i.value))B.flush().then(()=>{BD.mem.clear();board()});else{i.focus();i.style.borderColor='var(--bad)'}};
+  if($('bdP'))$('bdP').onclick=()=>{const n=prompt('Ton pseudo (2 à 20 caractères) :',B.pseudo());if(n==null)return;if(!B.setPseudo(n))return alert('Le pseudo doit faire 2 à 20 caractères.');B.flush().then(()=>{BD.mem.clear();board()})};
+  el.querySelectorAll('.inv').forEach(b=>b.onclick=async()=>{const url=location.origin+location.pathname,text='Viens me défier sur Cogito : des casse-tête chaque jour et un classement entre joueurs.';
+   try{if(navigator.share){await navigator.share({title:'Cogito',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+   try{await navigator.clipboard.writeText(text+' '+url);$('bdMsg').textContent='Lien copié : colle-le dans un message.'}catch(e){$('bdMsg').textContent='Adresse à partager : '+url}})};
+ B.pid().then(me=>{ME=me;return({day:tabDay,week:tabWeek,rec:tabRec})[BD.tab](el,T,run)}).then(done).catch(err=>{if(!(err instanceof Error&&/^HTTP |Failed to fetch|NetworkError|Load failed/.test(err.message)))console.error(err);if(run!==BD.run||!el.isConnected)return;
+  el.innerHTML='<div class="mec"><div class="tx"><b>Classement indisponible</b><span>Vérifie ta connexion, puis réessaie.</span></div><button class="cta" id="bdR">Réessayer</button></div>';$('bdR').onclick=()=>{BD.mem.clear();board()}})}
+
+/* Jour : classement général aux points, ma position, puis le détail jeu par jeu */
+async function tabDay(el,T,run){const D=BD.day,now=D===T,q='day=eq.'+iso(D);
+ const [P,A0,M]=await Promise.all([bget('points_jour',q+'&limit=1000'),bget('rangs',q+'&order=rk&limit=1000'),ME?bget('rangs',q+'&pid=eq.'+ME):[]]);
+ if(run!==BD.run||!el.isConnected)return;
+ const A=merge(A0,M),rows=rankBy(P.map(r=>({pid:r.pid,player:r.player,v:r.pts,w:r.w,sub:pl(r.n,'défi')+(r.w?', '+r.w+(r.w>1?' gagnés':' gagné'):'')})),(a,b)=>b.v-a.v||b.w-a.w);
+ const d=C.doneOn(T),left=G.filter(([id])=>!d[id]),play=id=>now?`<a class="play" href="${id}/">Jouer</a>`:'';
+ let h=standings(rows,uPt,!C.board.pseudo()?join():meCard(rows,uPt,{cta:now&&left.length?`<a class="cta" href="${left[0][0]}/">Jouer ${esc(left[0][1])}</a>`:'',
+  none:now?'Pas encore de points aujourd’hui':'Aucun point ce jour-là',noneSub:!now?'':rows.length?`${esc(rows[0].player)} mène la course. À toi de jouer.`:'Le premier défi réussi prend la tête.'}));
+ h+='<h4>Jeu par jeu</h4>'+(now&&C.board.pseudo()?`<p class="mute sm" style="margin-top:0">${!left.length?'Tu as joué tous les jeux aujourd’hui.':left.length===G.length?'Tu n’as pas encore réussi de défi aujourd’hui.':`Tu as joué ${G.length-left.length} jeu${G.length-left.length>1?'x':''} sur ${G.length} aujourd’hui.`}</p>`:'')+G.map(([id,name])=>{const R=A.filter(r=>r.game===id);
+  if(!R.length)return `<div class="gm"><div class="gs">${art(id)}<span class="gn">${name}<small>Personne n’a encore joué</small></span>${play(id)}</div></div>`;
+  const by=new Map();R.forEach(r=>{const x=by.get(r.pid)||{pid:r.pid,player:r.player,v:0};x.v+=r.pts;by.set(r.pid,x)});
+  const tab=rankBy([...by.values()],(a,b)=>b.v-a.v),lead=tab[0],my=by.get(ME);
+  const co=tab.filter(x=>x.rank===1),sub=by.size===1?(lead.pid===ME?'Tu es le seul classé':`${esc(lead.player)}, seul classé`):(co.length>1?'Égalité en tête':my&&my.rank===1?'Tu mènes':`${esc(lead.player)} mène`)+', '+by.size+' joueurs';
+  return `<details class="gm"><summary class="gs">${art(id)}<span class="gn">${name}<small>${sub}</small></span>${my?`<span class="gp">${nf(my.v)} ${uPt(my.v)}</span>${rb(my.rank)}`:play(id)}</summary><div class="gb">${[...new Set(R.map(r=>r.level))].sort(lvSort).map(l=>{const X=R.filter(r=>r.level===l);
+   return `<p class="gl"><span>${esc(l)}</span><span>${pl(X.length,'joueur')}</span></p>`+grid(id,X,5)}).join('')}</div></details>`}).join('');
+ el.innerHTML=h+foot()}
+
+/* Semaine : points cumulés du lundi au dimanche, et qui a mené chaque jour */
+async function tabWeek(el,T,run){const [mon,sun]=weekOf(T,BD.wk);
+ const P=await bget('points_jour','day=gte.'+iso(mon)+'&day=lte.'+iso(sun)+'&limit=1000');
+ if(run!==BD.run||!el.isConnected)return;
+ const by=new Map(),days={};
+ P.forEach(r=>{const dn=+String(r.day).replace(/-/g,'');(days[dn]=days[dn]||[]).push(r);const x=by.get(r.pid)||{pid:r.pid,player:r.player,v:0,w:0,dw:0};x.v+=r.pts;x.w+=r.w;by.set(r.pid,x)});
+ const lead={};for(const dn in days){const R=days[dn].sort((a,b)=>b.pts-a.pts||b.w-a.w);lead[dn]=R[0];if(R.length>1)by.get(R[0].pid).dw++}
+ const rows=rankBy([...by.values()].map(r=>(r.sub=r.dw?pl(r.dw,'jour')+' en tête':'',r)),(a,b)=>b.v-a.v||b.dw-a.dw||b.w-a.w);
+ let h=standings(rows,uPt,!C.board.pseudo()?join():meCard(rows,uPt,{none:BD.wk?'Aucun point cette semaine-là':'Pas encore de points cette semaine',noneSub:BD.wk?'':'Chaque défi du jour réussi compte pour la semaine.'}));
+ h+='<h4>En tête chaque jour</h4><div class="wk">'+[0,1,2,3,4,5,6].map(k=>{const dn=C.shift(mon,k),L=lead[dn];
+  return `<button data-d="${dn}"${dn>T?' disabled':''}${dn===T?' class="td"':''} aria-label="${C.label(dn)}${L?' : '+esc(L.player)+' en tête':''}">${'LMMJVSD'[k]}${L?av(L):'<i class="no"></i>'}</button>`}).join('')+'</div>';
+ el.innerHTML=h+foot();
+ el.querySelector('.wk').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;BD.tab='day';BD.day=+b.dataset.d;board()}}
+
+/* Records d'un jeu : course aux niveaux, meilleur résultat par difficulté en partie libre, puis niveau par niveau */
+async function tabRec(el,T,run){const g=BD.game,name=C.NAMES[g],gq='game=eq.'+g,N=C.levels.total(g),fq=gq+'&day=is.null&level=not.like.Niveau*';
+ if(!BD.lv[g])BD.lv[g]=Math.min(N,Math.max(1,+C.levels.get(g).c||1));
+ const [P,F0,Fm]=await Promise.all([bget('progression',gq+'&order=nb.desc&limit=1000'),bget('rangs',fq+'&order=rk&limit=1000'),ME?bget('rangs',fq+'&pid=eq.'+ME):[]]);
+ if(run!==BD.run||!el.isConnected)return;
+ const F=merge(F0,Fm).filter(r=>r.level!=='—'),rows=rankBy(P.map(r=>({pid:r.pid,player:r.player,v:r.nb,sub:'jusqu’au niveau '+nf(r.top)})),(a,b)=>b.v-a.v);
+ let h=`<h4>Niveaux réussis sur ${nf(N)}</h4>`+standings(rows,uNv,!C.board.pseudo()?join():meCard(rows,uNv,{cta:`<a class="cta" href="${g}/">Jouer ${esc(name)}</a>`,none:'Aucun niveau classé',noneSub:'Réussis un niveau sans indice pour entrer dans la course.'}));
+ const lv=[...new Set(F.map(r=>r.level))].sort(lvSort);
+ h+=`<h4>${g==='blocs'?'Meilleurs scores':'Meilleurs temps'} en partie libre</h4>`+(lv.length?lv.map(l=>{const X=F.filter(r=>r.level===l).sort((a,b)=>a.rk-b.rk),f=X[0],m=X.find(r=>r.pid===ME);
+  return `<details class="gm"><summary class="gs">${av(f)}<span class="gn">${esc(l)}<small>${esc(f.player)}, ${val(g,f.best)}</small></span>${m?rb(m.rk):''}</summary><div class="gb">${grid(g,X,5)}</div></details>`}).join(''):'<p class="mute">Aucun résultat publié en partie libre.</p>');
+ h+=`<h4>Niveau par niveau</h4><div class="bdnav"><button id="bdLm" aria-label="Niveau précédent">‹</button><label class="lvn">Niveau <input id="bdLn" type="number" inputmode="numeric" min="1" max="${N}"></label><button id="bdLp" aria-label="Niveau suivant">›</button></div><div id="bdLv"></div>`;
+ el.innerHTML=h+foot();
+ const show=async()=>{const n=BD.lv[g],box=$('bdLv');$('bdLn').value=n;$('bdLm').disabled=n<=1;$('bdLp').disabled=n>=N;
+  try{const X=await bget('rangs',gq+'&day=is.null&level=eq.'+encodeURIComponent('Niveau '+n)+'&order=rk&limit=1000');if(BD.lv[g]!==n||!box.isConnected)return;
+   box.innerHTML=X.length?grid(g,X,10):'<p class="mute">Personne n’a encore publié ce niveau.</p>'}catch(e){if(box.isConnected)box.innerHTML='<p class="mute">Classement indisponible.</p>'}};
+ const go=n=>{BD.lv[g]=Math.max(1,Math.min(N,Math.round(n)||1));show()};
+ $('bdLm').onclick=()=>go(BD.lv[g]-1);$('bdLp').onclick=()=>go(BD.lv[g]+1);$('bdLn').onchange=e=>go(+e.target.value);show()}
+
+/* Accueil : où j'en suis aujourd'hui, affiché tout de suite d'après la dernière visite puis mis à jour */
+const PODIUM='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="11" width="6" height="11" rx="1.5"/><rect x="9" y="4" width="6" height="18" rx="1.5"/><rect x="16" y="14" width="6" height="8" rx="1.5"/></svg>';
+function teaser(){const B=C.board,T=C.realToday(),el=$('bdt'),show=o=>{el.innerHTML=PODIUM+`<span class="tx"><b>${o.h||'Classement'}</b><span>${o.t}</span></span>`+(o.r?`<b class="rk${o.r<4?' r'+o.r:''}" aria-hidden="true">${o.r}</b>`:'')+'<i aria-hidden="true">›</i>';el.setAttribute('aria-label','Classement entre joueurs. '+el.querySelector('.tx').textContent)};
+ const idle=()=>B.pseudo()?'Défis du jour, semaine et records entre joueurs':'Choisis un pseudo et défie les autres joueurs';
+ let c=null;try{c=JSON.parse(localStorage.getItem('cogito.bd.home'))}catch(e){}
+ show(c&&c.d===T&&c.p===B.pseudo()?c:{t:idle()});
+ B.pid().then(me=>bget('points_jour','day=eq.'+iso(T)+'&limit=1000').then(P=>{ME=me;
+  const rows=rankBy(P.map(r=>({pid:r.pid,player:r.player,v:r.pts,w:r.w})),(a,b)=>b.v-a.v||b.w-a.w),i=rows.findIndex(r=>r.pid===me),o={d:T,p:B.pseudo()};
+  if(i>=0){o.r=rows[i].rank;o.h=`${ord(o.r)} sur ${rows.length} aujourd’hui`;o.t=cap(gapTxt(rows,i,uPt))}
+  else o.t=rows.length?`${esc(rows[0].player)} mène aujourd’hui, ${pl(rows.length,'joueur')} en course`:idle();
+  try{localStorage.setItem('cogito.bd.home',JSON.stringify(o))}catch(e){}show(o)})).catch(()=>{})}
 
 /* Statistiques */
 function stats(){const s=C.streaks(),L=C.log();let since=null;try{since=JSON.parse(localStorage.getItem('cogito.since'))}catch(e){}
@@ -317,7 +487,9 @@ function sets(){const s=C.settings(),T=[['auto','Automatique'],['dark','Sombre']
   inn.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';C.setSetting(b.dataset.k,v);b.setAttribute('aria-checked',v);
    if(b.dataset.k==='sound'&&v)C.sfx('win',1);if(b.dataset.k==='vib'&&v)try{navigator.vibrate(20)}catch(e){}})})}
 
-document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({board,stats,arch,set:sets})[b.dataset.s]()};
+document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({stats,arch,set:sets})[b.dataset.s]()};
+$('bdt').onclick=()=>{BD.day=null;BD.wk=0;board()};teaser();
+{const m=/^#classement(?:=([a-z0-9]+))?$/.exec(location.hash);if(m){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(C.NAMES[m[1]]){BD.tab='rec';BD.game=m[1]}board()}}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 </script>

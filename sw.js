@@ -23,6 +23,8 @@ function lvSync(){if(lvRun)return lvRun;
 self.addEventListener('message',e=>{if(e.data==='lvSync')e.waitUntil(lvSync())});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
   const u=new URL(e.request.url),same=u.origin===location.origin;
+  // Classement (Supabase) : toujours le réseau, jamais ce cache (sinon le classement resterait figé à sa première lecture)
+  if(!same&&/\.supabase\.co$/.test(u.hostname))return;
   if(same&&isLv(u)){e.respondWith(caches.open(LV).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}))));return}
   e.respondWith(caches.match(e.request,{ignoreSearch:same}).then(hit=>{if(hit)return hit;
     const net=fetch(e.request).then(r=>{if(r.ok||r.type==='opaque'){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r});

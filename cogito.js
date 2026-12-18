@@ -229,13 +229,19 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     } catch (e) { return 0 }
     return E.length;
   }
-  /* ---------- Classement partagé (Supabase) ----------
+  /* ---------- Classement entre joueurs (Supabase) ----------
      Chaque partie gagnée sans indice (grille du jour du jour même, grille libre ou niveau) est envoyée avec le pseudo
-     du joueur : temps en secondes, ou score pour Blocs. File d'attente locale 'cogito.sendq' : rien n'est perdu hors ligne,
-     l'envoi reprend au prochain lancement. Identité = pseudo + identifiant aléatoire de l'appareil ('cogito.device').
-     La clé ci-dessous est la clé publique du projet (lecture du classement et ajout de scores seulement). */
+     du joueur : temps en secondes, ou score pour Blocs. File d'attente locale 'cogito.sendq' : rien n'est perdu hors
+     ligne, l'envoi reprend au prochain lancement.
+     Identité : 'cogito.device' est un identifiant aléatoire secret, envoyé avec les scores et jamais relu par l'app.
+     Les classements désignent les joueurs par son empreinte publique (pid = 16 premiers caractères hexadécimaux du
+     SHA-256 des 16 octets de l'identifiant) : personne ne peut publier à la place d'un autre joueur.
+     Vues lues : rangs (rang, points et nombre de joueurs par grille), points_jour, progression.
+     La clé ci-dessous est la clé publique du projet (lecture des vues et ajout de scores seulement). */
   const SB = 'https://xmtpbqousvezkalebciv.supabase.co/rest/v1/', SBK = 'sb_publishable_5RD3KP3v66TtoXeWIZ6rVA_gE7ZJIrE';
   const iso = n => String(Math.floor(n / 10000)) + '-' + String(Math.floor(n / 100) % 100).padStart(2, '0') + '-' + String(n % 100).padStart(2, '0');
+  const fmtT = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function device() {
     let d = LS.get('cogito.device', null);
     if (!d || !/^[0-9a-f-]{36}$/.test(d)) {
@@ -246,63 +252,116 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     }
     return d;
   }
+  // Identifiant public du joueur (calculé une fois, gardé avec l'identifiant d'appareil qu'il représente)
+  async function pid() {
+    const d = device(), c = LS.get('cogito.pid', null);
+    if (c && c.d === d && c.p) return c.p;
+    try {
+      const b = new Uint8Array(d.replace(/-/g, '').match(/../g).map(x => parseInt(x, 16)));
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+      const p = Array.from(h.slice(0, 8), x => x.toString(16).padStart(2, '0')).join('');
+      LS.set('cogito.pid', { d, p }); return p;
+    } catch (e) { return '' } // page non sécurisée : on ne se reconnaît pas dans les classements, le reste fonctionne
+  }
   const pseudo = () => LS.get('cogito.pseudo', '');
   const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
-  let sending = false;
-  async function flush() {
-    const p = pseudo(), q = LS.get('cogito.sendq', []);
-    if (sending || !p || !q.length || navigator.onLine === false) return;
-    sending = true;
-    try {
-      while (true) {
-        const Q = LS.get('cogito.sendq', []); if (!Q.length) break;
-        const r = Q[0];
+  // Envoi de la file d'attente ; la promesse vaut true quand tout est parti
+  let sending = null;
+  function flush() {
+    if (sending) return sending;
+    sending = (async () => {
+      const p = pseudo(); if (!p) return false;
+      for (; ;) {
+        const Q = LS.get('cogito.sendq', []); if (!Q.length) return true;
+        if (navigator.onLine === false) return false;
         let st = 0;
         try {
           const res = await fetch(SB + 'scores', { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify(Object.assign({}, r, { player: p, device: device() })) });
+            body: JSON.stringify(Object.assign({}, Q[0], { player: p, device: device() })) });
           st = res.status;
-        } catch (e) { break } // hors ligne : on réessaiera
-        if (st >= 500 || st === 429) break;
-        LS.set('cogito.sendq', LS.get('cogito.sendq', []).slice(1)); // envoyé, ou refusé pour de bon (ex. grille du jour trop ancienne)
+        } catch (e) { return false } // hors ligne : on réessaiera
+        // envoyé, ou refusé pour de bon (ex. grille du jour trop ancienne) : on passe au suivant ; sinon on réessaiera plus tard
+        if (!(st >= 200 && st < 300) && ![400, 401, 403, 409, 422].includes(st)) return false;
+        LS.set('cogito.sendq', LS.get('cogito.sendq', []).slice(1));
       }
-    } finally { sending = false }
+    })();
+    const done = () => { sending = null }; sending.then(done, done);
+    return sending;
   }
-  function setPseudo(s) { const n = cleanName(s); if (n.length < 2) return false; LS.set('cogito.pseudo', n); flush(); return true }
-  // Lecture d'une vue publique : 'classement' (meilleur résultat par jeu, niveau, jour et appareil)
-  // ou 'progression' (mode Niveaux : nombre de niveaux réussis et plus haut niveau, par jeu et appareil)
+  function setPseudo(s) {
+    const n = cleanName(s), old = pseudo(); if (n.length < 2) return false;
+    LS.set('cogito.pseudo', n);
+    // Changement de pseudo : le dernier pseudo publié fait foi dans tous les classements ; une ligne témoin le publie tout de suite
+    if (old && old !== n) { const q = LS.get('cogito.sendq', []); q.push({ game: 'pseudo', level: '—', day: null, value: 1 }); LS.set('cogito.sendq', q) }
+    flush(); return true;
+  }
+  // Lecture d'une vue publique (rangs, points_jour, progression) avec un filtre PostgREST
   async function board(q, view) {
-    const res = await fetch(SB + (view || 'classement') + '?' + q, { headers: { apikey: SBK } });
+    const res = await fetch(SB + (view || 'rangs') + '?' + q, { headers: { apikey: SBK } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   }
-  // Partie gagnée : mise en file du score (sans indice ; grille du jour seulement le jour même, pas les archives)
+  /* Écran de victoire : pseudo à choisir à la première partie publiée, puis rang obtenu sur la grille.
+     La boîte de fin est #win>div (ou #over>div pour Blocs et Cube) ; tout <div> y est stylé par le jeu, d'où <a>, <form>, <span>. */
+  const winBox = () => document.querySelector('#win>div,#over>div');
+  function winCss() {
+    if (document.getElementById('cgBdCss')) return;
+    const s = document.createElement('style'); s.id = 'cgBdCss';
+    s.textContent = `.cg-bd{margin:10px 0 2px;padding-top:10px;border-top:1px solid var(--line);text-align:left}.cg-bd b{display:block;font-size:15px;margin-bottom:2px}.cg-bd small{display:block;color:var(--mute);font-size:13px;margin-bottom:6px}.cg-bd span{display:flex;gap:6px;align-items:stretch}.cg-bd input{flex:1;min-width:0;font:16px var(--font);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:0 10px;min-height:44px}.cg-bd input:focus{outline:none;border-color:var(--acc)}
+#win .cg-bd button,#over .cg-bd button{width:auto!important;margin:0!important;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--acc);color:var(--on-acc);font:600 15px var(--font)}
+.cg-rank{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg);color:var(--ink);text-decoration:none;text-align:left}
+.cg-rank>span{flex:1;min-width:0;display:block}.cg-rank>span b{display:block;font-size:15px;line-height:1.25;font-weight:600}.cg-rank>span small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.cg-rank>i{font-style:normal;color:var(--mute);font-size:20px;line-height:1}
+.cg-rk{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--panel2);color:var(--ink);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.cg-rk.r1{background:var(--acc);color:var(--on-acc)}.cg-rk.r2{background:#b9c1ca;color:#1c2127}.cg-rk.r3{background:#c98a6a;color:#1c2127}`;
+    document.head.appendChild(s);
+  }
+  let winSeq = 0;
+  async function rankStrip(row, k, sent) {
+    const box = winBox(); if (!box || k !== winSeq) return;
+    winCss();
+    const a = document.createElement('a'); a.className = 'cg-rank'; a.href = '../#classement' + (row.day ? '' : '=' + row.game);
+    const put = h => { if (k !== winSeq) return; a.innerHTML = h + '<i aria-hidden="true">›</i>'; if (!a.isConnected) { const nx = box.querySelector('.cg-next'); nx ? box.insertBefore(a, nx) : box.appendChild(a) } };
+    if (!sent) return put('<span><b>Résultat enregistré</b><small>Il sera publié au classement dès le retour de la connexion.</small></span>');
+    try {
+      const me = await pid(); if (!me) return;
+      const R = await board('game=eq.' + row.game + '&level=eq.' + encodeURIComponent(row.level) + '&day=' + (row.day ? 'eq.' + row.day : 'is.null') + '&or=(rk.lte.2,pid.eq.' + me + ')&order=rk');
+      const m = R.find(r => r.pid === me); if (!m) return;
+      const sc = row.game === 'blocs', v = x => sc ? x.toLocaleString('fr-FR') : fmtT(x), gap = d => sc ? d.toLocaleString('fr-FR') + (d > 1 ? ' points' : ' point') : fmtT(d);
+      const o = R.find(r => r.pid !== me), nv = /^Niveau \d+$/.test(row.level);
+      let t = (m.rk === 1 ? '1er' : m.rk + 'e') + ' sur ' + m.nb + (row.day ? ' aujourd’hui' : nv ? ' sur ce niveau' : ' en ' + escH(row.level)), s;
+      if (m.nb === 1) { t = row.day ? 'Premier classé aujourd’hui' : 'Premier résultat publié'; s = 'Personne d’autre n’a encore ' + (row.day ? 'joué cette grille' : nv ? 'publié ce niveau' : 'publié cette difficulté') }
+      else if (m.best !== row.value) s = (row.day && !sc ? 'Ta première réussite du jour est retenue : ' : 'Ton meilleur résultat reste ') + v(m.best);
+      else if (!o) s = ''; else { const d = Math.abs(o.best - m.best); s = !d ? 'À égalité avec ' + escH(o.player) : gap(d) + (m.rk === 1 ? ' d’avance sur ' : ' derrière ') + escH(o.player) }
+      if (row.day) s += (s ? ' · ' : '') + '+' + m.pts + (m.pts > 1 ? ' pts' : ' pt');
+      put('<b class="cg-rk' + (m.rk < 4 ? ' r' + m.rk : '') + '">' + m.rk + '</b><span><b>' + t + '</b><small>' + s + '</small></span>');
+    } catch (e) { }
+  }
+  // Premier résultat : on propose de choisir un pseudo, dans l'écran de victoire
+  function askPseudo(row, k) {
+    const box = winBox(); if (!box) return;
+    winCss();
+    const f = document.createElement('form'); f.className = 'cg-bd';
+    f.innerHTML = '<b>Classement entre joueurs</b><small>Choisis un pseudo pour classer tes résultats avec ceux des autres joueurs (2 à 20 caractères).</small><span><input maxlength="20" placeholder="Ton pseudo" autocomplete="nickname" aria-label="Pseudo"><button>Publier</button></span>';
+    f.onsubmit = ev => { ev.preventDefault(); const i = f.querySelector('input');
+      if (setPseudo(i.value)) { f.remove(); flush().then(ok => rankStrip(row, k, ok)) }
+      else { i.focus(); i.style.borderColor = 'var(--bad)' } };
+    box.appendChild(f);
+  }
+  // Partie gagnée : mise en file du résultat (sans indice ; grille du jour seulement le jour même, pas les archives)
   addEventListener('cogito:win', ev => {
-    const e = ev.detail; if (!e || e.h || !/^[a-z0-9]{2,12}$/.test(e.g || '')) return;
+    const e = ev.detail, k = ++winSeq;
+    document.querySelectorAll('.cg-bd,.cg-rank').forEach(x => x.remove());
+    if (!e || e.h || !/^[a-z0-9]{2,12}$/.test(e.g || '')) return;
     if (e.pd && e.pd !== realToday()) return;
     const v = e.g === 'blocs' ? e.s : e.t;
     if (v == null || !(v >= 0)) return;
     const row = { game: e.g, level: String(e.l || '—').slice(0, 40), day: e.pd ? iso(e.pd) : null, value: Math.max(1, Math.round(v)) };
     const q = LS.get('cogito.sendq', []); q.push(row); while (q.length > 200) q.shift(); LS.set('cogito.sendq', q);
-    if (pseudo()) { flush(); return }
-    askPseudo();
+    if (pseudo()) flush().then(ok => rankStrip(row, k, ok)); else askPseudo(row, k);
   });
-  // Premier score : on propose de choisir un pseudo, dans l'écran de victoire
-  function askPseudo() {
-    const box = document.querySelector('#win>div'); if (!box || box.querySelector('.cg-bd')) return;
-    if (!document.getElementById('cgBdCss')) {
-      const s = document.createElement('style'); s.id = 'cgBdCss';
-      s.textContent = '.cg-bd{margin:10px 0 2px;padding-top:10px;border-top:1px solid var(--line);text-align:left}.cg-bd b{display:block;font-size:15px;margin-bottom:2px}.cg-bd small{display:block;color:var(--mute);font-size:13px;margin-bottom:6px}.cg-bd span{display:flex;gap:6px}.cg-bd input{flex:1;min-width:0;font:16px var(--font);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:0 10px;min-height:44px}.cg-bd input:focus{outline:none;border-color:var(--acc)}.cg-bd span{align-items:stretch}#win .cg-bd button{width:auto!important;margin:0!important;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--acc);color:var(--on-acc);font:600 15px var(--font)}';
-      document.head.appendChild(s);
-    }
-    const f = document.createElement('form'); f.className = 'cg-bd';
-    f.innerHTML = '<b>Classement entre joueurs</b><small>Choisis un pseudo pour publier tes temps et scores (2 à 20 caractères).</small><span><input maxlength="20" placeholder="Ton pseudo" autocomplete="nickname" aria-label="Pseudo"><button>Publier</button></span>';
-    f.onsubmit = ev => { ev.preventDefault(); const i = f.querySelector('input');
-      if (setPseudo(i.value)) f.innerHTML = '<small>✓ Publié sous le pseudo « ' + pseudo().replace(/</g, '&lt;') + ' ». Classement sur l’accueil.</small>';
-      else { i.focus(); i.style.borderColor = 'var(--bad)' } };
-    box.appendChild(f);
-  }
-  addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('#win button') && !ev.target.closest('.cg-bd')) document.querySelectorAll('.cg-bd').forEach(x => x.remove()) }, true);
+  // Un bouton de l'écran de fin (nouvelle grille, niveau suivant…) : le rang affiché ne vaut plus pour la partie suivante
+  addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('#win button,#over button') && !ev.target.closest('.cg-bd')) { winSeq++; document.querySelectorAll('.cg-bd,.cg-rank').forEach(x => x.remove()) } }, true);
   addEventListener('online', flush);
   addEventListener('load', () => setTimeout(flush, 1500));
 
@@ -323,7 +382,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') },
     levels: Levels(),
     NAMES, backup, restore,
-    board: { pseudo, setPseudo, device, get: board, flush, pending: () => LS.get('cogito.sendq', []).length },
+    board: { pseudo, setPseudo, pid, get: board, flush, pending: () => LS.get('cogito.sendq', []).filter(r => r.game !== 'pseudo').length },
     // Étoiles d'un niveau réussi, même présentation dans tous les jeux (écran de victoire)
     stars: s => `<div class="cg-stars" aria-label="${s} étoile${s > 1 ? 's' : ''} sur 3">${'★'.repeat(s)}<span>${'☆'.repeat(3 - s)}</span></div>`
   };

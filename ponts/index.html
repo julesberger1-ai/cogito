@@ -314,7 +314,7 @@ function status(){if(P.P.isl.some((o,i)=>sumOf(i)!==o.k)){tip(TIP0);return 0}
   win();return 2}
 let winT=0;
 function win(){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
-  if(LM){const n=P.lvlNum,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed});syncMode();
+  if(LM){const n=P.lvlNum,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints||undefined});syncMode();
     $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les 100 niveaux !':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
     return winT=setTimeout(()=>$('win').style.display='grid',350)}

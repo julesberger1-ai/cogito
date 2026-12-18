@@ -301,10 +301,10 @@ function check(){
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();bad=new Set();hl=-1;hlLine=null;save();
   if(lvm){const s=aid?aid<=2?2:1:3;Cogito.levels.done('pixels',lvl,s);
     $('wTxt').innerHTML=`C’était ${P.name} !<br>${P.n}×${P.n} résolu en ${fmt(elapsed)}.`;$('wStars').innerHTML=Cogito.stars(s);
-    Cogito.win('pixels',{l:'Niveau '+lvl,t:elapsed});ui()}
+    Cogito.win('pixels',{l:'Niveau '+lvl,t:elapsed,h:aid||undefined});ui()}
   else{const bk='pixels.best.'+P.n,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`C’était ${P.name} ! ${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
-  $('wStars').innerHTML='';Cogito.win('pixels',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed})}
+  $('wStars').innerHTML='';Cogito.win('pixels',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed,h:aid||undefined})}
   $('win').querySelector('h2').textContent=lvm?`Niveau ${lvl} réussi`:'Bravo\u00a0!';
   $('wNext').style.display=lvm&&lvl>=NL?'none':'';$('wNext').textContent=lvm?'Niveau suivant':'Nouvelle grille';$('wLv').style.display=lvm?'':'none';
   if(lvm&&lvl>=NL)$('wTxt').innerHTML+='<br>Félicitations : les 1000 niveaux sont réussis\u00a0!';

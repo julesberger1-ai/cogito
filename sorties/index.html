@@ -362,7 +362,7 @@ function win(){
   done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
   const m=hist.length;
   if(lvm){const cap=hn===0?3:hn===1?2:1,stars=Math.min(starsOf(m,P.opt),cap),n=lvn,last=n>=Cogito.levels.N;
-    Cogito.levels.done(LG,n,stars);Cogito.win('sorties',{l:'Niveau '+n,t:elapsed});lvBar();
+    Cogito.levels.done(LG,n,stars);Cogito.win('sorties',{l:'Niveau '+n,t:elapsed,h:hn||undefined});lvBar();
     $('win').querySelector('h2').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(stars);
     $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 1000 niveaux\u00a0!':'');
     $('wNext').style.display=last?'none':'';$('wNext').textContent='Niveau suivant';$('wLev').style.display=''}
