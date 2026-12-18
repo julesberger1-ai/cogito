@@ -9,9 +9,10 @@ const wait=(ms,v)=>new Promise(r=>setTimeout(()=>r(v),ms));
 // Paquets de niveaux 101 à 1000 (<jeu>/lv/k.js) : jamais préchargés à l'installation, mis en cache à la première demande
 // dans un cache à part (LV), conservé d'une version à l'autre (contenu figé ; changer LV si on les régénère).
 const isLv=u=>/\/lv\/\d+\.js$/.test(u.pathname);
+// Jeux à 1000 niveaux (ajouter ici un jeu quand ses paquets lv/2…10 existent, et le retirer de SHORT dans cogito.js).
 // Tous les paquets sont aussi téléchargés en fond, à la demande d'une page ouverte (message 'lvSync', envoyé quand la page
 // est chargée et au calme) : jamais pendant l'installation, donc l'ouverture n'est pas ralentie ; ceux déjà en cache sont sautés.
-const LVF=[];['rois','blocs','cube','soleils','fil','pixels','parking','liens','sorties','sudoku','ponts','tubes'].forEach(g=>{for(let k=2;k<=10;k++)LVF.push('./'+g+'/lv/'+k+'.js')});
+const LVF=[];['rois','blocs','cube','soleils','fil','pixels','parking','liens','sorties'].forEach(g=>{for(let k=2;k<=10;k++)LVF.push('./'+g+'/lv/'+k+'.js')});
 let lvRun=null;
 function lvSync(){if(lvRun)return lvRun;
   lvRun=caches.open(LV).then(async c=>{const todo=[];for(const u of LVF)if(!(await c.match(u,{ignoreSearch:true})))todo.push(u);

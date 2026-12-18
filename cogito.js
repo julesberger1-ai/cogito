@@ -290,13 +290,16 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
      Une page appelle Cogito.levels.need(n, cb) avant de lire window.LEVELS[n-1] : le paquet est chargé à la demande,
      et le paquet suivant est préchargé en tâche de fond quand le joueur approche de la fin du sien. */
   function Levels() {
-    const N = 1000, CH = 100, K = g => 'cogito.lv.' + g;
+    // Nombre de niveaux par jeu : 1000 par défaut ; les jeux encore à 100 niveaux sont listés ici (retirer un jeu de
+    // la liste quand ses paquets lv/2…10 sont prêts). Cogito.levels.N = total du jeu de la page (1000 sur l'accueil).
+    const SHORT = { sudoku: 100, ponts: 100, tubes: 100 };
+    const MAX = 1000, CH = 100, K = g => 'cogito.lv.' + g, total = g => SHORT[g] || MAX;
     const has = n => !!(window.LEVELS && window.LEVELS[n - 1] != null);
     const add = (k, a) => { const L = window.LEVELS = window.LEVELS || []; for (let i = 0; i < a.length; i++) L[(k - 1) * CH + i] = a[i] };
     const src = k => k === 1 ? 'levels.js' : 'lv/' + k + '.js';
     const wait = {};
     function chunk(k, cb) {
-      if (k < 1 || k > N / CH) return cb && cb(false);
+      if (k < 1 || k > MAX / CH) return cb && cb(false);
       if (has((k - 1) * CH + 1)) return cb && cb(true);
       if (wait[k]) { cb && wait[k].push(cb); return }
       wait[k] = cb ? [cb] : [];
@@ -309,12 +312,12 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     // cb(true) quand window.LEVELS[n-1] est disponible, cb(false) si le paquet n'a pas pu être chargé (hors ligne).
     function need(n, cb) {
       const k = Math.ceil(n / CH);
-      chunk(k, ok => { if (ok && n % CH > CH - 15 && k < N / CH) idle(() => chunk(k + 1)); cb && cb(ok) });
+      chunk(k, ok => { if (ok && n % CH > CH - 15 && k < MAX / CH) idle(() => chunk(k + 1)); cb && cb(ok) });
     }
     const get = g => { const v = LS.get(K(g), null); return v && v.d ? v : { d: {}, c: 1 } };
     const stars = (g, n) => get(g).d[n] || 0;
     const count = g => Object.keys(get(g).d).length;
-    const unlocked = g => { const d = get(g).d; let u = 1; while (u < N && d[u]) u++; return u };
+    const unlocked = g => { const d = get(g).d, N = total(g); let u = 1; while (u < N && d[u]) u++; return u };
     const cur = g => Math.max(1, Math.min(Math.floor(+get(g).c) || 1, unlocked(g)));
     const setCur = (g, n) => { const v = get(g); v.c = n; LS.set(K(g), v) };
     // Niveau réussi : garde le meilleur nombre d'étoiles ; renvoie true si c'est la première réussite
@@ -330,7 +333,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .cg-lvp header button{background:var(--panel);border:0;color:var(--ink);border-radius:10px;min-width:40px;min-height:40px;font-size:18px;cursor:pointer}
 .cg-lvp .bar{height:4px;background:var(--panel2)}.cg-lvp .bar i{display:block;height:100%;background:var(--acc)}
 .cg-lvp .tb{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 2px;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:none}.cg-lvp .tb::-webkit-scrollbar{display:none}
-.cg-lvp .tb button{flex:none;background:var(--panel);border:0;border-radius:10px;min-height:36px;padding:0 12px;color:var(--ink);font:600 14px var(--font);cursor:pointer;white-space:nowrap}
+.cg-lvp .tb[hidden]{display:none}.cg-lvp .tb button{flex:none;background:var(--panel);border:0;border-radius:10px;min-height:36px;padding:0 12px;color:var(--ink);font:600 14px var(--font);cursor:pointer;white-space:nowrap}
 .cg-lvp .tb button.on{background:var(--acc);color:var(--on-acc)}.cg-lvp .tb button.full:not(.on){color:var(--acc)}.cg-lvp .tb button:disabled{opacity:.35;cursor:default}
 .cg-lvp .sc{overflow:auto;padding:4px 14px 14px;-webkit-overflow-scrolling:touch}
 .cg-lvp h4{margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
@@ -346,7 +349,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     /* Sélecteur de niveau. o : { title, cur (niveau en cours), onPick(n), section(n) → libellé du bloc de 10 niveaux commençant à n (ex. « 6×6 ») } */
     function pick(g, o) {
       o = o || {}; css();
-      const v = get(g), u = unlocked(g), c = o.cur || cur(g), nb = count(g);
+      const N = total(g), v = get(g), u = unlocked(g), c = o.cur || cur(g), nb = count(g);
       const w = document.createElement('div'); w.className = 'cg-lvp'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
       let H = Math.ceil(Math.min(c, u) / CH); // centaine affichée
       const tabs = () => { let t = ''; for (let h = 1; h <= N / CH; h++) { const a = (h - 1) * CH + 1, lk = a > u; let ok = 0; for (let n = a; n < a + CH; n++)if (v.d[n]) ok++; t += `<button data-h="${h}" class="${h === H ? 'on' : ''}${ok === CH ? ' full' : ''}"${lk ? ' disabled' : ''}>${a}–${a + CH - 1}</button>` } return t };
@@ -363,7 +366,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
         }
         return h;
       }
-      w.innerHTML = `<div><header><div><b>Niveaux · ${NAMES[g] || g}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb / N * 100}%"></i></div><div class="tb">${tabs()}</div><div class="sc"></div></div>`;
+      w.innerHTML = `<div><header><div><b>Niveaux · ${NAMES[g] || g}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb / N * 100}%"></i></div><div class="tb"${N > CH ? '' : ' hidden'}>${tabs()}</div><div class="sc"></div></div>`;
       const sc = w.querySelector('.sc'), tb = w.querySelector('.tb');
       const show = (first) => {
         sc.innerHTML = grid(); tb.innerHTML = tabs();
@@ -387,6 +390,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     /* Barre de niveau commune, sous les onglets : ‹ [Niveau 12/100 · 6×6 · ★★] › — même place et même aspect partout.
        el : conteneur (vidé et rempli) ; o : { info (texte court : taille, coups…), onPick() (ouvre le sélecteur), onGo(n) } */
     function bar(g, el, n, o) {
+      const N = total(g);
       if (!el) return; o = o || {}; el.classList.add('cg-lvbar'); el.hidden = false;
       const s = stars(g, n), u = unlocked(g);
       el.innerHTML = `<button class="pv" aria-label="Niveau précédent"${n <= 1 ? ' disabled' : ''}>‹</button>` +
@@ -396,7 +400,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       el.querySelector('.nx').onclick = () => { if (n < u && n < N) { setCur(g, n + 1); o.onGo && o.onGo(n + 1) } };
       el.querySelector('.pk').onclick = () => o.onPick ? o.onPick() : pick(g, { cur: n, onPick: o.onGo });
     }
-    return { N, CH, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, has, need };
+    return { get N() { return GID ? total(GID) : MAX }, MAX, CH, total, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, has, need };
   }
 })();
 
