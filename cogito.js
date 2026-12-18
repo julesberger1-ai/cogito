@@ -48,7 +48,7 @@
 --p1:#e0a458;--p2:#7fa2c9;--p3:#8fb89a;--p4:#c98a8a;--p5:#a69bcb;--p6:#6fb3b0;--p7:#d8c59a;--p8:#c97b5a;
 --z1:#d9c7a7;--z2:#9fb2c8;--z3:#c4abc9;--z4:#a9c1a8;--z5:#d6a99a;--z6:#a7c4c4;--z7:#c9c09a;--z8:#b3a9cf;
 --z9:#cfa7b4;--z10:#9fbfa0;--z11:#c2b29e;--z12:#a3b6d6;--z13:#d3b98f;--z14:#b7c7a1;--z15:#c7a3a3;--z16:#9ec7b8}
-html[data-theme=light]{color-scheme:light;--line:#dcd8cf;--bg:#f3f1ec;--panel:#ffffff;--panel2:#e2ded5;--ink:#1f252c;--mute:#646d78;--acc:#c2863a;--on-acc:#ffffff;--bad:#c4473e;--ok:#4f8a5c}
+html[data-theme=light]{color-scheme:light;--line:#dcd8cf;--bg:#f3f1ec;--panel:#ffffff;--panel2:#e2ded5;--ink:#1f252c;--mute:#646d78;--acc:#c2863a;--on-acc:#1c2127;--bad:#c4473e;--ok:#4f8a5c}
 body{font-family:var(--font)!important;font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:-.005em}
 button,input,select,textarea,dialog{font-family:var(--font)!important}
 h1,h2,h3,h4{letter-spacing:-.02em;font-weight:600}
@@ -60,7 +60,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .cg-arch{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1.5px solid var(--acc);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:16px}
 .cg-arch a{color:var(--ink);font-weight:600;white-space:nowrap;min-height:36px;display:flex;align-items:center}
 .cg-modes{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--panel);border-radius:13px;padding:3px;margin:0 0 8px!important}
-.cg-modes button{background:transparent!important;border:0!important;border-radius:10px!important;min-height:40px!important;color:var(--mute)!important;font-weight:600!important;font-size:16px!important;padding:0 4px!important;position:relative}
+.cg-modes button{background:transparent!important;border:0!important;border-radius:10px!important;min-height:44px!important;color:var(--mute)!important;font-weight:600!important;font-size:16px!important;padding:0 4px!important;position:relative}
 .cg-modes button[aria-pressed=true]{background:var(--acc)!important;color:var(--on-acc)!important}
 .cg-modes button.cg-ok::after{content:'✓';margin-left:5px;color:var(--ok);font-weight:700}
 .cg-modes button.cg-ok[aria-pressed=true]::after{color:var(--on-acc)}
@@ -206,6 +206,32 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     (document.body || document.documentElement).appendChild(t);
   }
 
+  // Jeux, dans l'ordre de l'accueil
+  const NAMES = { rois: 'Rois', cube: 'Cube', blocs: 'Blocs', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties', sudoku: 'Sudoku', ponts: 'Ponts', tubes: 'Tubes' };
+
+  /* ---------- Sauvegarde de la progression (fichier) ----------
+     Toutes les clés de l'app : « cogito.* » et « <jeu>.* » (les autres clés du même site ne sont pas touchées). */
+  const OWN = new RegExp('^(cogito|rois2|' + Object.keys(NAMES).join('|') + ')\\.');
+  function backup() {
+    const d = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (OWN.test(k)) d[k] = localStorage.getItem(k) } } catch (e) { }
+    return { app: 'cogito', v: 1, at: new Date().toISOString(), d };
+  }
+  // Remplace la progression par celle du fichier ; renvoie le nombre de clés restaurées (0 si le fichier n'est pas valide)
+  function restore(o) {
+    if (!o || o.app !== 'cogito' || !o.d || typeof o.d !== 'object') return 0;
+    const E = Object.entries(o.d).filter(([k, v]) => OWN.test(k) && typeof v === 'string');
+    if (!E.length) return 0;
+    try {
+      const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (OWN.test(k)) old.push(k) }
+      old.forEach(k => localStorage.removeItem(k));
+      E.forEach(([k, v]) => localStorage.setItem(k, v));
+    } catch (e) { return 0 }
+    return E.length;
+  }
+  // Demande au navigateur de ne pas effacer les données de l'app quand le téléphone manque de place
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }) } catch (e) { }
+
   window.Cogito = {
     day, arch: () => arch, realToday, shift, toDate, num, FIRST,
     dateLabel: () => label(day()), label,
@@ -219,7 +245,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     // Teinte sombre d'une couleur (fond de zone sur le thème ardoise) : mélange avec la couleur des cases
     tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') },
     levels: Levels(),
-    NAMES: { rois: 'Rois', blocs: 'Blocs', cube: 'Cube', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties' },
+    NAMES, backup, restore,
     // Étoiles d'un niveau réussi, même présentation dans tous les jeux (écran de victoire)
     stars: s => `<div class="cg-stars" aria-label="${s} étoile${s > 1 ? 's' : ''} sur 3">${'★'.repeat(s)}<span>${'☆'.repeat(3 - s)}</span></div>`
   };
@@ -234,6 +260,26 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markDaily); else markDaily();
   addEventListener('cogito:win', markDaily);
+  // Dernier jeu ouvert : l'accueil propose de le reprendre
+  if (GID && NAMES[GID]) LS.set('cogito.last', GID);
+
+  /* Après une grille du jour réussie : lien vers le prochain défi du jour pas encore fait, dans l'écran de victoire */
+  const nxCss = document.createElement('style');
+  nxCss.textContent = '.cg-next{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:6px;border-radius:14px;border:1.5px solid var(--acc);color:var(--acc);font-weight:600;text-decoration:none;padding:0 10px}';
+  document.head.appendChild(nxCss);
+  addEventListener('cogito:win', ev => {
+    document.querySelectorAll('.cg-next').forEach(x => x.remove());
+    const e = ev.detail, box = document.querySelector('#win>div');
+    if (!box || !e || e.pd !== realToday()) return;
+    const d = doneOn(realToday()), ids = Object.keys(NAMES), k = ids.indexOf(GID);
+    const nx = ids.slice(k + 1).concat(ids.slice(0, Math.max(k, 0))).find(g => !d[g]);
+    const a = document.createElement('a'); a.className = 'cg-next';
+    if (nx) { a.href = '../' + nx + '/'; a.textContent = 'Défi suivant : ' + NAMES[nx] + ' ›' }
+    else { a.href = '../'; a.textContent = 'Tous les défis du jour sont faits ✓' }
+    box.appendChild(a);
+  });
+  // le lien ne doit pas rester sur l'écran de victoire d'une autre partie (niveau, grille libre)
+  addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('#win button')) document.querySelectorAll('.cg-next').forEach(x => x.remove()) }, true);
 
   /* ---------- Mode Niveaux : 1000 niveaux fixes par jeu, difficulté croissante ----------
      Progression : localStorage 'cogito.lv.<jeu>' = { d: { "n": étoiles (1 à 3) }, c: dernier niveau ouvert }.
@@ -269,7 +315,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     const stars = (g, n) => get(g).d[n] || 0;
     const count = g => Object.keys(get(g).d).length;
     const unlocked = g => { const d = get(g).d; let u = 1; while (u < N && d[u]) u++; return u };
-    const cur = g => Math.max(1, Math.min(get(g).c || 1, unlocked(g)));
+    const cur = g => Math.max(1, Math.min(Math.floor(+get(g).c) || 1, unlocked(g)));
     const setCur = (g, n) => { const v = get(g); v.c = n; LS.set(K(g), v) };
     // Niveau réussi : garde le meilleur nombre d'étoiles ; renvoie true si c'est la première réussite
     const done = (g, n, s) => { const v = get(g), first = !v.d[n]; v.d[n] = Math.max(v.d[n] || 0, Math.min(3, s || 1)); LS.set(K(g), v); return first };
@@ -317,7 +363,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
         }
         return h;
       }
-      w.innerHTML = `<div><header><div><b>Niveaux · ${(window.Cogito && Cogito.NAMES[g]) || g}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb / N * 100}%"></i></div><div class="tb">${tabs()}</div><div class="sc"></div></div>`;
+      w.innerHTML = `<div><header><div><b>Niveaux · ${NAMES[g] || g}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb / N * 100}%"></i></div><div class="tb">${tabs()}</div><div class="sc"></div></div>`;
       const sc = w.querySelector('.sc'), tb = w.querySelector('.tb');
       const show = (first) => {
         sc.innerHTML = grid(); tb.innerHTML = tabs();
@@ -362,6 +408,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   const SUN = { f: '#2c343e', x: '●', c: '#e0a458' }, MOON = { f: '#2c343e', x: '■', c: '#b9c0c8' };
   const PX = { '.': { f: E }, '#': { f: GOLD }, x: { f: E, x: '✕', c: '#9aa3ad' } };
   const PXFILL = { f: GOLD };
+  const SD = n => ({ f: '#2c343e', x: String(n), c: '#e6e8eb' }), PN = n => ({ f: '#3a4452', x: String(n), c: '#e8ecef' });
   // Pas : [titre, texte, tâche facultative]. Tâche « tap » : toucher les bonnes cases ; « path » : tracer un chemin.
   const T = {
     pixels: [
@@ -429,6 +476,30 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['Assez large ?', 'Le bloc vert fait 3 cases de large. Laquelle des deux portes vertes peut le laisser passer ? Touchez-la.',
         { g: ['GG--', '....', 'ggg.', '....', '-GGG'], L: { '-': { f: '#313a45' }, G: { f: GREEN, x: '◆', c: '#1c2127' }, g: { f: GREEN }, '.': { f: E } }, tg: [[4, 1], [4, 2], [4, 3]], any: true, grp: [[[4, 1], [4, 2], [4, 3]]], no: 'Trop étroite : 2 cases pour un bloc de 3 de large.', noE: 'Touchez une porte (bande verte au bord).', ok: 'Oui, celle du bas fait 3 cases. Il faut d’abord glisser le bloc d’une case vers la droite pour qu’il soit bien en face, puis le descendre.' }],
       ['Dans le jeu', 'Glissez un bloc du doigt : il suit votre doigt case par case et sort dès qu’il pousse contre une porte de sa couleur assez large. Toucher un bloc qui peut sortir le fait sortir directement. Le nombre minimal de coups est affiché : 3 étoiles si vous l’atteignez. « Indice » montre le meilleur coup suivant.']
+    ],
+    sudoku: [
+      ['Le principe', 'Remplissez la grille : chaque ligne, chaque colonne et chaque bloc (le cadre épais) contient chaque chiffre une seule fois. Ici la grille est petite, de 1 à 4 ; la vraie grille va de 1 à 9.'],
+      ['Le chiffre manquant', 'Le bloc en haut à gauche contient déjà 1, 2 et 3. Il lui manque le 4 : touchez la case vide de ce bloc pour l’y poser.',
+        { g: ['12..', '3...', '....', '....'], L: { 1: SD(1), 2: SD(2), 3: SD(3), '.': { f: E } }, tg: [[1, 1]], put: { f: '#2c343e', x: '4', c: GOLD }, no: 'Pas celle-ci : cherchez la case vide du bloc en haut à gauche.', ok: 'Oui : un bloc contient chaque chiffre une fois, et il manquait le 4.' }],
+      ['Une seule place possible', 'Où peut aller le 1 dans la dernière ligne ? Il est déjà dans trois des quatre colonnes : une seule case reste possible. Touchez-la.',
+        { g: ['.1..', '...1', '1...', '....'], L: { 1: SD(1), '.': { f: E } }, tg: [[3, 2]], put: { f: '#2c343e', x: '1', c: GOLD }, no: 'Non : le 1 est déjà dans la colonne de cette case. Cherchez la colonne qui n’en a pas.', ok: 'Exact : c’est la technique du « chiffre caché », la plus utile au Sudoku.' }],
+      ['Dans le jeu', 'Touchez une case, puis un chiffre. Maintenez un chiffre appuyé pour le garder actif et remplir plusieurs cases. Le crayon « Notes » sert à noter les chiffres possibles ; « Indice » explique la prochaine déduction (il est compté dans votre résultat).']
+    ],
+    ponts: [
+      ['Le principe', 'Chaque île porte un nombre : c’est le nombre de ponts qui doivent en partir. On relie les îles en ligne droite, par un ou deux ponts, sans jamais croiser un autre pont. À la fin, toutes les îles doivent former un seul ensemble. Dans le jeu, on glisse le doigt d’une île vers sa voisine : une fois pour un pont, deux fois pour un pont double, trois fois pour l’enlever.'],
+      ['Une seule voisine', 'Ce 2 n’a qu’une voisine : tous ses ponts vont vers elle, donc deux ponts. Touchez les cases entre les deux îles pour tracer le pont double.',
+        { g: ['2...2'], L: { '.': { f: E }, 2: PN(2) }, tg: [[0, 1], [0, 2], [0, 3]], put: { f: GOLD, x: '═', c: '#161a1f' }, no: 'Les ponts se tracent sur les cases vides entre les deux îles.', ok: 'Oui : une île qui n’a qu’une voisine lui envoie tous ses ponts (au plus deux).' }],
+      ['Quatre voisines', 'Le 4 du centre a quatre voisines, qui sont toutes des 1 : chacune ne reçoit qu’un pont. Tracez les quatre ponts.',
+        { g: ['..1..', '.....', '1.4.1', '.....', '..1..'], L: { '.': { f: E }, 1: PN(1), 4: PN(4) }, tg: [[1, 2], [2, 1], [2, 3], [3, 2]], put: { f: GOLD }, no: 'Seules les cases entre le 4 et ses voisines portent un pont.', ok: 'Parfait : un pont du 4 vers chaque 1, tout est complet et relié.' }],
+      ['Ne pas isoler un groupe', 'Les deux 1 du haut ne peuvent pas être reliés entre eux : ils formeraient un groupe isolé, séparé des 2. Chaque 1 va donc vers le 2 en dessous, et les deux 2 se relient. Tracez les trois ponts.',
+        { g: ['1.1', '...', '2.2'], L: { '.': { f: E }, 1: PN(1), 2: PN(2) }, tg: [[1, 0], [1, 2], [2, 1]], put: { f: GOLD }, no: 'Pas de pont entre les deux 1 : ils se retrouveraient seuls, séparés du reste.', ok: 'Exact. Toutes les îles sont reliées en un seul ensemble : c’est la règle d’or de ce jeu.' }]],
+    tubes: [
+      ['Le principe', 'Des tubes contiennent des doses de couleur mélangées. Touchez un tube, puis un autre : les doses de même couleur qui sont au sommet du premier sont versées dans le second. Le but : que chaque tube soit vide ou d’une seule couleur.'],
+      ['Qui est versé ?', 'Touchez le tube de gauche pour le verser dans celui de droite. Quelles doses vont partir ? Touchez-les : ce sont toutes les doses de même couleur au sommet, tant qu’il y a de la place.',
+        { g: ['b.', 'b.', 'rb', 'rr'], L: { b: { f: '#7fa2c9', x: '●', c: '#1c2127' }, r: { f: '#c97b5a', x: '■', c: '#1c2127' }, '.': { f: E } }, tg: [[0, 0], [1, 0]], put: { f: E, x: '↗', c: '#e0a458' }, no: 'Pas celle-ci : seules partent les doses du sommet qui ont la même couleur.', noE: 'Case vide : touchez les doses du tube de gauche.', ok: 'Oui : les deux bleus partent sur le bleu, le rouge reste. Le tube de droite avait 2 places libres, c’est juste assez.' }],
+      ['Libérer le fond', 'Le tube de gauche cache du rouge sous un bleu. Versez le bleu sur l’autre bleu : touchez, dans le tube de droite, la case où il va arriver.',
+        { g: ['b.', 'r.', 'r.', 'rb'], L: { b: { f: '#7fa2c9', x: '●', c: '#1c2127' }, r: { f: '#c97b5a', x: '■', c: '#1c2127' }, '.': { f: E } }, tg: [[2, 1]], put: { f: '#7fa2c9', x: '●', c: '#1c2127' }, no: 'Visez la première case libre du tube de droite, juste au-dessus du bleu.', ok: 'Voilà : le rouge est libéré. Les tubes vides sont vos meilleurs alliés.' }],
+      ['Dans le jeu', 'Un petit symbole distingue chaque couleur. « Annuler » revient en arrière sans limite ; « Indice » explique le meilleur coup. Chaque niveau affiche un nombre de coups de référence : 3 étoiles si vous l’égalez.']
     ],
     cube: [
       ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],

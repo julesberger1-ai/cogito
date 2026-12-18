@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tubes · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<meta name="theme-color" content="#1c2127">
+<script src="../cogito.js"></script>
+<script src="levels.js"></script>
+<script src="grilles.js"></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,.tube:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv .s{display:none}
+@media (max-width:359px){.lv .f{display:none}.lv .s{display:inline}}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:var(--panel2)}
+.stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:16px}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+#wrap{position:relative}
+/* Plateau : carré, tubes sur 1 ou 2 rangées ; --tw largeur d’un tube, --dh hauteur d’une dose, calculées par layout() */
+#board{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--rg,0);background:var(--board);border-radius:16px;padding:6px;touch-action:manipulation}
+.row{display:flex;justify-content:center;align-items:flex-end;gap:var(--g,8px)}
+.tube{position:relative;width:var(--tw);height:calc(var(--dh)*4 + 14px);border:1.5px solid color-mix(in srgb,var(--mute) 75%,transparent);border-top-color:transparent;border-radius:0 0 calc(var(--tw)/2) calc(var(--tw)/2);background:var(--cell);padding:3px;display:flex;flex-direction:column-reverse;gap:2px;cursor:pointer;transition:transform .12s ease-out,border-color .12s;touch-action:manipulation}
+.tube::before{content:'';position:absolute;left:-1.5px;right:-1.5px;top:-1px;height:3px;border:1.5px solid color-mix(in srgb,var(--mute) 75%,transparent);border-bottom:0;border-radius:4px 4px 0 0;pointer-events:none}
+.tube.sel{transform:translateY(-10px);border-color:var(--acc)}
+.tube.sel::before{border-color:var(--acc)}
+.tube.ok{border-color:var(--ok);cursor:default}
+.tube.ok::before{border-color:var(--ok)}
+.tube.hs{outline:2px solid var(--acc);outline-offset:3px}
+.tube.hd{outline:2px dashed var(--acc);outline-offset:3px}
+.tube.no{animation:shake .26s}
+.d{flex:0 0 var(--dh);height:var(--dh);border-radius:6px;background:var(--c);display:grid;place-items:center}
+.d:first-child{border-radius:6px 6px calc(var(--tw)/2 - 5px) calc(var(--tw)/2 - 5px)}
+.d svg{width:46%;height:46%;max-height:60%;display:block}
+.d.up{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.d.in{animation:drop .2s ease-out}
+.cap{position:absolute;left:50%;top:-9px;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--ok);color:var(--on-acc);font:700 13px/20px var(--font);text-align:center;pointer-events:none;z-index:2}
+@keyframes drop{0%{transform:translateY(calc(var(--dh)*-1.6));opacity:.25}100%{transform:none;opacity:1}}
+@keyframes shake{0%,100%{translate:0}25%{translate:-4px}75%{translate:4px}}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(28,33,39,.82);border-radius:16px;font-size:22px}
+#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Tubes</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
+<div class="lv" id="lv"></div>
+<div class="stat"><span>Coups : <b id="mv">0</b></span><span>Référence : <b id="par">–</b></span></div>
+<div id="wrap"><div id="board" aria-label="Tubes"></div><div id="busy">Préparation…</div></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bClear" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>Recommencer</button>
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+</div>
+<details class="help"><summary>Règles et niveaux</summary>
+<ul>
+<li>Touchez un tube, puis un autre : les doses de même couleur qui sont au sommet du premier sont versées dans le second.</li>
+<li>On peut verser dans un tube vide, ou sur une dose de la même couleur, tant qu’il reste de la place (4 doses par tube).</li>
+<li>But : que chaque tube soit vide ou rempli d’une seule couleur. Un petit symbole distingue les couleurs proches.</li>
+<li>Le nombre de coups de référence est le minimum trouvé par l’ordinateur.</li>
+</ul>
+<p><b>Niveaux</b> : 100 configurations fixes, de plus en plus difficiles (de 2 à 10 couleurs). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ au nombre de coups de référence ou moins, 2★ jusqu’à 25 % de plus, 1★ au-delà ; un indice limite à 2★, deux indices ou plus à 1★.</p>
+<p>Chaque configuration a été vérifiée : elle peut toujours être résolue depuis le départ. Si vous vous bloquez, « Annuler » vous ramène en arrière ; « Indice » explique le meilleur coup.</p>
+</details>
+</main>
+<div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle partie</button><button class="s2" id="wClose">Admirer le plateau</button></div></div>
+
+<script type="text/plain" id="core">
+// Noyau : règles, solveur (A* borné, recherche en faisceau) et explication des coups. Tubes = chaînes, du fond vers le sommet.
+const CAP=4;
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,R){for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const uni=a=>{for(let i=1;i<a.length;i++)if(a[i]!==a[0])return false;return true};
+const full=a=>a.length===CAP&&uni(a);
+const isWon=S=>S.every(a=>!a||full(a));
+const keyOf=S=>S.slice().sort().join(',');
+// nombre de doses versées de i vers j (0 = coup impossible)
+function nPour(S,i,j){const a=S[i],b=S[j];if(i===j||!a)return 0;const n=a.length,c=a[n-1];if(b&&b[b.length-1]!==c)return 0;let k=1;while(k<n&&a[n-1-k]===c)k++;return Math.min(k,CAP-b.length)}
+function doMove(S,i,j,k){const T=S.slice(),a=S[i];T[i]=a.slice(0,a.length-k);T[j]=S[j]+a.slice(a.length-k);return T}
+// y a-t-il au moins un coup possible (hors tubes terminés) ?
+function canMove(S){for(let i=0;i<S.length;i++)if(S[i]&&!full(S[i]))for(let j=0;j<S.length;j++)if(nPour(S,i,j))return true;return false}
+// coups utiles pour la recherche : on écarte les coups équivalents ou inutiles (même résultat à un échange de tubes près)
+function movesOf(S){const out=[];
+  for(let i=0;i<S.length;i++){const a=S[i];if(!a||full(a))continue;const ua=uni(a);let vide=false;
+    for(let j=0;j<S.length;j++){const b=S[j];if(j===i)continue;
+      if(!b){if(ua||vide)continue;vide=true}
+      else if(ua&&j<i&&b.length===a.length&&uni(b)&&b[0]===a[0])continue;
+      const k=nPour(S,i,j);if(k)out.push([i,j,k])}}
+  return out}
+// minorant du nombre de coups : un coup ne verse qu’une série ; chaque série au-dessus du fond doit bouger, et chaque fond en double aussi
+function hOf(S){let h=0;const bot={};for(const a of S){if(!a)continue;let r=1;for(let i=1;i<a.length;i++)if(a[i]!==a[i-1])r++;h+=r-1;bot[a[0]]=(bot[a[0]]||0)+1}
+  for(const c in bot)h+=bot[c]-1;return h}
+function pathOf(nd){const p=[];for(;nd.p;nd=nd.p)p.push(nd.m);return p.reverse()}
+// Recherche en faisceau : rapide, donne une bonne solution (pas forcément la plus courte). Renvoie la liste des coups ou null.
+function beam(S0,W,seed,ms){const R=rng(seed),seen=new Set([keyOf(S0)]),T0=ms?performance.now():0;let layer=[{S:S0,p:null,m:null,h:0}];
+  if(isWon(S0))return[];
+  for(let d=0;d<300;d++){const nxt=[];
+    for(const nd of layer){if(ms&&performance.now()-T0>ms)return null;
+      for(const m of movesOf(nd.S)){const T=doMove(nd.S,m[0],m[1],m[2]),k=keyOf(T);if(seen.has(k))continue;seen.add(k);
+        const c={S:T,p:nd,m,h:hOf(T)+R()*.9};if(isWon(T))return pathOf(c);nxt.push(c)}}
+    if(!nxt.length)return null;
+    if(nxt.length>W){nxt.sort((a,b)=>a.h-b.h);nxt.length=W}
+    layer=nxt}
+  return null}
+// A* pondéré (w=1 : optimal). o={w,max (nœuds),ms}. Renvoie {path, exact} ; path=null si rien trouvé ; dead=true si l’espace est épuisé (position sans issue)
+function astar(S0,o){const w=o.w||1,max=o.max||1e6,T0=o.ms?performance.now():0;
+  if(isWon(S0))return{path:[],exact:true};
+  const N=[{S:S0,g:0,p:null,m:null}],best=new Map([[keyOf(S0),0]]),H=[];
+  const push=(f,i)=>{H.push([f,i]);let c=H.length-1;while(c>0){const q=(c-1)>>1;if(H[q][0]<=H[c][0])break;[H[q],H[c]]=[H[c],H[q]];c=q}};
+  const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let c=0;for(;;){let a=2*c+1,b=a+1,m=c;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===c)break;[H[m],H[c]]=[H[c],H[m]];c=m}}return t};
+  push(w*hOf(S0),0);let cnt=0;
+  while(H.length){const[,i]=pop(),nd=N[i];
+    if(nd.dead)continue;
+    if(++cnt>max||(o.ms&&(cnt&127)===0&&performance.now()-T0>o.ms))return{path:null,exact:false,dead:false};
+    for(const m of movesOf(nd.S)){const T=doMove(nd.S,m[0],m[1],m[2]),g=nd.g+1;
+      if(isWon(T))return{path:pathOf({S:T,p:nd,m}),exact:w===1};
+      const k=keyOf(T),old=best.get(k);if(old!==undefined&&old<=g)continue;best.set(k,g);
+      N.push({S:T,g,p:nd,m});push(g+w*hOf(T)-g*1e-4,N.length-1)}}
+  return{path:null,exact:false,dead:true}}
+</script>
+<script>
+{
+const E=new Function(document.getElementById('core').textContent+';return{rng,shuffle,beam,astar,nPour,doMove,canMove,isWon,full,CAP}')();
+const {rng,shuffle,beam,astar,nPour,doMove,canMove,isWon,full,CAP}=E;
+const LVS=[{name:'Facile',c:4},{name:'Moyen',c:6},{name:'Difficile',c:8},{name:'Expert',c:10}];
+// 10 couleurs : les 8 du thème + gris clair et bleu profond ; chacune a son symbole (pour les teintes proches et le daltonisme)
+const COL=[...Cogito.PAL,'#b9c0c8','#4f6db5'];
+const NOM=['l’ambre','le bleu','le vert','le rose','le violet','le turquoise','le sable','le corail','le gris','le marine'];
+const star=(()=>{let d='';for(let k=0;k<10;k++){const r=k%2?.26:.66,a=(-90+k*36)*Math.PI/180;d+=(k?'L':'M')+(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)}return'<path d="'+d+'z"/>'})();
+const SYM=['<circle r=".5"/>','<path d="M0-.58.55.42H-.55z"/>','<rect x="-.45" y="-.45" width=".9" height=".9" rx=".08"/>','<path d="M0-.6.6 0 0 .6-.6 0z"/>','<path d="M-.18-.58h.36v.4h.4v.36h-.4v.4h-.36v-.4h-.4v-.36h.4z"/>',star,'<path d="M-.5-.5.5.5M.5-.5-.5.5" stroke-width=".26" fill="none"/>','<circle r=".46" fill="none" stroke-width=".24"/>','<path d="M-.58-.45H.58L0 .55z"/>','<path d="M-.6-.18h1.2v.36h-1.2z"/>'];
+const SVG=SYM.map(s=>`<svg viewBox="-1 -1 2 2" aria-hidden="true"><g fill="rgba(22,26,31,.55)" stroke="rgba(22,26,31,.55)" stroke-width="0">${s}</g></svg>`);
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const G='tubes',TIP0='Touchez un tube, puis un autre pour y verser les doses du dessus. Chaque tube doit finir vide ou d’une seule couleur.';
+let lv=Math.min(store.get('tubes.lv',0),LVS.length-1),daily=store.get('tubes.daily',true)!==false,LM=store.get('tubes.lm',false)===true;
+let P=null,S=[],hist=[],bak=null,hints=0,t0=0,elapsed=0,tick=null,done=false,sel=-1,hint=null,winT=0,anim=null;
+$('date').textContent=Cogito.dateLabel();
+function tip(h){$('tip').innerHTML=h}
+const pool=l=>(window.POOL||[])[l]||[];
+const parse=q=>{const k=q.indexOf('|');return{par:+q.slice(0,k),T:q.slice(k+1).split(' ').map(x=>x==='-'?'':x)}};
+// Variété : permutation des couleurs (parmi les 8 premières tant qu’il y en a ≤ 8) et de l’ordre des tubes, selon une graine
+function permute(T,seed,ordre){const R=rng(seed),nc=Math.max(...T.map(a=>a?Math.max(...[...a].map(x=>x.charCodeAt(0)-97)):0))+1;
+  const pm=shuffle([...Array(nc>8?10:8).keys()],R),out=T.map(a=>[...a].map(x=>String.fromCharCode(97+pm[x.charCodeAt(0)-97])).join(''));
+  return ordre?shuffle(out,R):out}
+
+// ---- Choix de la difficulté et des modes ----
+function renderLv(){$('lv').innerHTML=LVS.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.c} <span class="f">couleurs</span><span class="s">coul.</span></small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('tubes.lv',lv);renderLv();load()};
+function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
+  $('cgLv').hidden=!LM;if(LM&&window.LEVELS){const n=Cogito.levels.cur(G),q=parse(window.LEVELS[n-1]);Cogito.levels.bar(G,$('cgLv'),n,{info:nbCoul(q.T)+' couleurs',onPick:pickLv,onGo:()=>load()})}}
+const nbCoul=T=>new Set(T.join('')).size;
+function leaveLM(){if(LM){LM=false;store.set('tubes.lm',false);syncMode()}}
+function setMode(d){leaveLM();daily=d;store.set('tubes.daily',d);syncMode();load()}
+$('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{
+  if(LM||daily||done||!hist.length||armed){clearTimeout(armed);armed=0;return newGame()}
+  tip('<b>Nouvelle partie ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
+function pickLv(){pauseSave();Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{const a=nbCoul(parse(window.LEVELS[n-1]).T),b=nbCoul(parse(window.LEVELS[n+8]).T);return a===b?a+' couleurs':a+' à '+b+' couleurs'},
+  onPick:n=>{if(!LM){LM=true;store.set('tubes.lm',true)}syncMode();load()},onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
+$('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('tubes.lm',true);syncMode();load()}};
+
+// ---- Chargement d’une partie ----
+const key=()=>P.key;
+function dIdx(l){const R=rng(Cogito.day()*10+l+7);R();return Math.floor(R()*pool(l).length)}
+function pick(l){const L=pool(l),seen=new Set(store.get('tubes.seen.'+l,[])),di=dIdx(l),c=[];
+  for(let i=0;i<L.length;i++)if(i!==di&&!seen.has(i))c.push(i);
+  if(!c.length){store.set('tubes.seen.'+l,[]);for(let i=0;i<L.length;i++)if(i!==di)c.push(i)}
+  return c[Math.floor(Math.random()*c.length)]}
+function pauseSave(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}}
+function load(){pauseSave();clearTimeout(winT);clearInterval(tick);$('win').style.display='none';
+  if(!window.LEVELS||!window.POOL||!pool(lv).length){$('busy').style.display='grid';return setTimeout(load,60)}
+  $('busy').style.display='none';
+  if(LM){const n=Cogito.levels.cur(G),q=parse(window.LEVELS[n-1]);
+    P={par:q.par,T:permute(q.T,n*7919,false),key:'tubes.p.L'+n,lvl:n}}
+  else if(daily){const i=dIdx(lv),q=parse(pool(lv)[i]),seed=Cogito.day()*10+lv+3;P={par:q.par,T:permute(q.T,seed,true),key:'tubes.p.'+lv+'.'+i+'.'+seed,idx:i,lvl:lv}}
+  else{const ck='tubes.cur.'+lv;let c=store.get(ck,null);if(!c||!(c.i<pool(lv).length)){c={i:pick(lv),s:(Math.random()*1e9)|0};store.set(ck,c)}
+    const q=parse(pool(lv)[c.i]);P={par:q.par,T:permute(q.T,c.s,true),key:'tubes.p.'+lv+'.'+c.i+'.'+c.s,idx:c.i,lvl:lv}}
+  const sv=store.get(key(),null);
+  S=sv&&Array.isArray(sv.S)&&sv.S.length===P.T.length?sv.S:P.T.slice();
+  hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;
+  bak=null;sel=-1;hint=null;anim=null;syncMode();
+  tip(done?(LM?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Partie déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
+  draw();stats();startTimer();blocked()}
+function newGame(){leaveLM();const s=store.get('tubes.seen.'+lv,[]);if(!daily&&P&&P.lvl===lv&&P.idx!=null&&!s.includes(P.idx)){s.push(P.idx);store.set('tubes.seen.'+lv,s)}
+  store.set('tubes.cur.'+lv,{i:pick(lv),s:(Math.random()*1e9)|0});if(daily)setMode(false);else load()}
+
+// ---- Chrono et sauvegarde ----
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showTime(){$('timer').textContent=fmt(elapsed)}
+function save(){if(P)store.set(key(),{S,hist,el:elapsed,done,h:hints})}
+function stats(){$('mv').textContent=hist.length;$('par').textContent=P?P.par:'–'}
+
+// ---- Rendu ----
+function layout(){const b=$('board'),W=b.clientWidth-12;if(W<=0||!S.length)return;
+  const n=S.length,rows=n<=6?1:2,per=Math.ceil(n/rows),gap=n<=4?18:8,rg=rows>1?24:0;
+  const tw=Math.max(30,Math.min(64,Math.floor((W-(per-1)*gap-4)/per))),H=W-(rows-1)*rg-rows*20;
+  const dh=Math.max(14,Math.min(tw-8,Math.floor((H/rows-14)/4)));
+  b.style.setProperty('--tw',tw+'px');b.style.setProperty('--dh',dh+'px');b.style.setProperty('--g',gap+'px');b.style.setProperty('--rg',rg+'px');return per}
+function draw(){const per=layout();if(!per)return;const n=S.length;let h='';
+  const run=sel>=0?topRun(S[sel]):0;
+  for(let i=0;i<n;i++){if(i%per===0)h+='<div class="row">';
+    const a=S[i],ok=full(a),cl='tube'+(i===sel?' sel':'')+(ok?' ok':'')+(hint&&hint.i===i?' hs':'')+(hint&&hint.j===i?' hd':'');
+    let d='';for(let k=0;k<a.length;k++){const c=a.charCodeAt(k)-97,up=i===sel&&k>=a.length-run,nw=anim&&anim.j===i&&k>=a.length-anim.k;
+      d+=`<div class="d${up?' up':''}${nw?' in':''}" style="--c:${COL[c]}">${SVG[c]}</div>`}
+    h+=`<div class="${cl}" data-i="${i}" role="button" tabindex="0" aria-label="Tube ${i+1}${ok?', terminé':a?', '+a.length+' dose'+(a.length>1?'s':''):', vide'}">${d}${ok?'<i class="cap">✓</i>':''}</div>`;
+    if(i%per===per-1||i===n-1)h+='</div>'}
+  $('board').innerHTML=h;anim=null}
+const topRun=a=>{let k=0;while(k<a.length&&a[a.length-1-k]===a[a.length-1])k++;return k};
+window.addEventListener('resize',()=>{if(P)draw()});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(P)draw()}).observe($('board'));
+function shake(i){const el=$('board').querySelector(`.tube[data-i="${i}"]`);if(el){el.classList.remove('no');void el.offsetWidth;el.classList.add('no')}}
+
+// ---- Jeu ----
+const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}};
+function tap(i){if(done||!P)return;
+  if(full(S[i])){shake(i);tip('Ce tube est <b>terminé</b> : il n’a plus besoin d’être touché.');return}
+  if(sel<0){if(!S[i]){shake(i);tip('Ce tube est vide : touchez d’abord un tube qui contient des doses.');return}sel=i;hint=null;draw();return}
+  if(sel===i){sel=-1;draw();return}
+  const k=nPour(S,sel,i);
+  if(!k){shake(i);tip(S[i].length>=CAP?'Ce tube est <b>plein</b>.':'On verse dans un tube vide, ou sur une dose de <b>la même couleur</b>.');
+    sel=S[i]&&!full(S[i])?i:-1;draw();return}
+  hist.push([sel,i,k]);S=doMove(S,sel,i,k);anim={j:i,k};sel=-1;hint=null;draw();vib();afterMove()}
+function afterMove(){stats();save();tip(TIP0);if(isWon(S))return win();blocked()}
+function blocked(){if(!done&&!canMove(S))tip('<b>Plus aucun coup possible.</b> Touchez « Annuler » pour revenir en arrière.')}
+let downI=-1;
+$('board').addEventListener('pointerdown',e=>{const t=e.target.closest('.tube');downI=t?+t.dataset.i:-1});
+$('board').addEventListener('pointerup',e=>{const t=e.target.closest('.tube'),i=t?+t.dataset.i:-1;if(i<0||i!==downI)return;downI=-1;tap(i)});
+$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('.tube');if(t){e.preventDefault();tap(+t.dataset.i)}});
+$('bUndo').onclick=()=>{if(done)return;sel=-1;hint=null;
+  if(hist.length){const[i,j,k]=hist.pop(),a=S[j];S=S.slice();S[j]=a.slice(0,a.length-k);S[i]=S[i]+a.slice(a.length-k);draw();stats();save();tip(TIP0);blocked()}
+  else if(bak){S=bak.S;hist=bak.hist;bak=null;draw();stats();save();tip(TIP0)}else draw()};
+$('bClear').onclick=()=>{if(done||!hist.length)return;bak={S,hist};S=P.T.slice();hist=[];sel=-1;hint=null;draw();stats();save();tip('Plateau remis au départ. « Annuler » le rétablit.')};
+
+// ---- Indice : meilleur coup trouvé depuis la position actuelle, avec une phrase d’explication ----
+function findMove(T){if(!canMove(T))return{dead:true};
+  let a=astar(T,{w:1,max:6e5,ms:150});if(a.path)return{m:a.path[0]};if(a.dead)return{dead:true};
+  a=astar(T,{w:2,max:6e5,ms:120});if(a.path)return{m:a.path[0]};if(a.dead)return{dead:true};
+  for(const W of[40,200]){const b=beam(T,W,1,120);if(b&&b.length)return{m:b[0]}}return{}}
+const de=n=>n.startsWith('l’')?'de '+n:n.replace(/^le /,'du ');
+function why(T,[i,j,k]){const c=NOM[T[i].charCodeAt(T[i].length-1)-97],U=doMove(T,i,j,k),below=U[i]?NOM[U[i].charCodeAt(U[i].length-1)-97]:'';
+  if(full(U[j]))return `ce coup complète le tube ${de(c)}.`;
+  if(!U[i])return 'ce coup vide un tube, qui devient disponible pour la suite.';
+  if(!T[j])return `libérez ${below} du dessous en mettant ${c} dans le tube vide.`;
+  return `regroupez ${c} sur le même tube pour libérer ${below} du dessous.`}
+$('bHint').onclick=()=>{if(done||!P)return;sel=-1;const r=findMove(S);
+  if(r.dead){hint=null;draw();return tip('<b>Cette position est bloquée.</b> Touchez « Annuler » pour revenir quelques coups en arrière.')}
+  if(!r.m){hint=null;draw();return tip('Je ne trouve pas de suite rapide à cette position : essayez « Annuler » quelques coups.')}
+  hints++;save();const[i,j]=r.m;hint={i,j};draw();
+  tip(`<b>Versez le tube entouré d’un trait plein dans celui en pointillé</b> — ${why(S,r.m)}`)};
+
+// ---- Victoire ----
+const cap2=o=>o+Math.max(2,Math.ceil(o*.25));
+const starsOf=(m,o)=>Math.min(m<=o?3:m<=cap2(o)?2:1,hints===0?3:hints===1?2:1);
+function win(){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  const m=hist.length,s=starsOf(m,P.par),txt=`${m} coup${m>1?'s':''} pour ${P.par} de référence`+(m<=P.par?', parfait\u00a0!':'.')+(hints?` ${hints} indice${hints>1?'s':''}.`:'')+` Temps\u00a0: ${fmt(elapsed)}.`;
+  if(LM){const n=P.lvl,last=n>=Cogito.levels.N;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints||undefined});syncMode();
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=txt+(last?' Félicitations, vous avez terminé les 100 niveaux\u00a0!':'');
+    $('wNext').textContent='Niveau suivant';$('wNext').style.display=last?'none':'';$('wClose').textContent='Niveaux'}
+  else{const bk='tubes.best.'+lv,best=store.get(bk,null),rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
+    $('wTitle').textContent='Bravo\u00a0!';$('wStars').innerHTML=Cogito.stars(s);$('wNext').textContent='Nouvelle partie';$('wNext').style.display='';$('wClose').textContent='Admirer le plateau';
+    $('wTxt').textContent=`${LVS[lv].name} : `+txt+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
+    Cogito.win(G,{daily,l:LVS[lv].name+' '+LVS[lv].c+' couleurs',t:elapsed,h:hints||undefined});
+    if(!daily){const sn=store.get('tubes.seen.'+lv,[]);if(!sn.includes(P.idx)){sn.push(P.idx);store.set('tubes.seen.'+lv,sn)}}}
+  try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  tip('<b>Tous les tubes sont triés !</b>');const pw=P;winT=setTimeout(()=>{if(P===pw)$('win').style.display='grid'},650)}
+$('wNext').onclick=()=>{$('win').style.display='none';if(LM){const n=P.lvl+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGame()};
+$('wClose').onclick=()=>{$('win').style.display='none';if(LM){tip('<b>Résolu !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Résolu !</b> Touchez « Libre » pour rejouer.')};
+window.addEventListener('pagehide',pauseSave);
+{const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
+window.__tubes={get P(){return P},get S(){return S},E};
+syncMode();load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>

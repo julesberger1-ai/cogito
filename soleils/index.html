@@ -42,7 +42,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .c.h2::after{content:'';position:absolute;inset:3px;border:2px dashed var(--mute);border-radius:7px;opacity:.75;pointer-events:none}
 .c.pop svg{animation:pop .18s ease-out}
 @keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
-.s{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--board);color:var(--ink);display:grid;place-items:center;font-size:15px;font-weight:600;line-height:1;pointer-events:none;z-index:3}
+.s{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--board);color:#e6e8eb;display:grid;place-items:center;font-size:15px;font-weight:600;line-height:1;pointer-events:none;z-index:3}
 .s.bad{background:var(--bad);color:var(--on-acc)}
 #busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(28,33,39,.82);border-radius:16px;font-size:22px}
 #tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
@@ -53,7 +53,8 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .help{margin-top:22px;color:var(--mute);font-size:16px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div{margin:auto}
 #win>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
@@ -166,10 +167,11 @@ function generate(n,seed,cfg){const R=rng(seed);let best=null;
 const E=new Function(document.getElementById('core').textContent+';return{generate,logic}')();
 const LVS=[{name:'Facile',n:6,L:1,sign:.35,keep:.25,tries:4},{name:'Difficile',n:6,L:2,sign:.35,tries:12},{name:'Expert',n:8,L:2,sign:.3,tries:10},{name:'Maître',n:10,L:2,sign:.25,tries:8}];
 const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" style="fill:var(--acc)"/></svg>';
-const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3" style="fill:var(--ink);opacity:.72"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3" style="fill:#e6e8eb;opacity:.72"/></svg>';
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let lv=Math.min(store.get('soleils.lv',0),LVS.length-1),daily=store.get('soleils.daily',true)!==false,LM=store.get('soleils.lm',false)===true,hints=0,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
+const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
+let lv=Math.min(Math.max(store.get('soleils.lv',0),0),LVS.length-1),daily=store.get('soleils.daily',true)!==false,LM=store.get('soleils.lm',false)===true,hints=0,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
 function today(){return Cogito.day()}
 const DATE=Cogito.dateLabel(),G='soleils',TIP0='Touchez une case : un rond, puis un carré, puis vide.';
 $('date').textContent=DATE;
@@ -196,14 +198,15 @@ $('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('soleils.lm',true);s
 syncMode();
 
 const key=()=>P.key||'soleils.p.'+P.lv+'.'+P.seed;
-function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()} // garde le temps de la grille quittée
+let lid=0;
+function load(){const my=++lid;if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()} // garde le temps de la grille quittée
   const L=CUR(),li=lv;let seed;
   if(LM){const ln=Cogito.levels.cur(G);clearInterval(tick);if(!Cogito.levels.has(ln))$('busy').style.display='grid';
   Cogito.levels.need(ln,ok=>{$('busy').style.display='none';if(!LM||Cogito.levels.cur(G)!==ln)return;
     if(!ok){tip('<b>Niveaux indisponibles</b> (hors ligne ?). Réessayez une fois connecté.');return}
     const lw=LEV(ln);
     P={n:lw.n,lv:-1,lvl:ln,seed:ln,key:'soleils.p.L'+ln,sol:lw.sol,clues:lw.clues};
-    const sv=(x=>x&&x.done?null:x)(store.get(P.key,null)),N=lw.n*lw.n;
+    const sv=(x=>x&&x.done?null:x)(sget(P.key,v=>Array.isArray(v.st))),N=lw.n*lw.n;
     st=sv&&sv.st&&sv.st.length===N?sv.st:new Array(N).fill(0);for(const k in P.clues.giv)st[+k]=P.clues.giv[k];
     elapsed=sv?sv.el:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];vis={bad:new Set(),badS:new Set()};syncMode();
     tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TIP0);
@@ -211,9 +214,9 @@ function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);sa
   if(daily)seed=today()*100+li*10+L.n;
   else{const ck='soleils.cur.'+li;seed=store.get(ck,null)||((Math.random()*1e9)|0);store.set(ck,seed)}
   clearInterval(tick);const bz=setTimeout(()=>$('busy').style.display='grid',100);
-  setTimeout(()=>{const p=E.generate(L.n,seed,L);clearTimeout(bz);$('busy').style.display='none';if(lv!==li)return;
+  setTimeout(()=>{const p=E.generate(L.n,seed,L);clearTimeout(bz);$('busy').style.display='none';if(my!==lid)return;
     P={n:L.n,lv:li,seed,sol:p.sol,clues:p.clues};
-    const sv=store.get(key(),null),N=L.n*L.n;
+    const sv=sget(key(),v=>Array.isArray(v.st)),N=L.n*L.n;
     st=sv&&sv.st&&sv.st.length===N?sv.st:new Array(N).fill(0);for(const k in P.clues.giv)st[+k]=P.clues.giv[k];
     elapsed=sv?sv.el:0;hints=0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     tip(done?'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.':TIP0);

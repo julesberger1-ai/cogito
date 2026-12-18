@@ -24,8 +24,9 @@ main{max-width:520px;margin:0 auto;padding:12px 14px 28px}
 #back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
 .lv[hidden]{display:none}
 .lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:8px}
-.lv button{background:var(--panel);border-radius:12px;padding:7px 1px;min-height:52px;line-height:1.1;display:grid;place-items:center;font-size:13px}
-.lv button small{color:var(--mute);font-size:13px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 1px;min-height:52px;line-height:1.1;display:grid;place-items:center;font-size:14px}
+.lv button small{color:var(--mute);font-size:14px}
+@media (max-width:420px){.lv{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lv button[aria-pressed=true] small{color:var(--panel2)}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:8px 2px 4px}
@@ -38,7 +39,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 #wrap{position:relative}
 #cv{display:block;width:100%;touch-action:none;cursor:grab}
 #zoom{position:absolute;right:4px;bottom:4px;display:grid;gap:8px}
-#zoom button{width:44px;height:44px;border-radius:50%;background:rgba(38,45,54,.88);color:var(--ink);font-size:24px;line-height:1}
+#zoom button{width:44px;height:44px;border-radius:50%;background:rgba(38,45,54,.88);color:#e6e8eb;font-size:24px;line-height:1}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .bar.three{grid-template-columns:1fr 1fr 1fr}
 .bar button{background:var(--panel);border-radius:16px;min-height:52px;color:var(--mute)}
@@ -47,7 +48,8 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .help{margin-top:18px;color:var(--mute);font-size:16px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#over{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.82);z-index:30;padding:20px}
+#over{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(28,33,39,.82);z-index:30;padding:20px}
+#over>div{margin:auto}
 #over div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #over h2{font-size:30px;margin:0 0 4px;line-height:1.05}
 #over p{margin:4px 0 16px;color:var(--mute)}
