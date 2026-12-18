@@ -75,7 +75,17 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Configurations générées et résolues hors ligne (`tubes/grilles.js`) : solvabilité prouvée et nombre de coups de référence **optimal prouvé** (A* admissible) ; Expert = configurations poussées vers les plus longues
   - Mode Niveaux : 100 niveaux de 2 à 10 couleurs, nombre de coups de référence en hausse régulière dans chaque palier
   - Note sur 3 étoiles (3 à la référence, 2 jusqu’à +25 % de coups, un indice limite à 2★), indice qui explique le meilleur coup (solveur embarqué), annulation illimitée, blocage détecté, grille du jour, chronomètre et records
-
+- **Lampes** : dans l’esprit d’Akari (Light Up) — poser des ampoules sur une grille de cases blanches et de murs noirs : une ampoule éclaire sa ligne et sa colonne jusqu’aux murs, toutes les cases blanches doivent être éclairées, deux ampoules ne se voient jamais, et un mur numéroté touche exactement ce nombre d’ampoules.
+  - Facile 7×7, Moyen 8×8, Difficile 10×10, Expert 12×12 (64 grilles par difficulté, générées et vérifiées hors ligne : `lampes/grilles.js`, 8 symétries en jeu)
+  - Solution unique, trouvable sans deviner : murs saturés et cases à source unique, puis cases qui en verraient deux autres (exclusion par visibilité), puis hypothèse à un coup
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 12×12 en paquets de 100 chargés à la demande (`lampes/levels*.js`), difficulté mesurée croissante et lissée
+  - Toucher pour poser une ampoule, puis une croix « pas d’ampoule ici », puis effacer ; glisser pour poser (ou effacer) des croix ; cases éclairées teintées, ampoules qui se voient en rouge, nombre ambre quand son mur est servi
+  - Indices expliqués en français (les déductions « pas d’ampoule » sont marquées d’une croix ; compté dans le résultat, le record ne retient que les grilles sans indice), vérification, annulation, grille du jour, chronomètre et records- **Tentes** : dans l’esprit de Tents and Trees — planter une tente à côté de chaque arbre (en haut, en bas, à gauche ou à droite), avec autant de tentes que d’arbres, sans que deux tentes se touchent (même en diagonale) et en respectant le nombre de tentes de chaque ligne et de chaque colonne, indiqué en bord de grille.
+  - Facile 6×6, Moyen 8×8, Difficile 10×10, Expert 12×12 (70 grilles par difficulté, générées et vérifiées hors ligne : `tentes/grilles.js`, 8 symétries en jeu)
+  - Solution unique, trouvable sans deviner : cases sans arbre, totaux des lignes, arbre à une seule place, comptage des places d’une ligne, arbres déjà servis, puis (Expert) hypothèse à un coup
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 13×13 chargés par paquets de 100 à la demande (`levels.js`, `levels-2.js` … `levels-10.js`), difficulté mesurée par le solveur et croissante
+  - Toucher pour poser herbe puis tente, glisser pour peindre de l’herbe, toucher le nombre d’une ligne complète pour remplir le reste en herbe ; nombres grisés quand la ligne est juste, rouges si elle est dépassée ; tentes rouges si elles se touchent
+  - Indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, annulation, grille du jour, chronomètre et records
 ## Installer sur le téléphone
 Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
 - **iPhone (Safari)** : Partager → « Sur l'écran d'accueil »

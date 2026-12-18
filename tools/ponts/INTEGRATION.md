@@ -1,6 +1,6 @@
 # Ponts (Hashiwokakero) — intégration
 
-Fichiers du jeu : `ponts/index.html`, `ponts/levels.js`, `ponts/grilles.js` ; outils : `tools/ponts/{gen,check,lib}.js`.
+Fichiers du jeu : `ponts/index.html`, `ponts/levels.js` + `ponts/levels-2.js … levels-10.js` (1 000 niveaux, voir `NOTES.md`), `ponts/grilles.js` ; outils : `tools/ponts/{gen,check,lib}.js`.
 Rien d’autre n’est modifié. `Cogito.NAMES` contient déjà `ponts`.
 
 ## 1. Accueil (`index.html` racine)
@@ -44,7 +44,7 @@ Format de l’objet `T`, 4 étapes dont 3 exercices interactifs (moteur `board()
 - **Ponts** : dans l’esprit de Hashiwokakero — relier des îles numérotées par des ponts horizontaux ou verticaux (un ou deux entre deux îles, sans croisement) : le nombre d’une île est le nombre de ponts qui en partent, et toutes les îles doivent former un seul ensemble.
   - Facile 7×7, Moyen 9×9, Difficile 11×11, Expert 13×13 (60 à 64 grilles par difficulté, générées et vérifiées hors ligne : `ponts/grilles.js`, 8 symétries en jeu)
   - Solution unique, trouvable sans deviner : îles saturées, capacité des voisines, groupes qu’on ne doit pas isoler, puis (Expert) hypothèse à un coup
-  - Mode Niveaux : 100 niveaux de 5×5 à 13×13, difficulté mesurée croissante
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 13×13 (paquets de 100 chargés à la demande), difficulté mesurée croissante
   - Glisser d’une île vers sa voisine (ou toucher un pont) pour tracer, doubler puis retirer un pont ; île ambre quand elle est complète, rouge si elle a trop de ponts
   - Indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, annulation, grille du jour, chronomètre et records
 ```
@@ -54,12 +54,12 @@ Format de l’objet `T`, 4 étapes dont 3 exercices interactifs (moteur `board()
 À ajouter à la liste `F` (puis changer le numéro de version `C`) :
 
 ```
-'./ponts/','./ponts/index.html','./ponts/levels.js','./ponts/grilles.js'
+'./ponts/','./ponts/index.html','./ponts/levels.js','./ponts/levels-2.js','./ponts/levels-3.js','./ponts/levels-4.js','./ponts/levels-5.js','./ponts/levels-6.js','./ponts/levels-7.js','./ponts/levels-8.js','./ponts/levels-9.js','./ponts/levels-10.js','./ponts/grilles.js'
 ```
 
 ## 5. Tests et limites
 
-- `node tools/ponts/gen.js` régénère `levels.js` et `grilles.js` (≈ 30 s, graines fixes, donc reproductible) ; `node tools/ponts/check.js` revérifie tout (unicité par recherche exhaustive + résolution logique, tableau par niveau, poids) et sort en erreur si une grille est invalide. Résultat : 100 niveaux + 4×64 grilles valides, 37,6 Ko pour `levels.js` + `grilles.js`.
+- `node tools/ponts/gen.js` régénère les 10 fichiers de niveaux (≈ 7 min, graine fixe) ; `gen.js pool` régénère `grilles.js` (à ne PAS faire : les grilles du jour publiées en dépendent) ; `node tools/ponts/check.js` revérifie tout (unicité par recherche exhaustive + résolution logique, tableau par niveau, poids) et sort en erreur si une grille est invalide. Résultat : 100 niveaux + 4×64 grilles valides, 37,6 Ko pour `levels.js` + `grilles.js`.
 - Solveur logique embarqué (`<script type="text/plain" id="core">`, extrait par les outils) : niveau 1 saturation / minimum forcé, 2 capacité des voisines et ponts bloqués, 3 groupes à ne pas isoler, 4 hypothèse à un coup. Mesuré : Facile niveau ≤ 2 ; Moyen 2-3 ; Difficile niveau 3 avec ≥ 2 étapes d’isolement ; Expert niveau 4 ; niveaux 1-5 = technique 1 seule, 4-5 îles ; difficulté des 100 niveaux croissante (vérifié par `check.js`).
 - Test hors navigateur : à partir de chaque grille (niveaux et pool, 2 symétries chacune = 712 grilles), on applique les indices un par un jusqu’au bout : toujours terminé, aucun pont faux.
 - Chrome sans tête (Playwright, 390×844 tactile) : aucune erreur console ; les 3 modes ; 100 niveaux enchaînés par script jusqu’au message de fin ; niveau 1 joué au geste (glisser) jusqu’à l’écran de victoire ; toucher île→île, toucher un pont (cycle 1-2-0) ; pont croisé refusé (secousse + message) ; annuler ; Vérifier ; indices (texte + surbrillance) ; reprise après rechargement (Libre) ; double toucher « Libre » ; archive `?d=` ; record ignoré avec indice ; étoiles ; paysage 844×390 (plateau entier à droite) ; 320×568 (rien ne déborde).

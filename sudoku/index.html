@@ -53,8 +53,17 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .c.h{outline:3px solid var(--acc);outline-offset:-3px;z-index:2}
 .c.h2::after{content:'';position:absolute;inset:2px;border:2px dashed var(--mute);border-radius:3px;opacity:.85;pointer-events:none}
 .c.pop .v{animation:pop .16s ease-out}
+.c.err .v{animation:shk .32s ease-out}
+.c.fl{animation:fl .6s ease-out both;animation-delay:calc(var(--fd,0)*45ms)}
+.c.wv .v{animation:wv .5s ease-out both;animation-delay:calc(var(--fd,0)*40ms)}
+#board.dn{box-shadow:0 0 0 2px var(--acc)}
+#wrap.ld #board{opacity:.35}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}60%{transform:translateX(2px)}}
+@keyframes fl{0%{background-color:color-mix(in srgb,var(--cell) 40%,var(--acc))}100%{}}
+@keyframes wv{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+#tip button{background:var(--panel);color:var(--ink);border-radius:10px;min-height:44px;padding:0 16px;margin-top:6px;font-weight:600}
 @keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
-#pad{display:grid;gap:4px;margin-top:10px}
+#pad{display:grid;gap:3px;margin:10px -6px 0}
 #pad button{position:relative;background:var(--panel);border-radius:12px;min-height:58px;display:grid;place-items:center;align-content:center;gap:0;padding:4px 0;line-height:1}
 #pad b{font-size:26px;font-weight:600}
 #pad small{font-size:14px;color:var(--mute);line-height:1;margin-top:3px;min-height:14px}
@@ -110,8 +119,8 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li><b>Notes</b> : le crayon permet de noter les chiffres possibles dans une case. Poser un chiffre retire ce candidat des cases voisines.</li>
 <li>Le petit nombre sous chaque chiffre est le nombre d’exemplaires qu’il reste à placer.</li>
 </ul>
-<p><b>Niveaux</b> : 100 grilles fixes, de plus en plus difficiles (4×4, 6×6 puis 9×9). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
-<p>Chaque grille a une solution unique, trouvable sans deviner. Facile n’utilise que les chiffres uniques ; Moyen ajoute les cases à candidat unique ; Difficile demande de raisonner sur les candidats (pointage, paires) ; Expert, des raisonnements plus avancés (paires cachées, X-Wing…). « Indice » explique la prochaine déduction.</p>
+<p><b>Niveaux</b> : 1 000 grilles fixes, de plus en plus difficiles (4×4, 6×6 puis 9×9, jusqu’aux raisonnements d’Expert), chargées par centaines au fil de votre progression. Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
+<p>Chaque grille a une solution unique, trouvable sans deviner. Facile n’utilise que les chiffres uniques ; Moyen ajoute les cases à candidat unique ; Difficile demande de raisonner sur les candidats (pointage, paires) ; Expert, des raisonnements plus avancés (paires cachées, X-Wing…). « Indice » explique la prochaine déduction en tenant compte de vos notes ; une déduction en plusieurs étapes (touchez Indice à nouveau pour la suite) ne compte que pour un seul indice.</p>
 </details>
 </main>
 <div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s2" id="wClose">Admirer la grille</button></div></div>
@@ -212,7 +221,7 @@ const E=new Function(document.getElementById('core').textContent+';return{rng,ge
 const LVS=[{name:'Facile'},{name:'Moyen'},{name:'Difficile'},{name:'Expert'}],G='sudoku',$=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let lv=Math.min(store.get('sudoku.lv',0),3),daily=store.get('sudoku.daily',true)!==false,LM=store.get('sudoku.lm',false)===true;
-let P=null,st=[],nt=[],hist=[],hints=0,t0=0,elapsed=0,tick=null,done=false,sel=-1,notes=false,lockD=0,hl=[],hl2=[],hdl=[],lastHint=null,vk=[],ck=[],popI=-1;
+let P=null,st=[],nt=[],hist=[],hints=0,t0=0,elapsed=0,tick=null,done=false,sel=-1,notes=false,lockD=0,hl=[],hl2=[],hdl=[],lastHint=null,hintSig=null,vk=[],ck=[],popI=-1;
 const DATE=Cogito.dateLabel(),TIP0='Touchez une case, puis un chiffre. Appui long sur un chiffre : il reste actif.';
 $('date').textContent=DATE;
 // le plateau reste sombre en thème clair
@@ -223,16 +232,19 @@ function tip(h){$('tip').innerHTML=h}
 function renderLv(){$('lv').innerHTML=LVS.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>9×9</small></button>`).join('')}
 renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('sudoku.lv',lv);renderLv();load()};
-const sizeOf=n=>+window.LEVELS[n-1].split('.')[0];
+const hasLv=n=>!!(window.LEVELS&&window.LEVELS[n-1]!=null);
+const sizeOf=n=>hasLv(n)?+window.LEVELS[n-1].split('.')[0]:0;
+const dname=n=>n<46?'':n<=159?'Facile':n<=359?'Moyen':n<=719?'Difficile':'Expert';
+const NTXT=String(Cogito.levels.N).replace(/\B(?=(\d{3})+$)/g,'\u202f');
 function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
-  $('cgLv').hidden=!LM;if(LM&&window.LEVELS){const n=Cogito.levels.cur(G),z=sizeOf(n);Cogito.levels.bar(G,$('cgLv'),n,{info:z+'×'+z,onPick:pickLv,onGo:()=>load()})}}
+  $('cgLv').hidden=!LM;if(LM){const n=Cogito.levels.cur(G),z=sizeOf(n);Cogito.levels.bar(G,$('cgLv'),n,{info:z?z+'×'+z:'',onPick:pickLv,onGo:()=>load()})}}
 function leaveLM(){if(LM){LM=false;store.set('sudoku.lm',false);syncMode()}}
 function setMode(d){leaveLM();daily=d;store.set('sudoku.daily',d);syncMode();load()}
 $('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
 let armed=0;$('mNew').onclick=()=>{
   if(LM||daily||done||armed){clearTimeout(armed);armed=0;return newGrid()}
   tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
-function pickLv(){Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{const z=sizeOf(n),y=sizeOf(n+9);return z+'×'+z+(y>z?' → '+y+'×'+y:'')},onPick:n=>{if(!LM){LM=true;store.set('sudoku.lm',true)}syncMode();load()}})}
+function pickLv(){Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{const z=sizeOf(n),y=sizeOf(n+9),d=dname(n),e=dname(n+9);if(!z)return'';return z+'×'+z+(y>z?' → '+y+'×'+y:'')+(d?' · '+d+(e&&e!==d?' → '+e:''):'')},onPick:n=>{if(!LM){LM=true;store.set('sudoku.lm',true)}syncMode();load()}})}
 $('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('sudoku.lm',true);syncMode();load()}};
 // ---- Grilles : niveaux fixes (levels.js) ; réserve POOL (grilles.js) transformée par graine pour Du jour et Libre ----
 const pool=l=>(window.POOL||[])[l]||[];
@@ -247,33 +259,44 @@ function newGrid(){leaveLM();
   const c=store.get('sudoku.cur.'+lv,null);if(c){const s=store.get('sudoku.seen.'+lv,[]);if(!s.includes(c.i)){s.push(c.i);store.set('sudoku.seen.'+lv,s)}}
   newFree(lv);if(daily)setMode(false);else load()}
 const zeros=n=>new Array(n).fill(0);
+let loadTok=0;
+// Attente d'un paquet de niveaux : plateau estompé, saisie bloquée (P = null) ; en cas d'échec, message et bouton « Réessayer »
+function waitLv(ln){const tok=++loadTok;P=null;clearInterval(tick);tick=null;clearTimeout(errT);hist=[];cells=[];vk=[];ck=[];done=false;sel=-1;lockD=0;elapsed=0;showTime();
+  $('board').innerHTML='';$('board').classList.remove('dn');$('pad').innerHTML='';$('wrap').classList.add('ld');syncMode();tip('<b>Chargement du niveau '+ln+'…</b>');
+  Cogito.levels.need(ln).then(()=>{if(tok===loadTok&&LM&&Cogito.levels.cur(G)===ln)load()},
+    ()=>{if(tok!==loadTok||!LM)return;tip('<b>Ces niveaux n’ont pas pu être chargés :</b> vérifiez la connexion, puis réessayez.<br><button id="retry">Réessayer</button>')})}
+$('tip').addEventListener('click',e=>{if(e.target.id==='retry'){const ln=Cogito.levels.cur(G);if(LM&&!hasLv(ln))waitLv(ln)}});
+const hashS=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}
-  clearInterval(tick);clearTimeout(errT);let giv,n=9,key,meta;
-  if(LM){const ln=Cogito.levels.cur(G),[sz,g]=window.LEVELS[ln-1].split('.');n=+sz;giv=g.split('').map(Number);key='sudoku.p.L'+ln;meta={lv:-1,lvl:ln}}
+  loadTok++;clearInterval(tick);clearTimeout(errT);let giv,n=9,key,meta;
+  if(LM){const ln=Cogito.levels.cur(G);if(!hasLv(ln))return waitLv(ln);
+    const[sz,g]=window.LEVELS[ln-1].split('.');n=+sz;giv=g.split('').map(Number);key='sudoku.p.L'+ln;meta={lv:-1,lvl:ln};
+    // paquet suivant chargé d'avance en fin de centaine (jouable hors ligne si le cache le permet)
+    if((ln%100>=85||ln%100===0)&&ln<Cogito.levels.N)Cogito.levels.need(ln+15).catch(()=>{})}
   else{let i,s;
     if(daily){i=dIdx(lv);s=Cogito.day()*10+lv}
     else{const c=store.get('sudoku.cur.'+lv,null)||newFree(lv);i=c.i<pool(lv).length?c.i:newFree(lv).i;s=store.get('sudoku.cur.'+lv).s}
     giv=E.transform(pool(lv)[i].split('').map(Number),s);key=gkey(lv,i,s);meta={lv,idx:i,seed:s}}
   const sol=E.solveBT(n,giv,1)[0],N=n*n;
-  P={n,giv,sol,key,...meta};
-  let sv=store.get(key,null);if(LM&&sv&&sv.done)sv=null;
+  P={n,giv,sol,key,gv:hashS(giv.join('')),...meta};$('wrap').classList.remove('ld');
+  let sv=store.get(key,null);if(LM&&sv&&(sv.done||sv.gv!==P.gv))sv=null;
   st=sv&&sv.st&&sv.st.length===N?sv.st.slice():zeros(N);nt=sv&&sv.nt&&sv.nt.length===N?sv.nt.slice():zeros(N);
   for(let i=0;i<N;i++)if(giv[i]){st[i]=giv[i];nt[i]=0}
-  elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];hdl=[];lastHint=null;sel=-1;lockD=0;vis=new Set();
+  elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];hdl=[];lastHint=null;hintSig=null;sel=-1;lockD=0;vis=new Set();flash=new Set();winWave=false;
   if(LM)syncMode();
   tip(done?(LM?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
   build();draw();startTimer()}
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
-function save(){store.set(P.key,{st,nt,el:elapsed,done,h:hints})}
+function save(){if(P)store.set(P.key,{st,nt,el:elapsed,done,h:hints,gv:P.gv})}
 
 // ---- Plateau : cases placées explicitement, avec une piste fine entre blocs pour le trait épais ----
 let cells=[];
 function build(){const n=P.n,g=E.geo(n),b=$('board'),tr=(k,s)=>{let t=[];for(let i=0;i<k;i++){if(i&&i%s===0)t.push('3px');t.push('minmax(0,1fr)')}return t.join(' ')};
   b.style.gridTemplateColumns=tr(n,g.bc);b.style.gridTemplateRows=tr(n,g.br);
   b.style.setProperty('--nc',n===4?2:3);b.style.setProperty('--nf',n===9?'30cqh':n===6?'24cqh':'28cqh');
-  let h='';for(let i=0;i<n*n;i++){const r=i/n|0,c=i%n;h+=`<div class="c${P.giv[i]?' g':''}" data-i="${i}" style="grid-row:${r+(r/g.br|0)+1};grid-column:${c+(c/g.bc|0)+1}"></div>`}
+  let h='';for(let i=0;i<n*n;i++){const r=i/n|0,c=i%n;h+=`<div class="c${P.giv[i]?' g':''}" data-i="${i}" style="grid-row:${r+(r/g.br|0)+1};grid-column:${c+(c/g.bc|0)+1};--fd:${r+c}"></div>`}
   b.innerHTML=h;cells=[...b.querySelectorAll('.c')];vk=[];ck=[];
   let p='';for(let d=1;d<=n;d++)p+=`<button data-d="${d}" aria-label="Chiffre ${d}"><b>${d}</b><small></small></button>`;
   $('pad').innerHTML=p;$('pad').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`}
@@ -282,24 +305,24 @@ const notesHTML=(m,hd)=>{let h='<span class="nt">';for(let d=1;d<=(P.n===4?4:P.n
 function errors(){const g=E.geo(P.n),bad=new Set();
   for(const u of g.units){const at={};for(const i of u.c)if(st[i])(at[st[i]]=at[st[i]]||[]).push(i);for(const d in at)if(at[d].length>1)at[d].forEach(i=>bad.add(i))}
   return bad}
-const ERR_DELAY=900;let vis=new Set(),errT=0;
+const ERR_DELAY=900;let vis=new Set(),errT=0,flash=new Set(),winWave=false,flashT=0;
 function visErrors(defer){const e=errors();clearTimeout(errT);
   if(!defer){vis=e;return vis}
   vis=new Set([...vis].filter(i=>e.has(i)));
   errT=setTimeout(()=>{if(P){vis=errors();draw(false)}},ERR_DELAY);return vis}
-function draw(defer){const n=P.n,g=E.geo(n),bad=visErrors(defer===true),H=new Set(hl),H2=new Set(hl2),HD=new Set(hdl),
+function draw(defer){if(!P)return;const n=P.n,g=E.geo(n),bad=visErrors(defer===true),H=new Set(hl),H2=new Set(hl2),HD=new Set(hdl),
     hd=lockD||(sel>=0?st[sel]:0),pr=sel>=0?new Set(g.peers[sel]):new Set(),cnt=zeros(n+1);
   for(let i=0;i<n*n;i++)if(st[i])cnt[st[i]]++;
   cells.forEach((el,i)=>{const v=st[i],m=nt[i],k=v+'.'+m+'.'+(m?hd:0);
     if(vk[i]!==k){el.innerHTML=v?`<span class="v">${v}</span>`:m?notesHTML(m,hd):'';vk[i]=k}
-    const c='c'+(P.giv[i]?' g':'')+(i===sel?' sel':pr.has(i)?' pr':'')+(hd&&v===hd&&i!==sel?' sm':'')+(bad.has(i)?' err':'')+(H.has(i)?' h':'')+(H2.has(i)?' h2':'')+(HD.has(i)?' hd':'')+(i===popI?' pop':'');
+    const c='c'+(P.giv[i]?' g':'')+(i===sel?' sel':pr.has(i)?' pr':'')+(hd&&v===hd&&i!==sel?' sm':'')+(bad.has(i)?' err':'')+(H.has(i)?' h':'')+(H2.has(i)?' h2':'')+(HD.has(i)?' hd':'')+(i===popI?' pop':'')+(flash.has(i)?' fl':'')+(winWave?' wv':'');
     if(ck[i]!==c){el.className=c;ck[i]=c}});
-  $('pad').classList.toggle('nm',notes);
+  $('board').classList.toggle('dn',done);$('pad').classList.toggle('nm',notes);
   $('pad').querySelectorAll('button').forEach(b=>{const d=+b.dataset.d,r=n-cnt[d];b.querySelector('small').textContent=r>0?r:'';b.classList.toggle('full',r<=0);b.classList.toggle('lock',d===lockD)})}
 function check(){if(done||st.some((v,i)=>v!==P.sol[i]))return;
-  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();hl=[];hl2=[];hdl=[];sel=-1;lockD=0;draw();save();
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();hl=[];hl2=[];hdl=[];sel=-1;lockD=0;flash=new Set();winWave=true;draw();save();
   if(LM){const n=P.lvl,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints});syncMode();
-    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les 100 niveaux !':'');
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les '+NTXT+' niveaux !':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
     return setTimeout(()=>$('win').style.display='grid',350)}
   $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';
@@ -309,8 +332,13 @@ function check(){if(done||st.some((v,i)=>v!==P.sol[i]))return;
   setTimeout(()=>$('win').style.display='grid',350)}
 // Modification annulable : cells = cases touchées ; fn les change ; un seul « Annuler » rétablit tout
 function edit(cs,fn){if(done)return;const old=cs.map(i=>[i,st[i],nt[i]]);fn();
-  if(!old.some(([i,s,m])=>s!==st[i]||m!==nt[i]))return;hist.push(old);hl=[];hl2=[];hdl=[];lastHint=null;draw(true);save();check()}
-function putDigit(i,d){if(done)return;
+  if(!old.some(([i,s,m])=>s!==st[i]||m!==nt[i]))return;hist.push(old);hl=[];hl2=[];hdl=[];lastHint=null;flash=new Set();
+  if(st[cs[0]]&&!notes)unitsDone(cs[0]);draw(true);save();check()}
+// ligne, colonne ou bloc qui vient d'être complété sans conflit : bref éclat sur ses cases
+function unitsDone(i){const g=E.geo(P.n);let f=null;
+  for(const u of g.uo[i]){const c=g.units[u].c,seen=new Set(c.map(x=>st[x]));if(seen.size===P.n&&!seen.has(0)){f=f||new Set();c.forEach(x=>f.add(x))}}
+  if(f){flash=f;clearTimeout(flashT);flashT=setTimeout(()=>{flash=new Set();if(P)draw(false)},900)}}
+function putDigit(i,d){if(done||!P)return;
   if(P.giv[i]){tip('Cette case est donnée : elle ne peut pas changer.');return}
   vib();
   if(notes){if(st[i])return tip('Effacez d’abord le chiffre pour écrire des notes dans cette case.');return edit([i],()=>{nt[i]^=1<<d-1})}
@@ -321,37 +349,37 @@ function putDigit(i,d){if(done)return;
 // toucher une case : sélection (et pose si un chiffre est verrouillé)
 let downI=-1;const cellOf=e=>{const el=e.target.closest&&e.target.closest('.c');return el?+el.dataset.i:-1};
 $('board').addEventListener('pointerdown',e=>{downI=cellOf(e)});
-$('board').addEventListener('pointerup',e=>{const i=cellOf(e);if(i<0||i!==downI||done)return;downI=-1;
+$('board').addEventListener('pointerup',e=>{const i=cellOf(e);if(i<0||i!==downI||done||!P)return;downI=-1;
   sel=i;if(lockD&&!P.giv[i])putDigit(i,lockD);else draw()});
 // pavé : toucher = chiffre sur la case choisie ; toucher long = chiffre verrouillé
 let padB=null,lp=false,lpT=0;
-$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||done)return;padB=b;lp=false;clearTimeout(lpT);lpT=setTimeout(()=>{lp=true;toggleLock(+b.dataset.d);vib()},420)});
-$('pad').addEventListener('pointerup',e=>{clearTimeout(lpT);const b=e.target.closest('button');if(!padB||b!==padB){padB=null;return}padB=null;if(lp||done)return;tapDigit(+b.dataset.d)});
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||done||!P)return;padB=b;lp=false;clearTimeout(lpT);lpT=setTimeout(()=>{lp=true;toggleLock(+b.dataset.d);vib()},420)});
+$('pad').addEventListener('pointerup',e=>{clearTimeout(lpT);const b=e.target.closest('button');if(!padB||b!==padB){padB=null;return}padB=null;if(lp||done||!P)return;tapDigit(+b.dataset.d)});
 ['pointercancel','pointerleave'].forEach(k=>$('pad').addEventListener(k,()=>{clearTimeout(lpT);padB=null}));
 $('pad').addEventListener('contextmenu',e=>e.preventDefault());
-function toggleLock(d){lockD=lockD===d?0:d;draw();tip(lockD?`<b>${d} verrouillé</b> : touchez des cases pour le poser. Touchez ${d} pour le relâcher.`:TIP0)}
+function toggleLock(d){if(!P)return;lockD=lockD===d?0:d;draw();tip(lockD?`<b>${d} verrouillé</b> : touchez des cases pour le poser. Touchez ${d} pour le relâcher.`:TIP0)}
 function tapDigit(d){if(lockD){if(d===lockD){lockD=0;tip(TIP0);draw()}else{lockD=d;draw();tip(`<b>${d} verrouillé</b> : touchez des cases pour le poser.`)}return}
   if(sel<0)return tip('Touchez d’abord une case de la grille.');putDigit(sel,d)}
 document.addEventListener('keydown',e=>{if(done||!P||e.ctrlKey||e.metaKey)return;
   if(e.key>='1'&&e.key<='9'&&+e.key<=P.n&&sel>=0)putDigit(sel,+e.key);else if((e.key==='Backspace'||e.key==='Delete'))$('bClear').click()});
-$('bNotes').onclick=()=>{notes=!notes;$('bNotes').setAttribute('aria-pressed',notes);draw();tip(notes?'<b>Notes</b> : touchez un chiffre pour l’ajouter ou le retirer comme candidat dans la case.':TIP0)};
-$('bUndo').onclick=()=>{if(done||!hist.length)return;hist.pop().forEach(([i,s,m])=>{st[i]=s;nt[i]=m});hl=[];hl2=[];hdl=[];lastHint=null;draw();save()};
-$('bClear').onclick=()=>{if(done)return;if(sel<0)return tip('Touchez d’abord la case à effacer.');if(P.giv[sel])return tip('Cette case est donnée : elle ne peut pas changer.');
+$('bNotes').onclick=()=>{if(!P)return;notes=!notes;$('bNotes').setAttribute('aria-pressed',notes);draw();tip(notes?'<b>Notes</b> : touchez un chiffre pour l’ajouter ou le retirer comme candidat dans la case.':TIP0)};
+$('bUndo').onclick=()=>{if(done||!P||!hist.length)return;hist.pop().forEach(([i,s,m])=>{st[i]=s;nt[i]=m});hl=[];hl2=[];hdl=[];lastHint=null;draw();save()};
+$('bClear').onclick=()=>{if(done||!P)return;if(sel<0)return tip('Touchez d’abord la case à effacer.');if(P.giv[sel])return tip('Cette case est donnée : elle ne peut pas changer.');
   edit([sel],()=>{st[sel]=0;nt[sel]=0})};
 const wrong=()=>st.map((v,i)=>v&&v!==P.sol[i]?i:-1).filter(i=>i>=0);
-$('bCheck').onclick=()=>{if(done)return;const w=wrong();hl=w;hl2=[];hdl=[];draw();
+$('bCheck').onclick=()=>{if(done||!P)return;const w=wrong();hl=w;hl2=[];hdl=[];draw();
   tip(w.length?`<b>${w.length>1?w.length+' chiffres sont faux':'Un chiffre est faux'}.</b> ${w.length>1?'Les cases concernées sont entourées.':'La case est entourée.'}`:'<b>Aucune erreur pour l’instant.</b> Continuez !')};
 // ---- Indices : le solveur logique du bloc « core » explique la prochaine déduction ----
 const LB={row:'cette ligne',col:'cette colonne',box:'ce bloc'},ML={row:'une même ligne',col:'une même colonne'},WORDS={3:'trois',5:'cinq',8:'huit'};
 const dl=m=>{const a=[];for(let d=0;d<9;d++)if(m>>d&1)a.push(d+1);return a.join('-')};
-function explain(S,s){const n=S.n,g=E.geo(n),U=g.units,kd=u=>U[u].k,c0=s.c[0],hd=[];
+function explain(S,s,after){const n=S.n,g=E.geo(n),U=g.units,kd=u=>U[u].k,c0=s.c[0],hd=[];
   const R={html:'',hl:s.v?s.c:(s.e||[]).map(x=>x[0]),hl2:[],hd};
   switch(s.t){
   case'last':R.html=`Il ne manque qu’<b>un chiffre</b> dans ${LB[kd(s.u)]} : le <b>${s.v}</b>. Il va dans la seule case vide.`;R.hl2=U[s.u].c.filter(i=>i!==c0);break;
-  case'hidden':{R.html=`Dans ${LB[kd(s.u)]}, le <b>${s.v}</b> ne peut aller que dans <b>cette case</b> : partout ailleurs, il est déjà dans la ligne, la colonne ou le bloc.`;
+  case'hidden':{R.html=`Dans ${LB[kd(s.u)]}, le <b>${s.v}</b> ne peut aller que dans <b>cette case</b> : ${after?'partout ailleurs, il est exclu par les chiffres posés et par les retraits de candidats.':'partout ailleurs, il est déjà dans la ligne, la colonne ou le bloc.'}`;
     R.hl2=U[s.u].c.filter(i=>i!==c0);const inU=new Set(U[s.u].c);
     for(const i of U[s.u].c)if(!S.st[i]&&i!==c0)for(const p of g.peers[i])if(S.st[p]===s.v&&!inU.has(p)&&!hd.includes(p))hd.push(p);break}
-  case'naked':{R.html=`Cette case ne peut contenir que <b>${s.v}</b> : les ${WORDS[n-1]} autres chiffres sont déjà dans sa ligne, sa colonne ou son bloc.`;
+  case'naked':{R.html=after?`Cette case ne peut contenir que <b>${s.v}</b> : tous les autres chiffres sont exclus par les chiffres posés et par les retraits de candidats.`:`Cette case ne peut contenir que <b>${s.v}</b> : les ${WORDS[n-1]} autres chiffres sont déjà dans sa ligne, sa colonne ou son bloc.`;
     const seen=new Set();for(const p of g.peers[c0])if(S.st[p]&&!seen.has(S.st[p])){seen.add(S.st[p]);R.hl2.push(p)}break}
   case'point':R.html=`Dans ${LB[kd(s.u)]}, le <b>${s.d}</b> ne peut aller que sur ${ML[kd(s.u2)]} (pointillés) : on le retire des autres cases de cette ${kd(s.u2)==='row'?'ligne':'colonne'} (cerclées).`;R.hl2=s.c;break;
   case'claim':R.html=`Dans ${LB[kd(s.u)]}, le <b>${s.d}</b> ne peut aller que dans un seul bloc (pointillés) : on le retire des autres cases de ce bloc (cerclées).`;R.hl2=s.c;break;
@@ -359,20 +387,26 @@ function explain(S,s){const n=S.n,g=E.geo(n),U=g.units,kd=u=>U[u].k,c0=s.c[0],hd
   case'hiddenPair':case'hiddenTriple':R.html=`Dans ${LB[kd(s.u)]}, les chiffres <b>${dl(s.dm)}</b> n’ont de place que dans ces ${s.t==='hiddenPair'?'deux':'trois'} cases : elles les contiennent forcément. On retire leurs autres candidats (cerclées).`;break;
   case'xwing':R.html=`<b>X-Wing sur le ${s.d}</b> : dans ces 2 ${kd(s.u[0])==='row'?'lignes':'colonnes'}, le ${s.d} n’a de place que dans les mêmes 2 ${kd(s.u[0])==='row'?'colonnes':'lignes'} (pointillés). On le retire des autres cases de celles-ci (cerclées).`;R.hl2=s.c;break}
   return R}
-function showHint(R,pre){hl=R.hl;hl2=R.hl2;hdl=R.hd;draw();tip((pre||'')+R.html)}
-$('bHint').onclick=()=>{if(done)return;
-  const w=wrong();
-  if(w.length){hints++;save();hl=[w[0]];hl2=[];hdl=[];draw();return tip('<b>Ce chiffre est faux.</b> Retirez-le avant de continuer.')}
+function showHint(R,pre,tail){hl=R.hl;hl2=R.hl2;hdl=R.hd;draw();tip((pre||'')+R.html+(tail||''))}
+// Les notes du joueur comptent : une élimination dont les cases n'ont déjà plus le candidat dans leurs notes est considérée comme faite
+const noted=s=>s.e.every(([i,m])=>nt[i]&&!(nt[i]&m));
+// Chaîne d'indice : (éliminations à expliquer) puis la case qui en découle. Éliminations déjà notées sautées.
+function hintChain(){const S0=E.mk(P.n,st);let S=E.clone(S0),skipped=0,steps=[];
+  for(let g=0;g<80;g++){const s=E.find(S,4);if(!s)return null;
+    if(!s.v&&!steps.length&&noted(s)){E.apply(S,s);skipped++;continue}
+    const R=explain(S,s,skipped>0||steps.length>0);steps.push({s,R,pre:s.v?(steps.length?'Après ces retraits : ':skipped?'Vos notes sont à jour. ':''):(steps.length?'Ensuite : ':'')});
+    if(s.v)return steps;E.apply(S,s)}
+  return null}
+function stepTail(h){const k=h.chain.length;return h.i<k-1?` <b>Étape ${h.i+1}/${k}</b> : touchez encore <b>Indice</b> pour la suite.`:k>1?` <b>Étape ${k}/${k}</b>.`:''}
+$('bHint').onclick=()=>{if(done||!P)return;
   const sig=st.join('');
-  if(lastHint&&lastHint.sig===sig){
-    if(!lastHint.elim){showHint(lastHint.R,lastHint.pre);return}
-    // appui suivant sur une élimination : on l'applique, puis on explique la déduction suivante (jusqu'à la case qui en découle)
-    hints++;save();const S=E.clone(lastHint.S);E.apply(S,lastHint.step);const s2=E.find(S,4);
-    if(s2){const R=explain(S,s2),pre=s2.v?'Après ces retraits : ':'Ensuite : ';lastHint={sig,elim:!s2.v,step:s2,S,R,pre};showHint(R,pre);if(!s2.v)more();return}}
-  const S=E.mk(P.n,st),s=E.find(S,4);hints++;save();
-  if(!s){const i=st.findIndex(v=>!v);if(i<0)return;hl=[i];hl2=[];hdl=[];draw();return tip(`<b>Ici : le ${P.sol[i]}.</b>`)}
-  const R=explain(S,s);lastHint={sig,elim:!s.v,step:s,S,R,pre:''};showHint(R);if(!s.v)more()};
-function more(){tip($('tip').innerHTML+' Touchez encore <b>Indice</b> pour la suite.')}
+  const w=wrong();
+  if(w.length){if(hintSig!==sig){hints++;hintSig=sig;save()}lastHint={sig,wrong:true};hl=[w[0]];hl2=[];hdl=[];draw();return tip('<b>Ce chiffre est faux.</b> Retirez-le avant de continuer.')}
+  // appuis suivants sur la même situation : on avance dans la chaîne ou on réaffiche, sans compter un nouvel indice
+  if(lastHint&&lastHint.sig===sig&&lastHint.chain){const h=lastHint;if(h.i<h.chain.length-1)h.i++;const c=h.chain[h.i];return showHint(c.R,c.pre,stepTail(h))}
+  const chain=hintChain();if(hintSig!==sig){hints++;hintSig=sig;save()}
+  if(!chain){const i=st.findIndex(v=>!v);if(i<0)return;hl=[i];hl2=[];hdl=[];draw();return tip(`<b>Ici : le ${P.sol[i]}.</b>`)}
+  lastHint={sig,chain,i:0};const c=chain[0];showHint(c.R,c.pre,stepTail(lastHint))};
 $('wNext').onclick=()=>{$('win').style.display='none';if(LM){const n=P.lvl+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
 $('wClose').onclick=()=>{$('win').style.display='none';if(LM){tip('<b>Résolu !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};
 window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
