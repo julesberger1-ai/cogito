@@ -144,7 +144,7 @@ const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah"
    [P[0],P[P.length-1]].forEach(([c,r])=>s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="${f}"/>`)});
   return s+'</svg>'})()};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('list').innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels?Cogito.levels.count(id):0,r=g.rec(),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}<div class="pg" aria-label="Niveaux : ${nl} sur 100"><span><i style="width:${nl}%"></i></span>Niveaux ${nl}/100</div></div></a>`}).join('');
+const NLV=Cogito.levels?Cogito.levels.N:1000;document.getElementById('list').innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels?Cogito.levels.count(id):0,r=g.rec(),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}<div class="pg" aria-label="Niveaux : ${nl} sur ${NLV}"><span><i style="width:${nl/NLV*100}%"></i></span>Niveaux ${nl}/${NLV}</div></div></a>`}).join('');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
 </script>

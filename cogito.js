@@ -229,19 +229,36 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markDaily); else markDaily();
   addEventListener('cogito:win', markDaily);
 
-  /* ---------- Mode Niveaux : 100 niveaux fixes par jeu, difficulté croissante ----------
+  /* ---------- Mode Niveaux : 1000 niveaux fixes par jeu, difficulté croissante ----------
      Progression : localStorage 'cogito.lv.<jeu>' = { d: { "n": étoiles (1 à 3) }, c: dernier niveau ouvert }.
-     Un niveau est ouvert quand le précédent est réussi ; les niveaux réussis se rejouent librement. */
+     Un niveau est ouvert quand le précédent est réussi ; les niveaux réussis se rejouent librement.
+     Données par paquets de 100 (pour ne rien alourdir à l'ouverture) : <jeu>/levels.js = niveaux 1 à 100
+     (window.LEVELS = [...]) ; <jeu>/lv/2.js … lv/10.js = niveaux 101 à 1000, chacun appelant
+     Cogito.levels.add(k, [...100 niveaux]). window.LEVELS[n-1] est rempli au fur et à mesure.
+     Une page appelle Cogito.levels.need(n, cb) avant de lire window.LEVELS[n-1] : le paquet est chargé à la demande,
+     et le paquet suivant est préchargé en tâche de fond quand le joueur approche de la fin du sien. */
   function Levels() {
-    const N = 100, K = g => 'cogito.lv.' + g;
-    const get = g => { const v = LS.get(K(g), null); return v && v.d ? v : { d: {}, c: 1 } };
-    const stars = (g, n) => get(g).d[n] || 0;
-    const count = g => Object.keys(get(g).d).length;
-    const unlocked = g => { const d = get(g).d; let u = 1; while (u < N && d[u]) u++; return u };
-    const cur = g => Math.max(1, Math.min(get(g).c || 1, unlocked(g)));
-    const setCur = (g, n) => { const v = get(g); v.c = n; LS.set(K(g), v) };
-    // Niveau réussi : garde le meilleur nombre d'étoiles ; renvoie true si c'est la première réussite
-    const done = (g, n, s) => { const v = get(g), first = !v.d[n]; v.d[n] = Math.max(v.d[n] || 0, Math.min(3, s || 1)); LS.set(K(g), v); return first };
+    const N = 1000, CH = 100, K = g => 'cogito.lv.' + g;
+    const has = n => !!(window.LEVELS && window.LEVELS[n - 1] != null);
+    const add = (k, a) => { const L = window.LEVELS = window.LEVELS || []; for (let i = 0; i < a.length; i++) L[(k - 1) * CH + i] = a[i] };
+    const src = k => k === 1 ? 'levels.js' : 'lv/' + k + '.js';
+    const wait = {};
+    function chunk(k, cb) {
+      if (k < 1 || k > N / CH) return cb && cb(false);
+      if (has((k - 1) * CH + 1)) return cb && cb(true);
+      if (wait[k]) { cb && wait[k].push(cb); return }
+      wait[k] = cb ? [cb] : [];
+      const s = document.createElement('script'); s.src = src(k);
+      const end = ok => { const w = wait[k]; delete wait[k]; if (!ok) s.remove(); w.forEach(f => f(ok)) };
+      s.onload = () => end(has((k - 1) * CH + 1)); s.onerror = () => end(false);
+      document.head.appendChild(s);
+    }
+    const idle = f => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(f);
+    // cb(true) quand window.LEVELS[n-1] est disponible, cb(false) si le paquet n'a pas pu être chargé (hors ligne).
+    function need(n, cb) {
+      const k = Math.ceil(n / CH);
+      chunk(k, ok => { if (ok && n % CH > CH - 15 && k < N / CH) idle(() => chunk(k + 1)); cb && cb(ok) });
+    }
     let cssOn = false;
     function css() {
       if (cssOn) return; cssOn = true;
@@ -252,6 +269,9 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .cg-lvp header b{font-size:18px}.cg-lvp header span{color:var(--mute);font-size:14px}
 .cg-lvp header button{background:var(--panel);border:0;color:var(--ink);border-radius:10px;min-width:40px;min-height:40px;font-size:18px;cursor:pointer}
 .cg-lvp .bar{height:4px;background:var(--panel2)}.cg-lvp .bar i{display:block;height:100%;background:var(--acc)}
+.cg-lvp .tb{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 2px;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:none}.cg-lvp .tb::-webkit-scrollbar{display:none}
+.cg-lvp .tb button{flex:none;background:var(--panel);border:0;border-radius:10px;min-height:36px;padding:0 12px;color:var(--ink);font:600 14px var(--font);cursor:pointer;white-space:nowrap}
+.cg-lvp .tb button.on{background:var(--acc);color:var(--on-acc)}.cg-lvp .tb button.full:not(.on){color:var(--acc)}.cg-lvp .tb button:disabled{opacity:.35;cursor:default}
 .cg-lvp .sc{overflow:auto;padding:4px 14px 14px;-webkit-overflow-scrolling:touch}
 .cg-lvp h4{margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .cg-lvp .g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
@@ -268,27 +288,41 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       o = o || {}; css();
       const v = get(g), u = unlocked(g), c = o.cur || cur(g), nb = count(g);
       const w = document.createElement('div'); w.className = 'cg-lvp'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
-      let h = '';
-      for (let a = 1; a <= N; a += 10) {
-        const lab = o.section ? o.section(a) : '';
-        h += `<h4>Niveaux ${a} à ${a + 9}${lab ? ' · ' + lab : ''}</h4><div class="g">`;
-        for (let n = a; n < a + 10; n++) {
-          const s = v.d[n] || 0, locked = n > u;
-          h += `<button data-n="${n}" class="${s ? 'ok' : n === u ? 'nx' : ''}${n === c ? ' cur' : ''}" ${locked ? 'disabled aria-label="Niveau ' + n + ' verrouillé"' : 'aria-label="Niveau ' + n + (s ? ', réussi' : '') + '"'}>${n}${s ? `<small>${'★'.repeat(s)}</small>` : ''}</button>`;
+      let H = Math.ceil(Math.min(c, u) / CH); // centaine affichée
+      const tabs = () => { let t = ''; for (let h = 1; h <= N / CH; h++) { const a = (h - 1) * CH + 1, lk = a > u; let ok = 0; for (let n = a; n < a + CH; n++)if (v.d[n]) ok++; t += `<button data-h="${h}" class="${h === H ? 'on' : ''}${ok === CH ? ' full' : ''}"${lk ? ' disabled' : ''}>${a}–${a + CH - 1}</button>` } return t };
+      function grid() {
+        let h = ''; const A = (H - 1) * CH + 1;
+        for (let a = A; a < A + CH; a += 10) {
+          const lab = o.section && has(a) && has(a + 9) ? o.section(a) : '';
+          h += `<h4>Niveaux ${a} à ${a + 9}${lab ? ' · ' + lab : ''}</h4><div class="g">`;
+          for (let n = a; n < a + 10; n++) {
+            const s = v.d[n] || 0, locked = n > u;
+            h += `<button data-n="${n}" class="${s ? 'ok' : n === u ? 'nx' : ''}${n === c ? ' cur' : ''}" ${locked ? 'disabled aria-label="Niveau ' + n + ' verrouillé"' : 'aria-label="Niveau ' + n + (s ? ', réussi' : '') + '"'}>${n}${s ? `<small>${'★'.repeat(s)}</small>` : ''}</button>`;
+          }
+          h += '</div>';
         }
-        h += '</div>';
+        return h;
       }
-      w.innerHTML = `<div><header><div><b>Niveaux · ${(window.Cogito && Cogito.NAMES[g]) || g}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb}%"></i></div><div class="sc">${h}</div></div>`;
+      w.innerHTML = `<div><header><div><b>Niveaux · ${(window.Cogito && Cogito.NAMES[g]) || g}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb / N * 100}%"></i></div><div class="tb">${tabs()}</div><div class="sc"></div></div>`;
+      const sc = w.querySelector('.sc'), tb = w.querySelector('.tb');
+      const show = (first) => {
+        sc.innerHTML = grid(); tb.innerHTML = tabs();
+        const on = tb.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+        const t = first && sc.querySelector(`button[data-n="${Math.min(c, u)}"]`); if (t) t.scrollIntoView({ block: 'center' }); else if (!first) sc.scrollTop = 0;
+        // libellés de section : charge le paquet de la centaine affichée s'il manque
+        const A = (H - 1) * CH + 1; if (o.section && !has(A)) { const h0 = H; chunk(H, ok => { if (ok && H === h0 && w.isConnected) { const y = sc.scrollTop; sc.innerHTML = grid(); sc.scrollTop = y } }) }
+      };
       const close = () => { document.removeEventListener('keydown', onKey); w.remove(); o.onClose && o.onClose() };
       const onKey = e => { if (e.key === 'Escape') close() };
       document.addEventListener('keydown', onKey);
       w.onclick = e => {
         if (e.target === w || e.target.closest('.x')) return close();
+        const t = e.target.closest('button[data-h]'); if (t) { if (!t.disabled) { H = +t.dataset.h; show(false) } return }
         const b = e.target.closest('button[data-n]'); if (!b || b.disabled) return;
         const n = +b.dataset.n; setCur(g, n); document.removeEventListener('keydown', onKey); w.remove(); o.onPick && o.onPick(n);
       };
       document.body.appendChild(w);
-      const t = w.querySelector(`button[data-n="${Math.min(c, u)}"]`); if (t) t.scrollIntoView({ block: 'center' });
+      show(true);
     }
     /* Barre de niveau commune, sous les onglets : ‹ [Niveau 12/100 · 6×6 · ★★] › — même place et même aspect partout.
        el : conteneur (vidé et rempli) ; o : { info (texte court : taille, coups…), onPick() (ouvre le sélecteur), onGo(n) } */
@@ -302,7 +336,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       el.querySelector('.nx').onclick = () => { if (n < u && n < N) { setCur(g, n + 1); o.onGo && o.onGo(n + 1) } };
       el.querySelector('.pk').onclick = () => o.onPick ? o.onPick() : pick(g, { cur: n, onPick: o.onGo });
     }
-    return { N, get, stars, count, unlocked, cur, setCur, done, pick, bar };
+    return { N, CH, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, has, need };
   }
 })();
 
