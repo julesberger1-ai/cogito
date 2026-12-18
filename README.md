@@ -80,5 +80,6 @@ Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
 2. Ajouter une ligne dans `GAMES` de `index.html` (menu).
 3. Charger `../cogito.js` dans son `<head>`, appeler `Cogito.win(...)` à la victoire et utiliser `Cogito.day()` pour la grille du jour ; ajouter ses étapes de tutoriel dans `cogito.js`.
 4. Ajouter ses 1000 niveaux par paquets de 100 (`levels.js` puis `lv/2.js`… `lv/10.js`, chacun `Cogito.levels.add(k,[…])`, lus après `Cogito.levels.need(n, cb)`) et le mode Niveaux via `Cogito.levels` : onglets `<div class="cg-modes">` (boutons `data-cg="day|lv|free"`, dans cet ordre) juste après le header, barre `Cogito.levels.bar(jeu, #cgLv, n, {info, onPick, onGo})`, étoiles de victoire `Cogito.stars(s)`.
+   Un jeu encore à 100 niveaux est listé dans `SHORT` (fonction `Levels()` de `cogito.js`) ; quand ses paquets `lv/2…10` sont prêts, le retirer de `SHORT` et l'ajouter à la liste des paquets à télécharger en fond dans `sw.js`.
 5. Ajouter son nom à `NAMES` dans `cogito.js` (ordre de l'accueil).
 6. Ajouter ses fichiers à la liste `F` de `sw.js` et changer le numéro de version du cache.
