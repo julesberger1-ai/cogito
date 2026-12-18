@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sommes · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<meta name="theme-color" content="#1c2127">
+<script src="../cogito.js"></script>
+<script src="levels.js"></script>
+<script src="grilles.js"></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:var(--panel2)}
+#wrap{position:relative}
+/* le plateau reste sombre en thème clair : on lui redonne les couleurs sombres de Cogito.C (voir script) */
+#board{position:relative;display:grid;gap:2px;padding:4px;background:var(--board);border-radius:12px;touch-action:manipulation;aspect-ratio:1;color:var(--ink)}
+#board .c,#board .k{position:relative;container-type:size;border-radius:4px;overflow:hidden}
+.c{background:var(--cell);display:grid;place-items:center;cursor:pointer}
+.c .v{font-size:60cqh;line-height:1;font-weight:500;color:var(--acc);font-variant-numeric:tabular-nums}
+.c .nt{display:grid;grid-template-columns:repeat(3,1fr);width:96%;height:96%;font-size:max(7px,var(--nf));line-height:1;color:var(--mute);place-items:center}
+.c .nt i{font-style:normal;opacity:.9}
+.c.pr{background:color-mix(in srgb,var(--cell) 84%,var(--ink))}
+.c.sel{background:var(--panel2);box-shadow:inset 0 0 0 2px var(--ink)}
+.c.err{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--bad) 60%,transparent) 0 3px,transparent 3px 8px)}
+.c.err .v{color:var(--bad)}
+.c.h{outline:3px solid var(--acc);outline-offset:-3px;z-index:2}
+.c.h2::after{content:'';position:absolute;inset:2px;border:2px dashed var(--mute);border-radius:3px;opacity:.85;pointer-events:none}
+.c.pop .v{animation:pop .16s ease-out}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+/* case noire : diagonale, somme « bas » en bas à gauche, somme « droite » en haut à droite */
+.k{--kb:var(--panel2);background:var(--kb)}
+.k.q{background:linear-gradient(to top right,transparent calc(50% - .75px),var(--mute) calc(50% - .75px) calc(50% + .75px),transparent calc(50% + .75px)),var(--kb)}
+.k.kh{--kb:color-mix(in srgb,var(--panel2) 62%,var(--acc))}
+.k i{position:absolute;font-style:normal;font-size:max(9px,31cqh);line-height:1;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.k .d{left:7%;bottom:7%}
+.k .r{right:7%;top:7%}
+#pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+#pad button{background:var(--panel);border-radius:12px;min-height:48px;display:grid;place-items:center;font-size:26px;font-weight:600;line-height:1}
+#pad button.used{opacity:.4}
+#pad button.x svg{width:26px;height:26px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pad.nm button{font-size:20px;color:var(--acc)}
+#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:6px}
+.tools button{grid-column:span 2;background:var(--panel);border-radius:16px;min-height:60px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:6px 0}
+.tools button.w{grid-column:span 3;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0}
+.tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tools button.w svg{width:26px;height:26px}
+.tools button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
+.tools button[aria-pressed=true] svg{stroke:var(--on-acc)}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+#wait{position:absolute;inset:0;display:none;place-items:center;color:var(--mute);font-size:18px;background:var(--board);border-radius:12px;z-index:3}
+@media (orientation:landscape) and (max-height:600px){html.cg-game main>#pad{order:1;margin-top:4px}html.cg-game #pad button{min-height:44px}html.cg-game .tools button{min-height:52px}html.cg-game .tools button.w{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Sommes</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
+<div class="lv" id="lv"></div>
+<div id="wrap"><div id="board" aria-label="Grille de Sommes"></div><div id="wait">Préparation…</div></div>
+<div id="pad" aria-label="Chiffres"></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bClear" aria-label="Effacer la case"><svg viewBox="0 0 24 24"><path d="M7 21h12M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM9 10l6 6"/></svg>Effacer</button>
+ <button id="bNotes" aria-label="Notes (crayon)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19l-4 1zM14 7l3 3"/></svg>Notes</button>
+ <button id="bHint" class="w" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+ <button id="bCheck" class="w" aria-label="Vérifier la grille"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>Vérifier</button>
+</div>
+<details class="help"><summary>Règles et niveaux</summary>
+<ul>
+<li>Remplissez les cases blanches avec des chiffres de 1 à 9. Chaque suite de cases blanches, en ligne ou en colonne, doit avoir pour somme le nombre inscrit dans la case noire qui la précède : <b>→</b> en haut à droite pour la ligne, <b>↓</b> en bas à gauche pour la colonne.</li>
+<li>Dans une même suite, un chiffre ne peut pas se répéter.</li>
+<li>Touchez une case blanche : ses deux suites s’éclairent, et les combinaisons encore possibles s’affichent sous la grille. Touchez ensuite un chiffre.</li>
+<li><b>Notes</b> : le crayon permet de noter les chiffres possibles dans une case. Poser un chiffre retire ce candidat des cases de ses suites. Les chiffres grisés sont déjà posés dans les suites de la case choisie.</li>
+<li>Un doublon, une somme dépassée ou une suite complète à la mauvaise somme passent en rouge.</li>
+</ul>
+<p><b>Niveaux</b> : les 1 000 niveaux sont de plus en plus difficiles, du 4×4 au 10×10. Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
+<p>Chaque grille a une solution unique, trouvable sans deviner. Facile n’utilise que les sommes à combinaison unique et leur croisement ; Moyen ajoute le raisonnement sur les candidats de chaque suite ; Difficile et Expert enchaînent ces déductions. « Indice » explique la prochaine déduction.</p>
+</details>
+</main>
+<div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s2" id="wClose">Admirer la grille</button></div></div>
+
+<script type="text/plain" id="core">
+// Générateur pseudo-aléatoire à graine (mulberry32)
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,R){for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const PC=[0],SM=[0];for(let i=1;i<512;i++){PC[i]=PC[i>>1]+(i&1);SM[i]=SM[i&(i-1)]+(31-Math.clz32(i&-i)+1)}
+const ALPH='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const bits=m=>{const a=[];for(let d=1;d<=9;d++)if(m>>d-1&1)a.push(d);return a};
+// COMB[k][s] : masques des ensembles de k chiffres distincts (1-9) de somme s
+const COMB=[...Array(10)].map(()=>[]);for(let m=1;m<512;m++)(COMB[PC[m]][SM[m]]=COMB[PC[m]][SM[m]]||[]).push(m);
+const combOf=(k,s)=>k>=0&&k<=9&&COMB[k][s]||[];
+// Union des chiffres possibles d'une suite de k cases restantes, de somme s, sans les chiffres déjà utilisés (masque u)
+function su(k,s,u){let r=0;for(const m of combOf(k,s))if(!(m&u))r|=m;return r}
+// ---- Format : « n;cases » ; case blanche « . », case noire = 2 caractères (somme vers le bas, somme vers la droite ; 0 = aucune) ----
+function build(n,w,dn,rt){const N=n*n,runs=[],ro=[...Array(N)].map(()=>[-1,-1]),cells=[];
+  for(let i=0;i<N;i++){if(w[i]){cells.push(i);continue}
+    if(rt[i]){const c=[],e=(i/n|0)*n+n;for(let j=i+1;j<e&&w[j];j++)c.push(j);runs.push({c,s:rt[i],h:1,at:i});c.forEach(x=>ro[x][0]=runs.length-1)}
+    if(dn[i]){const c=[];for(let j=i+n;j<N&&w[j];j+=n)c.push(j);runs.push({c,s:dn[i],h:0,at:i});c.forEach(x=>ro[x][1]=runs.length-1)}}
+  return{n,N,w,dn,rt,runs,ro,cells}}
+function dec(str){const j=str.indexOf(';'),n=+str.slice(0,j),b=str.slice(j+1),N=n*n,w=new Array(N).fill(false),dn=new Array(N).fill(0),rt=dn.slice();
+  for(let i=0,p=0;i<N;i++){if(b[p]==='.'){w[i]=true;p++}else{dn[i]=ALPH.indexOf(b[p]);rt[i]=ALPH.indexOf(b[p+1]);p+=2}}
+  return build(n,w,dn,rt)}
+function enc(P){let s=P.n+';';for(let i=0;i<P.N;i++)s+=P.w[i]?'.':ALPH[P.dn[i]]+ALPH[P.rt[i]];return s}
+// Construit la grille à partir d'un plan (w) et d'une solution complète (dig) : calcule les sommes
+function fromFill(n,w,dig){const N=n*n,dn=new Array(N).fill(0),rt=dn.slice();
+  for(let i=0;i<N;i++)if(!w[i]){let s=0;for(let j=i+1;j<(i/n|0)*n+n&&w[j];j++)s+=dig[j];rt[i]=s;s=0;for(let j=i+n;j<N&&w[j];j+=n)s+=dig[j];dn[i]=s}
+  return build(n,w,dn,rt)}
+// ---- Solveur par essais : jusqu'à lim solutions (tableaux de chiffres, 0 sur les cases noires) ----
+function solveBT(P,lim){const R=P.runs,ru=R.map(()=>0),rs=R.map(r=>r.s),rk=R.map(r=>r.c.length),a=new Array(P.N).fill(0),out=[],cs=P.cells,ro=P.ro;
+  const ok=(r,d)=>{const k=rk[r]-1,s=rs[r]-d;if(s<0)return false;if(k===0)return s===0;const u=ru[r]|1<<d-1;for(const m of combOf(k,s))if(!(m&u))return true;return false};
+  const opts=i=>{const h=ro[i][0],v=ro[i][1],ub=ru[h]|ru[v];let m=0;for(let d=1;d<=9;d++)if(!(ub>>d-1&1)&&ok(h,d)&&ok(v,d))m|=1<<d-1;return m};
+  (function rec(left){let b=-1,bm=0,bc=99;
+    if(!left){out.push(a.slice());return}
+    for(const i of cs)if(!a[i]){const m=opts(i),c=PC[m];if(c<bc){bc=c;b=i;bm=m;if(c<=1)break}}
+    if(!bc)return;const h=ro[b][0],v=ro[b][1];
+    for(const d of bits(bm)){const bt=1<<d-1;a[b]=d;ru[h]|=bt;ru[v]|=bt;rs[h]-=d;rs[v]-=d;rk[h]--;rk[v]--;
+      rec(left-1);ru[h]&=~bt;ru[v]&=~bt;rs[h]+=d;rs[v]+=d;rk[h]++;rk[v]++;a[b]=0;if(out.length>=lim)return}})(cs.length);
+  return out}
+// ---- Solveur logique : l'état est la liste des chiffres posés (st) ; les candidats sont recalculés à chaque fois ----
+// Niveau 1 : combinaisons de la suite (somme et nombre de cases restants) et croisement de deux suites, dernière case d'une suite
+// Niveau 2 : on tient compte des candidats des autres cases de la suite (combinaisons réellement possibles, bornes, paires, chiffre obligé)
+// Niveau 3 : ces déductions de niveau 2 enchaînées jusqu'à l'épuisement (plusieurs passes)
+// Soutien : pour une suite (cases cs, somme s) et des candidats cand, masque des chiffres possibles à chaque position (cohérence d'arc)
+const MINR=[0,1,3,6,10,15,21,28,36,45],MAXR=[0,9,17,24,30,35,39,42,44,45];
+const LV=[...Array(10)].map(()=>new Int32Array(130)),LC=new Int32Array(10),MK=new Int32Array(512),MK2=new Int32Array(512);let GEN=0;
+function gacRun(cs,s,cand){const k=cs.length,sup=new Array(k).fill(0);GEN+=2;const g1=GEN-1,g2=GEN;
+  LV[0][0]=0;LC[0]=1;
+  for(let i=0;i<k;i++){const c0=cand[cs[i]],src=LV[i],dst=LV[i+1];let n=0;
+    for(let j=0;j<LC[i];j++){const m=src[j],c=c0&~m;if(!c)continue;
+      for(let d=0;d<9;d++)if(c>>d&1){const m2=m|1<<d,t=SM[m2];if(t+MINR[k-i-1]<=s&&t+MAXR[k-i-1]>=s&&MK[m2]!==g1){MK[m2]=g1;dst[n++]=m2}}}
+    LC[i+1]=n;if(!n)return sup}
+  // marquage des masques complets de bonne somme, puis remontée
+  for(let j=0;j<LC[k];j++)if(SM[LV[k][j]]===s)MK2[LV[k][j]]=g2;
+  // good[i] : masques du niveau i dont un successeur est « bon » ; on réutilise deux tampons de marques (g2 pour le niveau suivant, g3 pour le courant)
+  let good=MK2,gv=g2;
+  for(let i=k-1;i>=0;i--){const c0=cand[cs[i]],src=LV[i];let any=false;const ngv=++GEN;
+    const tmp=GOODB[i&1];
+    for(let j=0;j<LC[i];j++){const m=src[j],c=c0&~m;let ok=false;
+      for(let d=0;d<9;d++)if(c>>d&1&&good[m|1<<d]===gv){sup[i]|=1<<d;ok=true}
+      if(ok)tmp[m]=ngv}
+    good=tmp;gv=ngv}
+  return sup}
+const GOODB=[new Int32Array(512),new Int32Array(512)];
+// Solveur par propagation (cohérence d'arc sur chaque suite) + choix de la case la plus contrainte : jusqu'à lim solutions
+function solveG(P,lim,budget){const out=[],R=P.runs,ro=P.ro;let nodes=0;
+  const prop=(c,dirty)=>{const q=[...dirty];while(q.length){const r=q.pop();dirty.delete(r);const run=R[r],sup=gacRun(run.c,run.s,c);
+      for(let p=0;p<run.c.length;p++){const i=run.c[p],nm=c[i]&sup[p];if(nm!==c[i]){if(!nm)return false;c[i]=nm;for(const x of ro[i])if(x>=0&&x!==r&&!dirty.has(x)){dirty.add(x);q.push(x)}}}}
+    return true};
+  const rec=(c,dirty)=>{if(budget&&++nodes>budget){out.over=true;return}if(!prop(c,dirty))return;let b=-1,bc=99;
+    for(const i of P.cells){const k=PC[c[i]];if(k>1&&k<bc){bc=k;b=i;if(k===2)break}}
+    if(b<0){const a=new Array(P.N).fill(0);for(const i of P.cells)a[i]=bits(c[i])[0];out.push(a);return}
+    for(const d of bits(c[b])){const c2=c.slice();c2[b]=1<<d-1;rec(c2,new Set(ro[b].filter(x=>x>=0)));if(out.length>=lim||out.over)return}};
+  const c=new Array(P.N).fill(0);for(const i of P.cells)c[i]=511;
+  rec(c,new Set(R.map((_,j)=>j)));return out}
+// État des suites d'après les chiffres posés : masque utilisé, nombre et somme restants
+function runState(P,st){return P.runs.map(r=>{let u=0,k=0,s=r.s;for(const i of r.c)if(st[i]){u|=1<<st[i]-1;s-=st[i]}else k++;return{u,k,s}})}
+// Candidats de niveau 1 (par croisement des combinaisons statiques)
+function cand1(P,st,rs){const c=new Array(P.N).fill(0),U=rs.map(x=>x.k?su(x.k,x.s,x.u):0);
+  for(const i of P.cells)c[i]=st[i]?1<<st[i]-1:U[P.ro[i][0]]&U[P.ro[i][1]];return c}
+// Une passe de soutien par suite : renvoie les nouveaux candidats (copie)
+function pass(P,c){const o=c.slice(),sup=P.runs.map(r=>gacRun(r.c,r.s,c));
+  P.runs.forEach((r,j)=>r.c.forEach((i,p)=>{o[i]&=sup[j][p]}));return o}
+// Prochaine déduction : {l, cells:[i…], v:[d…], t, it} ; null si aucune (jusqu'au niveau maxL)
+function find(P,st,maxL){const rs=runState(P,st),c=cand1(P,st,rs),un=P.cells.filter(i=>!st[i]);
+  let z=un.filter(i=>PC[c[i]]===1);
+  if(z.length){const last=z.filter(i=>rs[P.ro[i][0]].k===1||rs[P.ro[i][1]].k===1);const a=last.length?last:z;
+    return{l:1,t:last.length?'last':'cross',cells:a,v:a.map(i=>bits(c[i])[0]),c}}
+  if(maxL<2)return null;
+  let c2=pass(P,c);z=un.filter(i=>PC[c2[i]]===1);
+  if(z.some(i=>!c2[i]))return null;
+  if(z.length)return{l:2,t:'cands',cells:z,v:z.map(i=>bits(c2[i])[0]),c,c2};
+  if(maxL<3)return null;
+  let it=1,cc=c2;for(;it<40;it++){const n2=pass(P,cc);let ch=false;for(const i of un)if(n2[i]!==cc[i])ch=true;cc=n2;
+    if(un.some(i=>!cc[i]))return null;z=un.filter(i=>PC[cc[i]]===1);if(z.length)return{l:3,t:'chain',cells:z,v:z.map(i=>bits(cc[i])[0]),c,c2,c3:cc,it:it+1};if(!ch)return null}
+  return null}
+// Résolution logique complète : {ok, lvl, n:[n1,n2,n3], steps, score, st}
+const WT=[0,1,4,10];
+function grade(P,maxL){const st=new Array(P.N).fill(0),n=[0,0,0,0],steps=[];let lvl=0,score=0,left=P.cells.length;
+  while(left){const s=find(P,st,maxL||3);if(!s)return{ok:false,lvl,n,steps,score,st};
+    s.cells.forEach((i,j)=>{st[i]=s.v[j];left--});n[s.l]+=s.cells.length;steps.push(s.l);if(s.l>lvl)lvl=s.l;
+    score+=s.cells.length*(s.t==='last'?.4:WT[s.l])+(s.l===3?(s.it-2)*6:0)}
+  return{ok:true,lvl,n,steps,score,st}}
+// Symétries qui préservent validité, unicité et difficulté : transposition (tr) et complément (co : chiffre d → 10−d, somme s → 10·k−s)
+function tf(str,tr,co){const P=dec(str),n=P.n,N=P.N,dn=new Array(N).fill(0),rt=dn.slice(),w=new Array(N).fill(false);
+  const at=i=>tr?(i%n)*n+(i/n|0):i,sum=r=>co?10*r.c.length-r.s:r.s;
+  for(const r of P.runs){const j=at(r.at);if(tr?!r.h:r.h)rt[j]=sum(r);else dn[j]=sum(r)}
+  for(const i of P.cells)w[at(i)]=true;
+  return enc(build(n,w,dn,rt))}
+function transform(str,seed){const R=rng(seed),tr=R()<.5,co=R()<.5;return tf(str,tr,co)}
+// Forme canonique (à symétrie près) : la plus petite des 4 variantes
+function canon(str){let b=str;for(const t of[0,1])for(const c of[0,1]){const v=tf(str,t,c);if(v<b)b=v}return b}
+// Combinaisons (tableaux de chiffres) d'une suite de k cases restantes, somme s, sans les chiffres déjà posés (masque u)
+const combList=(k,s,u)=>combOf(k,s).filter(m=>!(m&u)).map(bits);
+</script>
+<script>
+{
+const E=new Function(document.getElementById('core').textContent+';return{rng,solveG,runState,find,gacRun,su,combOf,bits,transform,dec,PC}')();
+const LVS=[{name:'Facile',n:6},{name:'Moyen',n:7},{name:'Difficile',n:9},{name:'Expert',n:10}],G='sommes',$=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let lv=Math.min(store.get('sommes.lv',0),3),daily=store.get('sommes.daily',true)!==false,LM=store.get('sommes.lm',false)===true;
+let P=null,st=[],nt=[],hist=[],hints=0,t0=0,elapsed=0,tick=null,done=false,sel=-1,notes=false,hl=[],hl2=[],hk=[],lastHint=null,vk=[],ck=[],popI=-1,seq=0;
+const DATE=Cogito.dateLabel(),TIP0='Touchez une case blanche, puis un chiffre. Les combinaisons possibles s’affichent ici.';
+$('date').textContent=DATE;
+// le plateau reste sombre en thème clair
+for(const k of['ink','mute','acc','bad','panel2','on-acc'])$('wrap').style.setProperty('--'+k,k==='on-acc'?Cogito.C.bg:k==='panel2'?'#313a45':Cogito.C[k]);
+const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}};
+function tip(h){$('tip').innerHTML=h}
+// ---- Modes (comme Duo) ----
+function renderLv(){$('lv').innerHTML=LVS.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('sommes.lv',lv);renderLv();load()};
+const has=n=>Cogito.levels.has(n),sizeOf=n=>has(n)?+window.LEVELS[n-1].split(';')[0]:0;
+function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
+  $('cgLv').hidden=!LM;if(LM){const n=Cogito.levels.cur(G),z=sizeOf(n);Cogito.levels.bar(G,$('cgLv'),n,{info:z?z+'×'+z:'',onPick:pickLv,onGo:()=>load()})}}
+function leaveLM(){if(LM){LM=false;store.set('sommes.lm',false);syncMode()}}
+function setMode(d){leaveLM();daily=d;store.set('sommes.daily',d);syncMode();load()}
+$('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{
+  if(LM||daily||done||armed||!P){clearTimeout(armed);armed=0;return newGrid()}
+  tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
+function pickLv(){Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{if(!has(n))return'';const z=sizeOf(n),y=has(n+9)?sizeOf(n+9):z;return z+'×'+z+(y>z?' → '+y+'×'+y:'')},onPick:n=>{if(!LM){LM=true;store.set('sommes.lm',true)}syncMode();load()}})}
+$('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('sommes.lm',true);syncMode();load()}};
+// ---- Grilles : niveaux fixes (levels*.js) ; réserve POOL (grilles.js) transformée par graine pour Du jour et Libre ----
+const pool=l=>(window.POOL||[])[l]||[];
+const dIdx=l=>{const R=E.rng(Cogito.day()*10+l+7);R();return Math.floor(R()*pool(l).length)};
+function newFree(l){const L=pool(l),seen=new Set(store.get('sommes.seen.'+l,[])),di=dIdx(l);let c=[];
+  for(let i=0;i<L.length;i++)if(i!==di&&!seen.has(i))c.push(i);
+  if(!c.length){store.set('sommes.seen.'+l,[]);c=[...Array(L.length).keys()].filter(i=>i!==di)}
+  const o={i:c[Math.floor(Math.random()*c.length)],s:(Math.random()*1e9)|0};store.set('sommes.cur.'+l,o);return o}
+const gkey=(l,i,s)=>'sommes.p.'+l+'.'+i+'.'+s;
+function newGrid(){leaveLM();
+  if(daily){const c=store.get('sommes.cur.'+lv,null),sv=c&&store.get(gkey(lv,c.i,c.s),null);if(c&&c.i<pool(lv).length&&!(sv&&sv.done))return setMode(false)}
+  const c=store.get('sommes.cur.'+lv,null);if(c){const s=store.get('sommes.seen.'+lv,[]);if(!s.includes(c.i)){s.push(c.i);store.set('sommes.seen.'+lv,s)}}
+  newFree(lv);if(daily)setMode(false);else load()}
+const zeros=n=>new Array(n).fill(0);
+function stopGame(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}clearInterval(tick);tick=null;clearTimeout(errT)}
+function load(){stopGame();const my=++seq;
+  if(LM){const ln=Cogito.levels.cur(G);
+    if(!has(ln)){ // paquet de niveaux pas encore chargé : on l'attend (le résultat périmé est ignoré)
+      P=null;$('wait').style.display='grid';$('timer').textContent='0:00';tip('');
+      Cogito.levels.need(ln).then(()=>{if(my===seq)load()},()=>{if(my!==seq)return;$('wait').style.display='none';syncMode();tip('Ces niveaux n’ont pas pu être chargés : vérifiez la connexion, puis réessayez.')});
+      syncMode();return}
+    start(window.LEVELS[ln-1],'sommes.p.L'+ln,{lv:-1,lvl:ln})}
+  else{let i,s;
+    if(daily){i=dIdx(lv);s=Cogito.day()*10+lv}
+    else{const c=store.get('sommes.cur.'+lv,null)||newFree(lv);i=c.i<pool(lv).length?c.i:newFree(lv).i;s=store.get('sommes.cur.'+lv).s}
+    start(E.transform(pool(lv)[i],s),gkey(lv,i,s),{lv,idx:i,seed:s})}}
+function start(str,key,meta){clearTimeout(errT);$('wait').style.display='none';
+  const pz=E.dec(str),sol=E.solveG(pz,1)[0],N=pz.N;
+  P={...pz,sol,key,...meta};
+  let sv=store.get(key,null);if(LM&&sv&&sv.done)sv=null;
+  st=sv&&sv.st&&sv.st.length===N?sv.st.slice():zeros(N);nt=sv&&sv.nt&&sv.nt.length===N?sv.nt.slice():zeros(N);
+  for(let i=0;i<N;i++)if(!P.w[i]){st[i]=0;nt[i]=0}
+  elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];hk=[];lastHint=null;sel=-1;vis=new Set();
+  if(LM)syncMode();
+  tip(done?(LM?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
+  build();draw();startTimer()}
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showTime(){$('timer').textContent=fmt(elapsed)}
+function save(){if(P)store.set(P.key,{st,nt,el:elapsed,done,h:hints})}
+
+// ---- Plateau ----
+let cells=[];
+function build(){const n=P.n,b=$('board');
+  b.style.gridTemplateColumns=b.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;b.style.setProperty('--nf',n>=9?'25cqh':'28cqh');
+  let h='';for(let i=0;i<P.N;i++){
+    if(P.w[i])h+=`<div class="c" data-i="${i}"></div>`;
+    else{const d=P.dn[i],r=P.rt[i];h+=`<div class="k${d||r?' q':''}">${d?`<i class="d">${d}</i>`:''}${r?`<i class="r">${r}</i>`:''}</div>`}}
+  b.innerHTML=h;cells=[...b.children];vk=[];ck=[];
+  let p='';for(let d=1;d<=9;d++)p+=`<button data-d="${d}" aria-label="Chiffre ${d}">${d}</button>`;
+  p+='<button data-d="0" class="x" aria-label="Effacer la case"><svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12zM12 9l6 6m0-6-6 6"/></svg></button>';
+  $('pad').innerHTML=p}
+const notesHTML=m=>{let h='<span class="nt">';for(let d=1;d<=9;d++)h+=`<i>${m>>d-1&1?d:''}</i>`;return h+'</span>'};
+// suites d'une case blanche : [horizontale, verticale]
+const runsOf=i=>P.ro[i];
+// conflits : doublon dans une suite, somme dépassée, suite pleine à la mauvaise somme (affichés après un court délai, comme Duo)
+function errors(){const bad=new Set();
+  for(const r of P.runs){let s=0,k=0,seen=0,dup=0;const pl=[];
+    for(const i of r.c)if(st[i]){const b=1<<st[i]-1;if(seen&b)dup|=b;seen|=b;s+=st[i];k++;pl.push(i)}
+    if(dup)for(const i of pl)if(dup>>st[i]-1&1)bad.add(i);
+    if(s>r.s||k===r.c.length&&s!==r.s)for(const i of pl)bad.add(i)}
+  return bad}
+const ERR_DELAY=900;let vis=new Set(),errT=0;
+function visErrors(defer){const e=errors();clearTimeout(errT);
+  if(!defer){vis=e;return vis}
+  vis=new Set([...vis].filter(i=>e.has(i)));
+  errT=setTimeout(()=>{if(P){vis=errors();draw(false)}},ERR_DELAY);return vis}
+function usedMask(i){let m=0;if(i<0)return 0;for(const r of runsOf(i))for(const c of P.runs[r].c)if(c!==i&&st[c])m|=1<<st[c]-1;return m}
+function draw(defer){if(!P)return;const bad=visErrors(defer===true),H=new Set(hl),H2=new Set(hl2),HK=new Set(hk),pr=new Set(),KS=new Set();
+  if(sel>=0)for(const r of runsOf(sel)){P.runs[r].c.forEach(c=>pr.add(c));KS.add(P.runs[r].at)}
+  hk.forEach(k=>KS.add(k));
+  cells.forEach((el,i)=>{
+    if(!P.w[i]){const c='k'+(P.dn[i]||P.rt[i]?' q':'')+(KS.has(i)?' kh':'');if(ck[i]!==c){el.className=c;ck[i]=c}return}
+    const v=st[i],m=nt[i],k=v+'.'+m;
+    if(vk[i]!==k){el.innerHTML=v?`<span class="v">${v}</span>`:m?notesHTML(m):'';vk[i]=k}
+    const c='c'+(i===sel?' sel':pr.has(i)?' pr':'')+(bad.has(i)?' err':'')+(H.has(i)?' h':'')+(H2.has(i)?' h2':'')+(i===popI?' pop':'');
+    if(ck[i]!==c){el.className=c;ck[i]=c}});
+  $('pad').classList.toggle('nm',notes);
+  const um=usedMask(sel);$('pad').querySelectorAll('button').forEach(b=>{const d=+b.dataset.d;b.classList.toggle('used',d>0&&sel>=0&&!!(um>>d-1&1))})}
+function complete(){return P.cells.every(i=>st[i])&&errors().size===0}
+function check(){if(done||!complete())return;
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();hl=[];hl2=[];hk=[];sel=-1;draw();save();
+  const sz=P.n+'×'+P.n;
+  if(LM){const n=P.lvl,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints});syncMode();
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les '+Cogito.levels.N.toLocaleString('fr-FR').replace(/\u202f/g,'\u00a0')+' niveaux !':'');
+    $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
+    return setTimeout(()=>$('win').style.display='grid',350)}
+  $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';
+  const bk='sommes.best.'+P.lv,best=store.get(bk,null),rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
+  $('wTxt').textContent=`${LVS[P.lv].name} ${sz} résolu en ${fmt(elapsed)}.`+(hints?` Avec ${hints} indice${hints>1?'s':''} : pas de record.`:rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  Cogito.win(G,{daily,l:LVS[P.lv].name+' '+sz,t:elapsed,h:hints});
+  setTimeout(()=>$('win').style.display='grid',350)}
+// Modification annulable : cs = cases touchées ; fn les change ; un seul « Annuler » rétablit tout
+function edit(cs,fn){if(done||!P)return;const old=cs.map(i=>[i,st[i],nt[i]]);fn();
+  if(!old.some(([i,s,m])=>s!==st[i]||m!==nt[i]))return;hist.push(old);hl=[];hl2=[];hk=[];lastHint=null;draw(true);save();check()}
+const peersOf=i=>{const s=new Set();for(const r of runsOf(i))for(const c of P.runs[r].c)if(c!==i)s.add(c);return[...s]};
+// combinaisons encore possibles pour les deux suites de la case i (compatibles avec les chiffres posés dans la suite)
+const AR=r=>P.runs[r].h?'→':'↓',RN=r=>`<b>${AR(r)} ${P.runs[r].s}</b>`,cs=k=>k+' case'+(k>1?'s':'');
+function selTip(i){const o=[];
+  for(const r of runsOf(i)){const run=P.runs[r];let u=0;for(const c of run.c)if(c!==i&&st[c])u|=1<<st[c]-1;
+    const L=E.combOf(run.c.length,run.s).filter(m=>(m&u)===u).map(m=>E.bits(m).join('+'));
+    o.push(`${RN(r)} en ${cs(run.c.length)} : `+(L.length?L.length>8?L.slice(0,8).join(', ')+' …':L.join(', '):'aucune combinaison possible'))}
+  tip(o.join('<br>'))}
+function putDigit(i,d){if(done||!P)return;vib();
+  if(notes){if(st[i])return tip('Effacez d’abord le chiffre pour écrire des notes dans cette case.');return edit([i],()=>{nt[i]^=1<<d-1})}
+  popI=i;
+  if(st[i]===d)edit([i],()=>{st[i]=0});
+  else{const ps=peersOf(i);edit([i,...ps],()=>{st[i]=d;nt[i]=0;for(const p of ps)nt[p]&=~(1<<d-1)})}
+  popI=-1}
+// toucher une case : sélection
+let downI=-1;const cellOf=e=>{const el=e.target.closest&&e.target.closest('.c');return el?+el.dataset.i:-1};
+$('board').addEventListener('pointerdown',e=>{downI=cellOf(e)});
+$('board').addEventListener('pointerup',e=>{const i=cellOf(e);if(!P||i<0||i!==downI||done)return;downI=-1;
+  sel=i;hl=[];hl2=[];hk=[];draw();selTip(i)});
+$('pad').addEventListener('pointerup',e=>{const b=e.target.closest('button');if(!b||done||!P)return;const d=+b.dataset.d;
+  if(sel<0)return tip('Touchez d’abord une case de la grille.');
+  if(d===0)return $('bClear').click();putDigit(sel,d)});
+document.addEventListener('keydown',e=>{if(done||!P||e.ctrlKey||e.metaKey)return;
+  if(e.key>='1'&&e.key<='9'&&sel>=0)putDigit(sel,+e.key);else if(e.key==='Backspace'||e.key==='Delete')$('bClear').click()});
+$('bNotes').onclick=()=>{notes=!notes;$('bNotes').setAttribute('aria-pressed',notes);draw();tip(notes?'<b>Notes</b> : touchez un chiffre pour l’ajouter ou le retirer comme candidat dans la case.':TIP0)};
+$('bUndo').onclick=()=>{if(done||!P||!hist.length)return;hist.pop().forEach(([i,s,m])=>{st[i]=s;nt[i]=m});hl=[];hl2=[];hk=[];lastHint=null;draw();save()};
+$('bClear').onclick=()=>{if(done||!P)return;if(sel<0)return tip('Touchez d’abord la case à effacer.');edit([sel],()=>{st[sel]=0;nt[sel]=0})};
+const wrong=()=>P?P.cells.filter(i=>st[i]&&st[i]!==P.sol[i]):[];
+$('bCheck').onclick=()=>{if(done||!P)return;const w=wrong();hl=w;hl2=[];hk=[];draw();
+  tip(w.length?`<b>${w.length>1?w.length+' chiffres sont faux':'Un chiffre est faux'}.</b> ${w.length>1?'Les cases concernées sont entourées.':'La case est entourée.'}`:'<b>Aucune erreur pour l’instant.</b> Continuez !')};
+// ---- Indices : le solveur logique du bloc « core » explique la prochaine déduction ----
+const list=m=>{const a=E.bits(m);return a.length>1?a.slice(0,-1).join(', ')+' ou '+a[a.length-1]:a[0]};
+function explain(S){const rs=E.runState(P,st);let c=S.cells[0],best=1e9;
+  for(const i of S.cells){const sc=rs[P.ro[i][0]].k+rs[P.ro[i][1]].k;if(sc<best){best=sc;c=i}}
+  const d=S.v[S.cells.indexOf(c)],[ra,rb]=P.ro[c],R={c,html:'',hl:[c],hl2:[],hk:[P.runs[ra].at,P.runs[rb].at],fill:null};
+  const others=r=>P.runs[r].c.filter(x=>x!==c);
+  if(S.t==='last'){const r=rs[ra].k===1?ra:rb,run=P.runs[r],pl=run.c.filter(x=>st[x]).map(x=>st[x]);
+    R.html=`Dans la suite ${RN(r)}, il ne reste qu’<b>une case</b> vide : ${run.s} − ${pl.length>1?'('+pl.join('+')+')':pl[0]} = <b>${d}</b>.`;R.hl2=others(r);R.hk=[run.at]}
+  else if(S.t==='cross'){const part=r=>{const x=rs[r],cb=E.combOf(x.k,x.s).filter(m=>!(m&x.u));
+      return `${RN(r)} (${x.k<P.runs[r].c.length?'reste '+cs(x.k)+' pour '+x.s:cs(x.k)}) : `+(cb.length<=3?(cb.length>1?'combinaisons ':'combinaison ')+cb.map(m=>E.bits(m).join('+')).join(', '):'chiffres possibles '+E.bits(E.su(x.k,x.s,x.u)).join(', '))};
+    R.html=`${part(ra)}<br>${part(rb)}<br>Seul le <b>${d}</b> est possible dans les deux suites.`;R.hl2=[...others(ra),...others(rb)]}
+  else if(S.t==='cands'){const sp=r=>E.gacRun(P.runs[r].c,P.runs[r].s,S.c)[P.runs[r].c.indexOf(c)];
+    R.html=`En tenant compte des chiffres possibles dans les autres cases de chaque suite, la suite ${RN(ra)} n’autorise ici que ${list(sp(ra))} et la suite ${RN(rb)} que ${list(sp(rb))}. Seul le <b>${d}</b> est commun.`;R.hl2=[...others(ra),...others(rb)]}
+  else{R.html=`Déduction en plusieurs passes : en retirant de chaque suite les chiffres impossibles, puis en recommençant avec ce qui reste, il ne reste que le <b>${d}</b> ici. Les chiffres encore possibles sont notés dans les suites voisines.`;
+    R.hl2=[...others(ra),...others(rb)];R.fill=new Map();
+    for(const r of[ra,rb])for(const x of P.runs[r].c)for(const r2 of P.ro[x])for(const y of P.runs[r2].c)if(!st[y]&&y!==c&&S.c3[y])R.fill.set(y,S.c3[y])}
+  R.d=d;return R}
+function showHint(R){hl=R.hl;hl2=R.hl2;hk=R.hk;sel=R.c;draw();tip(R.html)}
+$('bHint').onclick=()=>{if(done||!P)return;
+  const w=wrong();
+  if(w.length){hints++;save();hl=[w[0]];hl2=[];hk=[];draw();return tip('<b>Ce chiffre est faux.</b> Retirez-le avant de continuer.')}
+  const sig=st.join('');
+  if(lastHint&&lastHint.sig===sig)return showHint(lastHint.R);
+  const S=E.find(P,st,3);hints++;save();
+  if(!S){const i=P.cells.find(x=>!st[x]);if(i===undefined)return;hl=[i];hl2=[];hk=[];draw();return tip(`<b>Ici : le ${P.sol[i]}.</b>`)}
+  const R=explain(S);
+  if(R.fill&&R.fill.size)edit([...R.fill.keys()],()=>{for(const[y,m]of R.fill)nt[y]=m});
+  lastHint={sig,R};showHint(R)};
+$('wNext').onclick=()=>{$('win').style.display='none';if(LM){const n=P.lvl+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';if(LM){tip('<b>Résolu !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};
+window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+{const v=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',v);addEventListener('cogito:tuto',v)} // chrono en pause (onglet caché ou tuto ouvert)
+window.__sommes={get P(){return P},get st(){return st},get nt(){return nt},get hints(){return hints},E};
+syncMode();load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>

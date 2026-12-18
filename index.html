@@ -54,7 +54,13 @@ a.tile:active{transform:scale(.98)}
 @media (max-width:359px){main{padding-left:12px!important;padding-right:12px!important}a.tile{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px}.tile svg{width:44px;height:44px}.tile .dj{left:38px;top:3px}.tile h2{font-size:16px}.tile .pg{font-size:12px}.nav button{font-size:14px}.today{padding:12px}.today b{font-size:20px}.today span{font-size:13px}.go a{padding:6px 10px}}
 html[data-theme=light] a.tile{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .sh .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0 0 14px}
+.nav.four{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nav button[hidden]{display:none}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px -16px;padding:0 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:0 14px;min-height:40px!important;white-space:nowrap}.chips button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
+.rk td:first-child{width:34px;color:var(--mute)}.rk td:nth-child(2){text-align:left}.rk tr.me td{color:var(--acc);font-weight:600}
+.sh input[type=text]{font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;min-height:46px;padding:0 12px;width:100%}
 .nav button,.sh button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:46px;cursor:pointer}
 dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:16px/1.5 var(--font)}
 dialog.sh::backdrop{background:rgba(10,12,15,.6)}
@@ -203,7 +209,17 @@ const GAMES=[
  {href:'ponts/',name:'Ponts',desc:'Relie les îles par des ponts, autant que leur nombre l’indique, sans les croiser, pour tout connecter.',art:'ponts',rec:()=>{
    const L=['Facile 7×7','Moyen 9×9','Difficile 11×11','Expert 13×13'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('ponts.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
  {href:'tubes/',name:'Tubes',desc:'Verse les doses de couleur d’un tube à l’autre jusqu’à ce que chaque tube n’en contienne plus qu’une.',art:'tubes',rec:()=>{
-   const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('tubes.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}}
+   const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('tubes.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'lampes/',name:'Lampes',desc:'Pose des ampoules pour éclairer toutes les cases : deux ampoules ne se voient jamais et chaque mur numéroté touche exactement ce nombre d’ampoules.',art:'lampes',rec:()=>{
+   const L=['Facile 7×7','Moyen 8×8','Difficile 10×10','Expert 12×12'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('lampes.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'tentes/',name:'Tentes',desc:'Plante une tente à côté de chaque arbre, sans que deux tentes se touchent, en suivant les nombres du bord de la grille.',art:'tentes',rec:()=>{
+   const L=['Facile 6×6','Moyen 8×8','Difficile 10×10','Expert 12×12'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('tentes.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'mines/',name:'Mines',desc:'Un démineur où l’on ne devine jamais : chaque chiffre te dit où sont les mines, à toi de les déduire.',art:'mines',rec:()=>{
+   const L=['Facile 8×8','Moyen 10×10','Difficile 12×12','Expert 14×14'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('mines.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'sommes/',name:'Sommes',desc:'Remplis les cases de chiffres de 1 à 9 pour que chaque suite atteigne la somme indiquée, sans répéter un chiffre. Combinaisons possibles affichées, notes, indices qui expliquent, du 4×4 au 10×10.',art:'sommes',rec:()=>{
+   const L=['Facile 6×6','Moyen 7×7','Difficile 9×9','Expert 10×10'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('sommes.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'caisses/',name:'Caisses',desc:'Pousse les caisses sur les cibles, mais sans jamais pouvoir les tirer : un faux pas et c’est bloqué.',art:'caisses',rec:()=>{
+   const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('caisses.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}}
 ];
 const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0 0 4 2 0 4z" fill="#e0a458"/></marker></defs><rect width="5" height="5" rx=".5" fill="#161a1f"/><path d="M2.5.55 4.3 1.55 2.5 2.55.7 1.55z" fill="#4a5563"/><path d="M.7 1.55 2.5 2.55V4.55L.7 3.55z" fill="#2c343e"/><path d="M2.5 2.55 4.3 1.55V3.55L2.5 4.55z" fill="#38414c"/><g fill="none" stroke="#e0a458" stroke-width=".2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"><path d="M1.75 1.85 3.05 1.15"/><path d="M1.15 2.25V3.3"/><path d="M1.95 4V3.05L1.5 2.8"/><path d="M2.95 4.05 3.85 3.55V2.7"/></g><path d="M2.5.55 4.3 1.55V3.55L2.5 4.55.7 3.55V1.55z M2.5 2.55V4.55M.7 1.55 2.5 2.55 4.3 1.55" fill="none" stroke="#161a1f" stroke-width=".08" stroke-linejoin="round"/></svg>',rois:(()=>{const C=['#b1a58e','#8494a7','#a18fa8','#8ca08e','#8aa2a4'],R=[[0,0,1,1,1],[0,2,2,1,1],[0,2,3,3,4],[0,0,3,4,4],[0,3,3,4,4]],K=[[0,1],[1,3],[2,0],[3,2],[4,4]];
   let s='<svg viewBox="0 0 5 5" aria-hidden="true"><defs><clipPath id="r"><rect width="5" height="5" rx=".45"/></clipPath></defs><g clip-path="url(#r)">';
@@ -258,6 +274,36 @@ const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah"
   T.forEach((t,i)=>{const x=X[i]-.05,w=.9,y=.6,h=3.9;
     s+=`<path d="M${x} ${y}V${y+h-w/2}a${w/2} ${w/2} 0 0 0 ${w} 0V${y}" fill="#242b34" stroke="#313a45" stroke-width=".07" stroke-linecap="round"/>`;
     [...t].forEach((ch,k)=>{const yy=y+h-.1-(k+1)*.9;s+=`<rect x="${x+.09}" y="${yy+.07}" width="${w-.18}" height=".76" rx=".16" fill="${P[+ch]}"/>`})});
+  return s+'</svg>'})(),
+ lampes:(()=>{const lit=new Set(['1,0','1,1','1,2','0,1','2,1','3,1','3,3','2,3']),W={'1,3':'1','3,2':'','0,3':''};
+  let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#161a1f"/>';
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){const k=r+','+c,w=k in W;s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="${w?'#4a5563':lit.has(k)?'#5a4a30':'#242b34'}"/>`;
+   if(w&&W[k])s+=`<text x="${c+.5}" y="${r+.7}" font-size=".56" font-weight="700" text-anchor="middle" fill="#e6e8eb" font-family="Inter,system-ui,sans-serif">${W[k]}</text>`}
+  [[1,1],[3,3]].forEach(([r,c])=>s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".4" fill="#e0a458" opacity=".3"/><circle cx="${c+.5}" cy="${r+.5}" r=".25" fill="#e0a458"/>`);
+  return s+'</svg>'})(),
+ tentes:(()=>{let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#161a1f"/>';
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++)s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="#242b34"/>`;
+  [[0,1],[2,3],[3,0]].forEach(([r,c])=>s+=`<rect x="${c+.44}" y="${r+.55}" width=".12" height=".3" rx=".04" fill="#7d8791"/><circle cx="${c+.5}" cy="${r+.42}" r=".28" fill="#8fb89a"/>`);
+  [[0,2],[3,3],[2,0]].forEach(([r,c])=>s+=`<path d="M${c+.5} ${r+.2}L${c+.84} ${r+.8}H${c+.16}z" fill="#e0a458" stroke="#e0a458" stroke-width=".06" stroke-linejoin="round"/><path d="M${c+.5} ${r+.52}L${c+.62} ${r+.8}H${c+.38}z" fill="#242b34"/>`);
+  return s+'</svg>'})(),
+ mines:(()=>{const G=['12F#','.13#','..2#','..11'],K={1:'#7fa2c9',2:'#8fb89a',3:'#c98a8a'};
+  let s='<svg viewBox="0 0 4 4" aria-hidden="true"><rect width="4" height="4" rx=".4" fill="#161a1f"/>';
+  G.forEach((row,r)=>[...row].forEach((ch,c)=>{const hid=ch==='#'||ch==='F';s+=`<rect x="${c+.08}" y="${r+.08}" width=".84" height=".84" rx=".16" fill="${hid?'#38414c':'#1f252c'}"/>`;
+   if(K[ch])s+=`<text x="${c+.5}" y="${r+.71}" font-size=".6" font-weight="700" text-anchor="middle" fill="${K[ch]}" font-family="Inter,system-ui,sans-serif">${ch}</text>`;
+   if(ch==='F')s+=`<path d="M${c+.36} ${r+.24}V${r+.78}" stroke="#e6e8eb" stroke-width=".08" stroke-linecap="round"/><path d="M${c+.4} ${r+.24}L${c+.74} ${r+.38}L${c+.4} ${r+.54}z" fill="#e0a458"/>`}));
+  return s+'</svg>'})(),
+ sommes:(()=>{const T=(x,y,t,f,z)=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="700" text-anchor="middle" fill="${f}" font-family="Inter,system-ui,sans-serif">${t}</text>`;
+  let s='<svg viewBox="0 0 3 3" aria-hidden="true"><rect width="3" height="3" rx=".3" fill="#161a1f"/>';
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)s+=`<rect x="${c+.06}" y="${r+.06}" width=".88" height=".88" rx=".14" fill="${r&&c?'#242b34':'#3a4452'}"/>`;
+  s+=T(1.5,.78,3,'#c8ced6',.42)+T(2.5,.78,7,'#c8ced6',.42)+T(.62,1.65,4,'#c8ced6',.42)+T(.62,2.65,6,'#c8ced6',.42);
+  s+=T(1.5,1.72,1,'#e6e8eb',.6)+T(2.5,1.72,3,'#e6e8eb',.6)+T(1.5,2.72,2,'#e0a458',.6)+T(2.5,2.72,4,'#e6e8eb',.6);
+  return s+'</svg>'})(),
+ caisses:(()=>{const G=['#####','#..o#','#@$.#','#..*#','#####'];
+  let s='<svg viewBox="0 0 5 5" aria-hidden="true"><rect width="5" height="5" rx=".45" fill="#161a1f"/>';
+  G.forEach((row,r)=>[...row].forEach((ch,c)=>{s+=`<rect x="${c+.06}" y="${r+.06}" width=".88" height=".88" rx=".14" fill="${ch==='#'?'#3a4452':'#242b34'}"/>`;
+   if(ch==='o')s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".24" fill="none" stroke="#e0a458" stroke-width=".1"/>`;
+   if(ch==='@')s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".34" fill="#e6e8eb"/><circle cx="${c+.4}" cy="${r+.5}" r=".055" fill="#161a1f"/><circle cx="${c+.62}" cy="${r+.5}" r=".055" fill="#161a1f"/>`;
+   if(ch==='$'||ch==='*')s+=`<rect x="${c+.16}" y="${r+.16}" width=".68" height=".68" rx=".1" fill="${ch==='*'?'#e0a458':'#d8c59a'}"/><path d="M${c+.32} ${r+.32}l.36 .36M${c+.68} ${r+.32}l-.36 .36" stroke="#161a1f" stroke-opacity=".45" stroke-width=".07" stroke-linecap="round"/>`}));
   return s+'</svg>'})()};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Accueil : grille compacte (par défaut) ou liste détaillée (réglage « Affichage »)

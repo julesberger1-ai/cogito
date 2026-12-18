@@ -49,13 +49,17 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #cells i.wl{background:transparent;margin:0;border-radius:0;background:repeating-linear-gradient(45deg,#313a45 0 3px,#161a1f 3px 8px)}
 .door{position:absolute;background:var(--c);border-radius:4px;pointer-events:none;display:grid;place-items:center;overflow:hidden}
 .door svg{height:74%;width:auto;aspect-ratio:1;display:block}.door.v svg{width:74%;height:auto}
-#blocks{position:absolute;inset:0}
-.blk{position:absolute;touch-action:none;cursor:grab;transition:left .09s ease-out,top .09s ease-out}
+#blocks{position:absolute;inset:0;touch-action:none}
+.blk{position:absolute;touch-action:none;pointer-events:none;cursor:grab;transition:left .09s ease-out,top .09s ease-out}
 .blk svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .blk.drag{z-index:3;cursor:grabbing}
 .blk.drag svg{filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .blk.out{transition:left .35s cubic-bezier(.5,0,1,.6),top .35s cubic-bezier(.5,0,1,.6),opacity .35s ease-in;opacity:0;pointer-events:none}
 .blk.no{animation:shk .3s}
+.blk.land svg{animation:land .18s ease-out}
+@keyframes land{40%{transform:scale(1.05)}}
+#board.won{animation:glow 1.1s ease-out}
+@keyframes glow{30%{box-shadow:0 0 0 3px var(--acc),0 0 22px rgba(255,255,255,.12)}}
 @keyframes shk{25%{transform:translateX(-5%)}75%{transform:translateX(5%)}}
 .blk.hint svg{animation:pulse .9s ease-in-out infinite}
 @keyframes pulse{50%{filter:brightness(1.25)}}
@@ -104,7 +108,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <li>Mode <b>Niveaux</b> : 1000 niveaux fixes, du 4×4 au 7×7, de plus en plus de blocs à écarter. Étoiles : 3 à l’optimum, 2 jusqu’à 25 % de coups en plus ; un indice plafonne à 2 étoiles, plusieurs à 1.</li>
 </ul>
 <p>Difficulté (blocs à écarter avant de pouvoir tout sortir) : Facile 6×6 (1 à 2), Moyen 6×6 (3 à 4), Difficile 7×7 (5 à 6), Expert 7×7 (7 et plus).</p>
-<p>« Indice » montre le prochain coup d’une solution la plus courte depuis la position actuelle.</p>
+<p>« Indice » montre le prochain coup d’une solution la plus courte depuis la position actuelle et dit ce qu’il débloque. Le redemander sur la même position ne le compte qu’une fois.</p>
 </details>
 </main>
 <div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLev" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
@@ -194,7 +198,7 @@ function optFrom(P,pos,lim){const r=solve(P,pos,lim);if(!r||r.extra<0)return r;r
 <script>
 {
 const CORE=document.getElementById('core').textContent;
-const{rng,parse,occ,prep,reach,canExit,ok1,solve}=new Function(CORE+';return{rng,parse,occ,prep,reach,canExit,ok1,solve}')();
+const{rng,parse,occ,prep,reach,canExit,ok1,solve,closure}=new Function(CORE+';return{rng,parse,occ,prep,reach,canExit,ok1,solve,closure}')();
 const LV=[{name:'Facile',r:'6×6'},{name:'Moyen',r:'6×6'},{name:'Difficile',r:'7×7'},{name:'Expert',r:'7×7'}];
 // Couleurs des blocs et des portes (palette commune), nom pour les indices, symbole d'appoint (daltonisme)
 const CI=[0,1,3,2,4,5,7,6];
@@ -245,7 +249,8 @@ function restore(){const sv=sget(key(),v=>Array.isArray(v.pos));
   pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.B.length?sv.pos:P.pos.slice();
   hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0}
 function load(){
-  clearTimeout(winT);clearInterval(tick);$('win').style.display='none';
+  hintFor='';
+  clearTimeout(winT);clearInterval(tick);$('win').style.display='none';$('board').classList.remove('won');
   if(!window.POOL||!pool(lv).length){$('busy').textContent='Chargement…';$('busy').style.display='grid';return setTimeout(load,60)}
   $('busy').style.display='none';
   if(lvm){const n=lvn;
@@ -301,6 +306,9 @@ function build(){
     el.style.width=pct(b.w);el.style.height=pct(b.h);el.innerHTML=blockSVG(b,col(b.c));
     bl.appendChild(el);els.push(el);if(pos[i]>=0)place(i,pos[i],el);else el.style.display='none'});
 }
+let hintFor='';
+// un indice déjà donné pour la même position n’est compté qu’une fois
+function cnt(){const k=pos.join();if(k!==hintFor){hintFor=k;hn++;save()}}
 function clearHint(){els.forEach(e=>e.classList.remove('hint'));document.querySelectorAll('.ghost').forEach(g=>g.remove());document.querySelectorAll('.door.hint').forEach(d=>d.classList.remove('hint'))}
 // Sortie animée par la porte k
 function animOut(i,p,k){const el=els[i],d=P.doors[k],n=P.n,b=P.B[i];place(i,p,el);void el.offsetWidth;el.classList.add('out');
@@ -313,10 +321,14 @@ function animOut(i,p,k){const el=els[i],d=P.doors[k],n=P.n,b=P.B[i];place(i,p,el
 const DIRS=[[-1,0,0],[0,1,1],[1,0,2],[0,-1,3]]; // dr, dc, côté atteint
 const bl=$('blocks');
 bl.addEventListener('pointerdown',e=>{
-  if(!P||done||drag)return;const el=e.target.closest('.blk');if(!el)return;e.preventDefault();
-  const i=+el.dataset.i;if(pos[i]<0)return;
-  const g=occ(P,pos,-1),R=reach(P,g,i,pos[i]);
-  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  if(!P||done||drag)return;
+  // le bloc touché est celui qui occupe la case sous le doigt (la boîte d'un bloc en L ou en T recouvre ses voisins)
+  const bb=bl.getBoundingClientRect(),cs0=bb.width/P.n,cx=Math.floor((e.clientX-bb.left)/cs0),cy=Math.floor((e.clientY-bb.top)/cs0);
+  if(cx<0||cy<0||cx>=P.n||cy>=P.n)return;
+  const g=occ(P,pos,-1),v=g[cy*P.n+cx];if(v<=0)return;e.preventDefault();
+  const i=v-1,el=els[i];if(pos[i]<0)return;
+  const R=reach(P,g,i,pos[i]);
+  try{bl.setPointerCapture(e.pointerId)}catch(_){}
   clearHint();
   drag={i,el,x:e.clientX,y:e.clientY,p0:pos[i],cur:pos[i],g,R,cs:bl.clientWidth/P.n,id:e.pointerId,moved:false};
   el.classList.add('drag');
@@ -345,21 +357,23 @@ function exitNow(k){const{i,el,p0,cur}=drag;drag=null;el.classList.remove('drag'
   hist.push([i,p0]);pos[i]=-1;animOut(i,cur,k);afterMove()}
 function endDrag(e){
   if(!drag||(e&&e.pointerId!==drag.id))return;
-  const{i,el,p0,cur,moved}=drag;drag=null;el.classList.remove('drag');place(i,cur,el);
-  if(cur===p0){if(!moved)tapBlock(i);return}
-  hist.push([i,p0]);pos[i]=cur;afterMove();
+  const{i,el,p0,cur,moved,R}=drag;drag=null;el.classList.remove('drag');place(i,cur,el);
+  if(cur===p0){if(!moved)tapBlock(i);else if(R.size===1)stuck(i);return}
+  hist.push([i,p0]);pos[i]=cur;el.classList.remove('land');void el.offsetWidth;el.classList.add('land');afterMove();
 }
 window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
 // Toucher un bloc : il sort s'il le peut, sinon il tremble
+function shake(i){const el=els[i];el.classList.remove('no');void el.offsetWidth;el.classList.add('no')}
+function stuck(i){shake(i);tip(`Le bloc <b>${cname(P.B[i].c)}</b> est coincé : aucune case voisine n’est libre. Dégagez d’abord un bloc voisin.`)}
 function tapBlock(i){const x=canExit(P,pos,i);
-  if(!x){const el=els[i];el.classList.remove('no');void el.offsetWidth;el.classList.add('no');tip(`Le bloc <b>${cname(P.B[i].c)}</b> ne peut pas sortir pour l’instant : glissez-le, ou dégagez son chemin.`);return}
+  if(!x){shake(i);tip(`Le bloc <b>${cname(P.B[i].c)}</b> ne peut pas sortir pour l’instant : glissez-le, ou dégagez son chemin.`);return}
   hist.push([i,pos[i]]);pos[i]=-1;animOut(i,x.p,x.d);afterMove()}
 const cname=c=>['ambre','bleu','rose','vert','violet','turquoise','brique','sable'][c%8];
 function afterMove(){stats();save();clearHint();try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
   tip(TIP0);if(pos.every(x=>x<0))win()}
 
 function win(){
-  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  done=true;$('board').classList.remove('won');void $('board').offsetWidth;$('board').classList.add('won');clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
   const m=hist.length;
   if(lvm){const cap=hn===0?3:hn===1?2:1,stars=Math.min(starsOf(m,P.opt),cap),n=lvn,last=n>=Cogito.levels.N;
     Cogito.levels.done(LG,n,stars);Cogito.win('sorties',{l:'Niveau '+n,t:elapsed,h:hn||undefined});lvBar();
@@ -380,25 +394,30 @@ function win(){
 }
 
 // ===== Outils =====
-function applyPos(){els.forEach((el,i)=>{el.classList.remove('out','drag','no');el.style.opacity='';el.style.display=pos[i]<0?'none':'';if(pos[i]>=0)place(i,pos[i],el)})}
+function applyPos(){els.forEach((el,i)=>{el.classList.remove('out','drag','no','land');el.style.opacity='';el.style.display=pos[i]<0?'none':'';if(pos[i]>=0)place(i,pos[i],el)})}
 $('bUndo').onclick=()=>{if(done||!hist.length||drag)return;const[i,p]=hist.pop();pos[i]=p;clearHint();applyPos();stats();save();tip(TIP0)};
-$('bReset').onclick=()=>{if(drag)return;if(done){pos=P.pos.slice();hist=[];elapsed=0;hn=0;done=false;clearHint();applyPos();stats();save();tip(TIP0);startTimer();return}
+$('bReset').onclick=()=>{if(drag)return;if(done){pos=P.pos.slice();hist=[];elapsed=0;hn=0;done=false;$('board').classList.remove('won');clearHint();applyPos();stats();save();tip(TIP0);startTimer();return}
   if(!hist.length)return;pos=P.pos.slice();hist=[];clearHint();applyPos();stats();save();tip('Plateau remis en place. Le chronomètre continue.')};
 $('bHint').onclick=()=>{
   if(done||!P||drag)return;clearHint();
   // 1) un bloc peut déjà sortir
-  for(let i=0;i<P.B.length;i++){if(pos[i]<0)continue;const x=canExit(P,pos,i);if(x){hn++;save();els[i].classList.add('hint');
+  for(let i=0;i<P.B.length;i++){if(pos[i]<0)continue;const x=canExit(P,pos,i);if(x){cnt();els[i].classList.add('hint');
     const dv=document.querySelector(`.door[data-k="${x.d}"]`);if(dv)dv.classList.add('hint');
-    tip(`<b>Indice :</b> le bloc <b>${cname(P.B[i].c)}</b> peut sortir dès maintenant par la porte qui clignote (touchez-le).`);return}}
+    tip(`<b>Indice :</b> le bloc <b>${cname(P.B[i].c)}</b> a le champ libre jusqu’à sa porte, qui clignote. Touchez-le pour le faire sortir.`);return}}
   // 2) prochain placement d'une solution la plus courte
   tip('Recherche du meilleur coup…');
   const P0=P,h0=hist.length;
   solveAsync(P.src,pos.slice(),r=>{if(P!==P0||hist.length!==h0||done)return;
     if(!r||r.extra<0||!r.path.length){tip(r&&r.extra<0?'<b>Bloqué :</b> plus aucune solution depuis cette position. Annulez quelques coups ou recommencez.':'Position trop compliquée à analyser : annulez quelques coups ou recommencez.');return}
-    const[i,q]=r.path[0];hn++;save();els[i].classList.add('hint');
+    const[i,q]=r.path[0];cnt();els[i].classList.add('hint');
     const g=document.createElement('div');g.className='ghost';g.style.width=els[i].style.width;g.style.height=els[i].style.height;g.innerHTML=blockSVG(P.B[i],col(P.B[i].c),1);place(i,q,g);$('blocks').appendChild(g);
     const left=pos.filter(x=>x>=0).length+r.extra;
-    tip(`<b>Indice :</b> déplacez le bloc <b>${cname(P.B[i].c)}</b> à l’emplacement en pointillés. Il reste ${left} coups au mieux.`)});
+    // ce que ce coup débloque : on simule la position obtenue
+    const t=pos.slice();t[i]=q;closure(P,t);const fr=[];t.forEach((v,j)=>{if(v<0&&pos[j]>=0)fr.push(j)});
+    const u=pos.slice();u[i]=-1;const op=[];P.B.forEach((_,j)=>{if(j!==i&&pos[j]>=0&&!canExit(P,pos,j)&&canExit(P,u,j))op.push(j)});
+    const nm=j=>'<b>'+cname(P.B[j].c)+'</b>';
+    const why=fr.includes(i)?`Le bloc ${nm(i)} pourra alors sortir`+(fr.length>1?', puis '+fr.filter(j=>j!==i).map(nm).join(' et '):'')+'.':fr.length?`Cela libère le bloc ${fr.map(nm).join(' et le bloc ')}.`:(op.length?`Cela dégage le passage du bloc ${op.map(nm).join(' et du bloc ')}.`:'Cela prépare la suite en faisant de la place.');
+    tip(`<b>Indice :</b> déplacez le bloc ${nm(i)} dans le cadre en pointillés. ${why} Il reste ${left} coup${left>1?'s':''} au mieux.`)});
 };
 // Recherche de l'indice dans un worker (le téléphone ne fige pas sur les grandes grilles) ; repli sur place
 let WK=null,wid=0;const WQ={};

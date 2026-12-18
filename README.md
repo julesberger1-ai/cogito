@@ -69,21 +69,47 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Sudoku** : le classique — remplir la grille pour que chaque ligne, chaque colonne et chaque bloc contienne chaque chiffre une seule fois.
   - Du jour / Libre : 9×9 en Facile (chiffres uniques), Moyen (+ candidat unique), Difficile (+ pointage, paires) et Expert (+ paires/triplets cachés, triplets nus, X-Wing) ; donnés à symétrie centrale, jamais besoin de deviner
   - Grilles générées et vérifiées hors ligne (`sudoku/grilles.js`, 80 par difficulté), variées en jeu par permutation des chiffres, lignes, colonnes et transposition
-  - Mode Niveaux : 100 niveaux, du 4×4 (1-8) au 6×6 (9-22) puis 9×9 (23-100), difficulté mesurée par le solveur
+  - Mode Niveaux : 1 000 niveaux, du 4×4 (1-10) au 6×6 (11-45) puis 9×9 (46-1000), difficulté mesurée par le solveur
   - Pavé de chiffres avec compteur restant, chiffre verrouillable (appui long), mode Notes (poser un chiffre retire le candidat des voisines), surbrillance des cases liées
   - Indice qui explique la technique (dernier chiffre, chiffre caché, case à candidat unique, pointage, paires, X-Wing…), vérification, annulation, chronomètre et records
 - **Ponts** : dans l’esprit de Hashiwokakero — relier des îles numérotées par des ponts horizontaux ou verticaux (un ou deux entre deux îles, sans croisement) : le nombre d’une île est le nombre de ponts qui en partent, et toutes les îles doivent former un seul ensemble.
   - Facile 7×7, Moyen 9×9, Difficile 11×11, Expert 13×13 (60 à 64 grilles par difficulté, générées et vérifiées hors ligne : `ponts/grilles.js`, 8 symétries en jeu)
   - Solution unique, trouvable sans deviner : îles saturées, capacité des voisines, groupes qu’on ne doit pas isoler, puis (Expert) hypothèse à un coup
-  - Mode Niveaux : 100 niveaux de 5×5 à 13×13, difficulté mesurée croissante
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 13×13, difficulté mesurée croissante
   - Glisser d’une île vers sa voisine (ou toucher un pont) pour tracer, doubler puis retirer un pont ; île ambre quand elle est complète, rouge si elle a trop de ponts
   - Indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, annulation, grille du jour, chronomètre et records
 - **Tubes** : dans l’esprit de Water Sort — verser les doses de couleur d’un tube à l’autre (toutes les doses identiques du sommet partent d’un coup, vers un tube vide ou une dose de même couleur, 4 doses par tube) jusqu’à ce que chaque tube soit vide ou d’une seule couleur.
   - Facile 4 couleurs, Moyen 6, Difficile 8, Expert 10 (toujours 2 tubes vides) ; chaque couleur a aussi un petit symbole (teintes proches, daltonisme)
   - Configurations générées et résolues hors ligne (`tubes/grilles.js`) : solvabilité prouvée et nombre de coups de référence **optimal prouvé** (A* admissible) ; Expert = configurations poussées vers les plus longues
-  - Mode Niveaux : 100 niveaux de 2 à 10 couleurs, nombre de coups de référence en hausse régulière dans chaque palier
+  - Mode Niveaux : 1 000 niveaux de 2 à 10 couleurs, nombre de coups de référence en hausse régulière dans chaque palier
   - Note sur 3 étoiles (3 à la référence, 2 jusqu’à +25 % de coups, un indice limite à 2★), indice qui explique le meilleur coup (solveur embarqué), annulation illimitée, blocage détecté, grille du jour, chronomètre et records
-
+- **Lampes** : dans l’esprit d’Akari (Light Up) — poser des ampoules sur une grille de cases blanches et de murs noirs : une ampoule éclaire sa ligne et sa colonne jusqu’aux murs, toutes les cases blanches doivent être éclairées, deux ampoules ne se voient jamais, et un mur numéroté touche exactement ce nombre d’ampoules.
+  - Facile 7×7, Moyen 8×8, Difficile 10×10, Expert 12×12 (64 grilles par difficulté, générées et vérifiées hors ligne : `lampes/grilles.js`, 8 symétries en jeu)
+  - Solution unique, trouvable sans deviner : murs saturés et cases à source unique, puis cases qui en verraient deux autres (exclusion par visibilité), puis hypothèse à un coup
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 12×12 en paquets de 100 chargés à la demande (`lampes/levels*.js`), difficulté mesurée croissante et lissée
+  - Toucher pour poser une ampoule, puis une croix « pas d’ampoule ici », puis effacer ; glisser pour poser (ou effacer) des croix ; cases éclairées teintées, ampoules qui se voient en rouge, nombre ambre quand son mur est servi
+  - Indices expliqués en français (les déductions « pas d’ampoule » sont marquées d’une croix ; compté dans le résultat, le record ne retient que les grilles sans indice), vérification, annulation, grille du jour, chronomètre et records- **Tentes** : dans l’esprit de Tents and Trees — planter une tente à côté de chaque arbre (en haut, en bas, à gauche ou à droite), avec autant de tentes que d’arbres, sans que deux tentes se touchent (même en diagonale) et en respectant le nombre de tentes de chaque ligne et de chaque colonne, indiqué en bord de grille.
+  - Facile 6×6, Moyen 8×8, Difficile 10×10, Expert 12×12 (70 grilles par difficulté, générées et vérifiées hors ligne : `tentes/grilles.js`, 8 symétries en jeu)
+  - Solution unique, trouvable sans deviner : cases sans arbre, totaux des lignes, arbre à une seule place, comptage des places d’une ligne, arbres déjà servis, puis (Expert) hypothèse à un coup
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 13×13 chargés par paquets de 100 à la demande (`levels.js`, `levels-2.js` … `levels-10.js`), difficulté mesurée par le solveur et croissante
+  - Toucher pour poser herbe puis tente, glisser pour peindre de l’herbe, toucher le nombre d’une ligne complète pour remplir le reste en herbe ; nombres grisés quand la ligne est juste, rouges si elle est dépassée ; tentes rouges si elles se touchent
+  - Indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, annulation, grille du jour, chronomètre et records- **Mines** : un démineur sans hasard — révéler toutes les cases sans mine, d’après les chiffres qui comptent les mines voisines (diagonales comprises) ; chaque grille est fixée d’avance et se résout par déduction, sans jamais deviner, à partir d’une zone déjà ouverte.
+  - Facile 8×8 (10 mines), Moyen 10×10 (18), Difficile 12×12 (30), Expert 14×14 (45) : 64 grilles par difficulté, générées et vérifiées hors ligne (`mines/grilles.js`, 8 symétries en jeu)
+  - Solveur logique en trois techniques (comptage simple ; comparaison de deux chiffres voisins — 1-1, 1-2, 1-2-1… ; énumération des placements d’un groupe de chiffres avec décompte des mines restantes), qui mesure la difficulté et sert aux indices
+  - Mode Niveaux : 1 000 niveaux de 5×5 à 14×14, difficulté mesurée croissante, rangés par paquets de 100 (`mines/levels-k.js`, chargés à la demande) ; étoiles : 3★ sans erreur ni indice
+  - Bouton double Révéler / Drapeau sous la grille, appui long = l’autre action, toucher un chiffre dont les drapeaux sont posés révèle ses voisines ; révéler une mine n’arrête pas la partie : +30 s et une étoile en moins
+  - Indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans erreur ni indice), annulation, grille du jour, chronomètre et records- **Sommes** : un kakuro — remplir les cases blanches avec des chiffres de 1 à 9 pour que chaque suite (ligne ou colonne) atteigne la somme inscrite dans la case noire qui la précède, sans répéter un chiffre dans une suite.
+  - Du jour / Libre : Facile 6×6, Moyen 7×7, Difficile 9×9, Expert 10×10 ; solution unique, jamais besoin de deviner
+  - Facile : sommes à combinaison unique et croisement de deux suites ; Moyen : + raisonnement sur les candidats de chaque suite ; Difficile / Expert : déductions enchaînées (chiffre obligé, paires, bornes)
+  - Grilles générées et vérifiées hors ligne (`sommes/grilles.js`, 60 par difficulté), variées en jeu par transposition et complément (chiffre d → 10−d)
+  - Mode Niveaux : 1000 grilles, du 4×4 au 10×10, difficulté mesurée par le solveur et croissante sur toute la longueur ; paquets de 100 chargés à la demande
+  - Sélectionner une case affiche ses deux sommes et les combinaisons encore possibles ; pavé de chiffres (chiffres déjà posés dans les suites grisés), mode Notes, conflits signalés en rouge (doublon, somme dépassée, suite pleine fausse)
+  - Indice qui explique la déduction (dernière case d’une suite, croisement de combinaisons, candidats, déduction enchaînée), vérification, annulation, chronomètre et records- **Caisses** : dans l’esprit de Sokoban — pousser toutes les caisses sur les cibles ; le personnage pousse une seule caisse à la fois et ne peut jamais tirer.
+  - Facile 2 caisses (salle ≤ 7×7), Moyen 3, Difficile 4, Expert 5-6 (salle ≤ 9×9) ; plateau carré, personnage et caisses dessinés sur canvas
+  - Niveaux et grilles **créés par le générateur** (jeu à l’envers depuis les cibles, puis solveur A* exact) : solvabilité prouvée et nombre de poussées de référence **minimal prouvé** ; niveaux triviaux (caisses poussées tout droit) et doublons à symétrie près écartés (`caisses/grilles.js`, 72 grilles par difficulté, variées en jeu par les 8 symétries du carré)
+  - Mode Niveaux : 1000 niveaux de 1 à 6 caisses (salles de 4×4 à 9×9), difficulté mesurée (poussées, changements de caisse, poussées contre-intuitives, effort du solveur), paquets de 100 chargés à la demande
+  - Commandes tactiles : glisser = un pas (maintenu = pas répétés), toucher une case libre = le personnage s’y rend par le plus court chemin, toucher une caisse voisine = la pousser
+  - Note sur 3 étoiles (3 au minimum de poussées, 2 jusqu’à +25 %, un indice limite à 2★), impasses (caisse coincée) signalées en rouge, indice qui montre et explique la prochaine poussée (solveur embarqué ≈ 0,3 s) ou annonce une position bloquée, annulation illimitée, chronomètre et records
 ## Installer sur le téléphone
 Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
 - **iPhone (Safari)** : Partager → « Sur l'écran d'accueil »

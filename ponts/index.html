@@ -35,9 +35,10 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 #wrap{position:relative}
 /* plateau : un SVG carré ; 1 unité = 1 case */
 #bd{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--board);border-radius:16px;touch-action:none;cursor:pointer}
+#bd{--bi:#e6e8eb;--bm:#9aa3ad}
 #bd text{font-family:var(--font);font-weight:600;font-size:.6px;text-anchor:middle;pointer-events:none}
-.dot{fill:var(--line);opacity:.55}
-.br{stroke:var(--ink);stroke-width:.11;stroke-linecap:round;fill:none}
+.dot{fill:#3a434e;opacity:.8}
+.br{stroke:var(--bi);stroke-width:.11;stroke-linecap:round;fill:none}
 .br.d{stroke-width:.08}
 .br.bad,.no{stroke:var(--bad)}
 .hh{stroke:var(--acc);stroke-width:.4;stroke-linecap:round;opacity:.32;fill:none}
@@ -45,13 +46,23 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .no{stroke-width:.1;stroke-linecap:round;stroke-dasharray:.18 .18;fill:none}
 .pv{stroke:var(--acc);stroke-width:.12;stroke-linecap:round;stroke-dasharray:.2 .2;fill:none}
 .pv.no{stroke:var(--bad)}
-.is{fill:var(--cell2);stroke:var(--mute);stroke-width:.055}
+.is{fill:var(--cell2);stroke:var(--bm);stroke-width:.055}
 .is.ok{fill:var(--acc);stroke:var(--acc)}
 .is.ov{fill:var(--bad);stroke:var(--bad)}
-.nm{fill:var(--ink)}
+.nm{fill:var(--bi)}
 .nm.on{fill:var(--on-acc)}
 .ring{fill:none;stroke:var(--acc);stroke-width:.09}
 .shk{animation:shk .3s}
+.grow{stroke-dasharray:1;animation:gro .2s ease-out}
+@keyframes gro{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.is.pop{transform-box:fill-box;transform-origin:center;animation:pop .3s ease-out}
+@keyframes pop{40%{transform:scale(1.16)}}
+#bd.won .br{stroke:var(--acc)}
+#bd.won .is{transform-box:fill-box;transform-origin:center;animation:pop .6s ease-out}
+.wait{aspect-ratio:1;background:var(--board);border-radius:16px;display:grid;place-items:center;align-content:center;gap:14px;color:#9aa3ad;text-align:center;padding:20px;font-size:17px}
+.wait button{background:var(--acc);color:var(--on-acc);border-radius:14px;min-height:48px;padding:0 22px;font-weight:600}
+.wait i{width:28px;height:28px;border-radius:50%;border:3px solid #3a434e;border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
 @keyframes shk{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #tip{min-height:78px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
 #tip b{color:var(--ink)}
@@ -94,7 +105,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li>À la fin, toutes les îles forment un seul ensemble : on peut aller de l’une à l’autre par les ponts.</li>
 </ul>
 <p><b>Geste</b> : glissez d’une île vers sa voisine pour tracer un pont ; recommencez pour un pont double, puis pour l’enlever. Toucher un pont fait la même chose. Une île devient ambre quand elle est complète, rouge si elle a trop de ponts.</p>
-<p><b>Niveaux</b> : 100 grilles fixes, de plus en plus difficiles (de 5×5 à 13×13). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
+<p><b>Niveaux</b> : 1 000 grilles fixes, de plus en plus difficiles (de 5×5 à 13×13), chargées au fur et à mesure. Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
 <p>Chaque grille a une solution unique, trouvable sans deviner. Facile se résout île par île ; aux niveaux supérieurs, il faut aussi repérer les groupes qui se retrouveraient isolés, puis parfois essayer mentalement un pont pour voir s’il mène à une impossibilité.</p>
 </details>
 </main>
@@ -207,14 +218,15 @@ function solOf(g,PP){return SOL[g]||(SOL[g]=E.solve(PP,4).S.lo)}
 
 // ===== Modes =====
 function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
-  $('cgLv').hidden=!LM;if(LM&&window.LEVELS){const n=Cogito.levels.cur(G),z=+window.LEVELS[n-1].split('.')[0];Cogito.levels.bar(G,$('cgLv'),n,{info:z+'×'+z,onPick:pickLv,onGo:()=>load()})}}
+  $('cgLv').hidden=!LM;if(LM){const n=Cogito.levels.cur(G),z=Cogito.levels.has(n)?+window.LEVELS[n-1].split('.')[0]:0;Cogito.levels.bar(G,$('cgLv'),n,{info:z?z+'×'+z:'',onPick:pickLv,onGo:()=>load()})}}
 function leaveLM(){if(LM){LM=false;store.set('ponts.lm',false);syncMode()}}
 function setMode(d){leaveLM();daily=d;store.set('ponts.daily',d);syncMode();load()}
 $('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
 let armed=0;$('mNew').onclick=()=>{
   if(LM||daily||done||armed||!P||!V.some(x=>x)){clearTimeout(armed);armed=0;return newGrid()}
   tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
-function pickLv(){if(!window.LEVELS)return;Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{const z=+window.LEVELS[n-1].split('.')[0],y=+window.LEVELS[Math.min(99,n+8)].split('.')[0];return z+'×'+z+(y>z?' → '+y+'×'+y:'')},onPick:n=>{if(!LM){LM=true;store.set('ponts.lm',true)}syncMode();load()}})}
+const szOf=n=>{const g=window.LEVELS&&window.LEVELS[n-1];return g?+g.split('.')[0]:0};
+function pickLv(){Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{const z=szOf(n),y=szOf(Math.min(Cogito.levels.N,n+9));return z?z+'×'+z+(y>z?' → '+y+'×'+y:''):''},onPick:n=>{if(!LM){LM=true;store.set('ponts.lm',true)}syncMode();load()}})}
 $('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('ponts.lm',true);syncMode();load()}};
 
 // ===== Grilles : réserve générée et vérifiée hors ligne (window.POOL[difficulté] = ['taille.cases', …]) ; une des 8 symétries tirée par graine =====
@@ -225,20 +237,31 @@ function pickNew(l,cur){const L=pool(l),seen=new Set(store.get('ponts.seen.'+l,[
   if(!c.length){store.set('ponts.seen.'+l,[]);c=[...Array(L.length).keys()].filter(i=>i!==d&&i!==cur)}
   return{i:c[Math.floor(Math.random()*c.length)],t:Math.floor(Math.random()*8)}}
 function mk(g,key,extra){const PP=E.parse(g);return Object.assign({g,P:PP,n:PP.n,key,sol:solOf(g,PP)},extra)}
+let lt=0,hk=''; // jeton : ignore une réponse de chargement devenue obsolète (changement de niveau ou de mode entre-temps)
+const NN=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'\u202f'); // 1000 → « 1 000 »
+function waitBox(n,fail){P=null;V=[];elapsed=0;showTime();hist=[];done=false;hl={isl:[],ed:[],no:[]};chk=new Set();flash=new Set();
+  $('wrap').innerHTML=fail?`<div class="wait" role="alert"><span>Niveau ${n} indisponible.</span><button id="bRetry">Réessayer</button></div>`:`<div class="wait" role="status"><i></i><span>Chargement des niveaux…</span></div>`;
+  if(fail){$('bRetry').onclick=()=>load();tip('Ces niveaux n’ont pas pu être chargés : vérifiez la connexion, puis réessayez.')}else tip('Chargement des niveaux…')}
 function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}
-  clearInterval(tick);clearTimeout(winT);$('win').style.display='none';sel=-1;drag=null;
-  if(!window.POOL||!window.LEVELS||!pool(lv).length)return setTimeout(load,60);
-  if(LM){const n=Cogito.levels.cur(G);P=mk(window.LEVELS[n-1],'ponts.p.L'+n,{lvl:-1,lvlNum:n})}
+  const tk=++lt;clearInterval(tick);tick=null;clearTimeout(winT);$('win').style.display='none';sel=-1;drag=null;
+  if(!window.POOL||!pool(lv).length)return setTimeout(()=>{if(tk===lt)load()},60);
+  if(LM){const n=Cogito.levels.cur(G);
+    if(!Cogito.levels.has(n)){waitBox(n,false);syncMode();
+      Cogito.levels.need(n).then(()=>{if(tk===lt)load()},()=>{if(tk===lt){waitBox(n,true);syncMode()}});return}
+    P=mk(window.LEVELS[n-1],'ponts.p.L'+n,{lvl:-1,lvlNum:n})}
   else{let o;
     if(daily)o=dGrid(lv);
     else{const s=store.get('ponts.cur.'+lv,null);o=s&&s.i<pool(lv).length&&s.t>=0&&s.t<8?s:pickNew(lv);store.set('ponts.cur.'+lv,o)}
     P=mk(E.sym(pool(lv)[o.i],o.t),'ponts.p.'+lv+'.'+o.i+'.'+o.t,{lvl:lv,idx:o.i,t:o.t})}
-  const sv=store.get(P.key,null),ne=P.P.E.length;
+  let sv=store.get(P.key,null);const ne=P.P.E.length;
+  hk='';if(LM&&sv&&sv.g!==P.g)sv=null; // sauvegarde d'une autre grille (anciens niveaux) : ignorée
+
   V=sv&&Array.isArray(sv.v)&&sv.v.length===ne&&sv.v.every(x=>x===0||x===1||x===2)?sv.v.slice():new Array(ne).fill(0);
   elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl={isl:[],ed:[],no:[]};chk=new Set();flash=new Set();
   if(LM)syncMode();
   tip(done?(LM?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
-  build();draw();startTimer()}
+  build();draw();startTimer();
+  if(LM){const a=P.lvlNum+5;if(a<=Cogito.levels.N&&!Cogito.levels.has(a))Cogito.levels.need(a).catch(()=>{})}} // précharge le paquet suivant avant la fin de la centaine
 function newGrid(){leaveLM();
   if(daily){const s=store.get('ponts.cur.'+lv,null),sv=s&&store.get('ponts.p.'+lv+'.'+s.i+'.'+s.t,null);if(s&&!(sv&&sv.done))return setMode(false)}
   const s=store.get('ponts.cur.'+lv,null);
@@ -248,7 +271,7 @@ function newGrid(){leaveLM();
 function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
-function save(){if(P)store.set(P.key,{v:V,el:elapsed,done,h:hints})}
+function save(){if(P)store.set(P.key,{v:V,el:elapsed,done,h:hints,g:P.g})}
 
 // ===== Plateau SVG =====
 const ctr=i=>[P.P.isl[i].c+.5,P.P.isl[i].r+.5];
@@ -257,21 +280,23 @@ function build(){const n=P.n,vb=n+.4;let d='';
   $('wrap').innerHTML=`<svg id="bd" viewBox="-.2 -.2 ${vb} ${vb}" role="img" aria-label="Plateau ${n} sur ${n}">${d}<g id="dyn"></g></svg>`;
   const b=$('bd');b.addEventListener('pointerdown',down);b.addEventListener('pointermove',move);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',()=>{drag=null;draw()});b.addEventListener('lostpointercapture',()=>{if(drag){drag=null;draw()}})}
 const sumOf=i=>P.P.inc[i].reduce((s,e)=>s+V[e],0);
-const ln=(a,b,c)=>{const[x1,y1]=ctr(a),[x2,y2]=ctr(b);return`<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`};
+const ln=(a,b,c,x='')=>{const[x1,y1]=ctr(a),[x2,y2]=ctr(b);return`<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${x}/>`};
+let fx=null; // animation d'un seul tracé : {e: pont posé, p: îles devenues complètes}
 function draw(){if(!P)return;const E_=P.P.E;let s='',t='';
   E_.forEach((o,e)=>{const v=V[e],bad=chk.has(e)||flash.has(e),c='br'+(bad?' bad':'');
     if(hl.ed.includes(e))s+=ln(o.a,o.b,'hh');
     if(hl.ed.includes(e)&&!v)s+=ln(o.a,o.b,'hg');
     if(hl.no.includes(e))s+=ln(o.a,o.b,'no');
-    if(v===1)s+=ln(o.a,o.b,c);
+    const gr=fx&&fx.e===e&&v?' grow':'';
+    if(v===1)s+=ln(o.a,o.b,c+gr,gr?' pathLength="1"':'');
     else if(v===2){const[x1,y1]=ctr(o.a),[x2,y2]=ctr(o.b),k=o.h?[0,.12]:[.12,0];
-      for(const q of[-1,1])s+=`<line class="${c} d" x1="${x1+q*k[0]}" y1="${y1+q*k[1]}" x2="${x2+q*k[0]}" y2="${y2+q*k[1]}"/>`}});
+      for(const q of[-1,1])s+=`<line class="${c} d${gr}"${gr?' pathLength="1"':''} x1="${x1+q*k[0]}" y1="${y1+q*k[1]}" x2="${x2+q*k[0]}" y2="${y2+q*k[1]}"/>`}});
   if(drag&&drag.e>=0){const o=E_[drag.e];s+=ln(o.a,o.b,'pv'+(V[drag.e]===0&&P.P.X[drag.e].some(f=>V[f])?' no':''))}
   P.P.isl.forEach((o,i)=>{const sm=sumOf(i),st=sm===o.k?' ok':sm>o.k?' ov':'',[x,y]=ctr(i);
-    s+=`<circle class="is${st}" cx="${x}" cy="${y}" r=".43"/>`;
+    s+=`<circle class="is${st}${fx&&fx.p.includes(i)?' pop':''}" cx="${x}" cy="${y}" r=".43"/>`;
     t+=`<text class="nm${st?' on':''}" x="${x}" y="${y}" dy=".2">${o.k}</text>`;
     if(hl.isl.includes(i)||sel===i||(drag&&drag.i===i&&drag.moved))s+=`<circle class="ring" cx="${x}" cy="${y}" r=".53"/>`});
-  $('dyn').innerHTML=s+t}
+  $('bd').classList.toggle('won',done);$('dyn').innerHTML=s+t;fx=null}
 
 // Gestes : glisser depuis une île vers sa voisine ; toucher un pont (ou l'espace entre deux îles alignées)
 const TOL=.8;
@@ -304,7 +329,8 @@ function cycle(e){const old=V[e];
     if(bl.length){flash=new Set(bl);$('bd').classList.remove('shk');void $('bd').getBoundingClientRect();$('bd').classList.add('shk');
       tip('<b>Impossible.</b> Ce pont croiserait un autre pont (en rouge).');try{navigator.vibrate&&navigator.vibrate([20,30,20])}catch(_){}
       draw();setTimeout(()=>{flash=new Set();draw()},900);return}}
-  sel=-1;hist.push([[e,old]]);V[e]=(old+1)%3;hl={isl:[],ed:[],no:[]};chk=new Set();flash=new Set();
+  sel=-1;const ok0=P.P.isl.map((o,i)=>sumOf(i)===o.k);hist.push([[e,old]]);V[e]=(old+1)%3;hl={isl:[],ed:[],no:[]};chk=new Set();flash=new Set();
+  fx={e,p:P.P.isl.map((o,i)=>i).filter(i=>!ok0[i]&&sumOf(i)===P.P.isl[i].k)};
   try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
   save();draw();status()}
 // 0 : des îles incomplètes ; 1 : toutes complètes mais en plusieurs groupes ; 2 : résolu
@@ -313,9 +339,9 @@ function status(){if(P.P.isl.some((o,i)=>sumOf(i)!==o.k)){tip(TIP0);return 0}
   const r=f(0);if(P.P.isl.some((_,i)=>f(i)!==r)){tip('<b>Toutes les îles doivent être reliées entre elles.</b> Il y a encore des groupes séparés.');return 1}
   win();return 2}
 let winT=0;
-function win(){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+function win(){done=true;$('bd').classList.add('won');clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
   if(LM){const n=P.lvlNum,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints||undefined});syncMode();
-    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les 100 niveaux !':'');
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les '+NN(Cogito.levels.N)+' niveaux !':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
     return winT=setTimeout(()=>$('win').style.display='grid',350)}
   $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';
@@ -325,10 +351,10 @@ function win(){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/
   winT=setTimeout(()=>$('win').style.display='grid',350)}
 
 // ===== Outils =====
-$('bUndo').onclick=()=>{if(done||!hist.length)return;hist.pop().forEach(([e,v])=>V[e]=v);hl={isl:[],ed:[],no:[]};chk=new Set();sel=-1;save();draw();tip(TIP0)};
-$('bClear').onclick=()=>{if(done)return;const ch=[];V.forEach((v,e)=>{if(v)ch.push([e,v])});if(!ch.length)return;hist.push(ch);V.fill(0);hl={isl:[],ed:[],no:[]};chk=new Set();sel=-1;save();draw();tip('Plateau effacé. « Annuler » le rétablit.')};
+$('bUndo').onclick=()=>{if(done||!P||!hist.length)return;hist.pop().forEach(([e,v])=>V[e]=v);hl={isl:[],ed:[],no:[]};chk=new Set();sel=-1;save();draw();tip(TIP0)};
+$('bClear').onclick=()=>{if(done||!P)return;const ch=[];V.forEach((v,e)=>{if(v)ch.push([e,v])});if(!ch.length)return;hist.push(ch);V.fill(0);hl={isl:[],ed:[],no:[]};chk=new Set();sel=-1;save();draw();tip('Plateau effacé. « Annuler » le rétablit.')};
 const wrong=()=>V.map((v,e)=>v>P.sol[e]?e:-1).filter(e=>e>=0);
-$('bCheck').onclick=()=>{if(done)return;const w=wrong();chk=new Set(w);hl={isl:[],ed:[],no:[]};draw();
+$('bCheck').onclick=()=>{if(done||!P)return;const w=wrong();chk=new Set(w);hl={isl:[],ed:[],no:[]};draw();
   tip(w.length?`<b>${w.length>1?w.length+' ponts sont faux':'Un pont est faux'}.</b> ${w.length>1?'Ils sont':'Il est'} marqué${w.length>1?'s':''} en rouge.`:'<b>Aucune erreur pour l’instant.</b> Continuez !')};
 const DIR=['au-dessus','à droite','en dessous','à gauche'];
 const dirOf=(i,e)=>{const o=P.P.E[e];return o.a===i?(o.h?1:2):(o.h?3:0)};
@@ -355,17 +381,18 @@ function explain(steps){const s=steps[steps.length-1];
   else{isl=ends(s.e);ed=[s.e];
     msg=`<b>Essayez mentalement :</b> ${s.kind==='lo'?`sans pont ${V[s.e]?'supplémentaire ':''}entre ces deux îles`:`avec un pont ${V[s.e]?'supplémentaire ':''}entre ces deux îles`}, on aboutit à une impossibilité (une île sans assez de ponts possibles, ou un groupe isolé). ${s.kind==='lo'?'Il faut donc un pont de plus ici.':'Ce pont n’existe donc pas, et cela fait avancer le reste.'}`}
   return{msg,isl:[...new Set(isl)],ed,no}}
-$('bHint').onclick=()=>{if(done)return;hints++;save();sel=-1;chk=new Set();const w=wrong();
+$('bHint').onclick=()=>{if(done||!P)return;const k=V.join('');if(k!==hk){hints++;hk=k} // redemander l'indice sans rien changer ne le compte qu'une fois
+  save();sel=-1;chk=new Set();const w=wrong();
   if(w.length){hl={isl:[],ed:[w[0]],no:[]};draw();return tip('<b>Ce pont est faux.</b> Retirez-le ou ajustez-le avant de continuer.')}
   const S0={lo:V.slice(),hi:V.map(()=>2)},r=E.solve(P.P,4,S0,true),st=r.steps,l=st[st.length-1];
   if(l&&(l.t==='min'||(l.t==='probe'&&l.kind==='lo'))){const x=explain(st);hl={isl:x.isl,ed:x.ed,no:x.no};draw();return tip(x.msg)}
-  const e=V.findIndex((v,k)=>v<P.sol[k]);if(e<0)return;const o=P.P.E[e];
+  const e=V.findIndex((v,k)=>v<P.sol[k]);if(e<0)return tip('<b>Aucun pont à ajouter.</b> Vérifiez que toutes les îles sont reliées entre elles.');const o=P.P.E[e];
   hl={isl:[o.a,o.b],ed:[e],no:[]};draw();tip('<b>Un pont est à tracer ici.</b>')};
-$('wNext').onclick=()=>{$('win').style.display='none';if(LM){const n=P.lvlNum+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
+$('wNext').onclick=()=>{$('win').style.display='none';if(!P)return;if(LM){const n=P.lvlNum+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
 $('wClose').onclick=()=>{$('win').style.display='none';if(LM){tip('<b>Résolu !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};
 window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
 {const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
-window.__ponts={get P(){return P},get V(){return V},E,cycle,get done(){return done}};
+window.__ponts={get hl(){return hl},get hints(){return hints},get P(){return P},get V(){return V},E,cycle,get done(){return done}};
 syncMode();load();
 }
 </script>

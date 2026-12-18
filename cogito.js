@@ -207,7 +207,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   }
 
   // Jeux, dans l'ordre de l'accueil
-  const NAMES = { rois: 'Rois', cube: 'Cube', blocs: 'Blocs', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties', sudoku: 'Sudoku', ponts: 'Ponts', tubes: 'Tubes' };
+  const NAMES = { rois: 'Rois', cube: 'Cube', blocs: 'Blocs', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties', sudoku: 'Sudoku', ponts: 'Ponts', tubes: 'Tubes', lampes: 'Lampes', tentes: 'Tentes', mines: 'Mines', sommes: 'Sommes', caisses: 'Caisses' };
 
   /* ---------- Sauvegarde de la progression (fichier) ----------
      Toutes les clés de l'app : « cogito.* » et « <jeu>.* » (les autres clés du même site ne sont pas touchées). */
@@ -429,7 +429,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   function Levels() {
     // Nombre de niveaux par jeu : 1000 par défaut ; les jeux encore à 100 niveaux sont listés ici (retirer un jeu de
     // la liste quand ses paquets lv/2…10 sont prêts). Cogito.levels.N = total du jeu de la page (1000 sur l'accueil).
-    const SHORT = { sudoku: 100, ponts: 100, tubes: 100 };
+    const SHORT = {};
     const MAX = 1000, CH = 100, K = g => 'cogito.lv.' + g, total = g => SHORT[g] || MAX;
     const has = n => !!(window.LEVELS && window.LEVELS[n - 1] != null);
     const add = (k, a) => { const L = window.LEVELS = window.LEVELS || []; for (let i = 0; i < a.length; i++) L[(k - 1) * CH + i] = a[i] };
@@ -447,9 +447,11 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     }
     const idle = f => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(f);
     // cb(true) quand window.LEVELS[n-1] est disponible, cb(false) si le paquet n'a pas pu être chargé (hors ligne).
+    // Renvoie aussi une promesse (tenue si disponible, rejetée sinon) pour les pages qui préfèrent « await ».
     function need(n, cb) {
       const k = Math.ceil(n / CH);
-      chunk(k, ok => { if (ok && n % CH > CH - 15 && k < MAX / CH) idle(() => chunk(k + 1)); cb && cb(ok) });
+      const p = new Promise((yes, no) => chunk(k, ok => { if (ok && n % CH > CH - 15 && k < MAX / CH) idle(() => chunk(k + 1)); cb && cb(ok); ok ? yes() : no(new Error('niveaux indisponibles')) }));
+      p.catch(() => { }); return p;
     }
     const get = g => { const v = LS.get(K(g), null); return v && v.d ? v : { d: {}, c: 1 } };
     const stars = (g, n) => get(g).d[n] || 0;
@@ -549,6 +551,9 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   const SUN = { f: '#2c343e', x: '●', c: '#e0a458' }, MOON = { f: '#2c343e', x: '■', c: '#b9c0c8' };
   const PX = { '.': { f: E }, '#': { f: GOLD }, x: { f: E, x: '✕', c: '#9aa3ad' } };
   const PXFILL = { f: GOLD };
+  const MH = { f: '#2c343e' }, MF = { f: '#2c343e', x: '⚑', c: '#e0a458' }, MR = { f: '#161a1f' }, MN = (n, c) => ({ f: '#161a1f', x: String(n), c });
+  const MLC = { '#': MH, F: MF, '.': MR, 1: MN(1, BLUE), 2: MN(2, GREEN) };
+  const TNL = { '.': { f: E }, T: { f: E, x: '♣', c: GREEN } }, TNT = { f: E, x: '▲', c: GOLD }; // arbre vert, tente ambre
   const SD = n => ({ f: '#2c343e', x: String(n), c: '#e6e8eb' }), PN = n => ({ f: '#3a4452', x: String(n), c: '#e8ecef' });
   // Pas : [titre, texte, tâche facultative]. Tâche « tap » : toucher les bonnes cases ; « path » : tracer un chemin.
   const T = {
@@ -641,6 +646,44 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['Libérer le fond', 'Le tube de gauche cache du rouge sous un bleu. Versez le bleu sur l’autre bleu : touchez, dans le tube de droite, la case où il va arriver.',
         { g: ['b.', 'r.', 'r.', 'rb'], L: { b: { f: '#7fa2c9', x: '●', c: '#1c2127' }, r: { f: '#c97b5a', x: '■', c: '#1c2127' }, '.': { f: E } }, tg: [[2, 1]], put: { f: '#7fa2c9', x: '●', c: '#1c2127' }, no: 'Visez la première case libre du tube de droite, juste au-dessus du bleu.', ok: 'Voilà : le rouge est libéré. Les tubes vides sont vos meilleurs alliés.' }],
       ['Dans le jeu', 'Un petit symbole distingue chaque couleur. « Annuler » revient en arrière sans limite ; « Indice » explique le meilleur coup. Chaque niveau affiche un nombre de coups de référence : 3 étoiles si vous l’égalez.']
+    ],
+    lampes: [
+      ['Le principe', 'Placez des ampoules sur les cases vides. Une ampoule éclaire toute sa ligne et toute sa colonne, jusqu’aux murs. Il faut éclairer toutes les cases vides, sans que deux ampoules se voient. Un nombre sur un mur dit combien d’ampoules le touchent, par un côté. Dans le jeu : un toucher pose une ampoule, un deuxième une croix (« pas d’ampoule ici »), un troisième efface.'],
+      ['Un mur plein', 'Ce 4 touche quatre cases vides et il lui faut quatre ampoules : une sur chacune. Touchez les quatre cases.',
+        { g: ['#.#', '.4.', '#.#'], L: { '.': { f: E }, '#': { f: '#3a4452' }, 4: PN(4) }, tg: [[0, 1], [1, 0], [1, 2], [2, 1]], put: SUN, no: 'Seules les quatre cases autour du 4 portent une ampoule.', ok: 'Oui : quand un mur a autant de cases libres que de nombre, toutes reçoivent une ampoule.' }],
+      ['Une vraie grille', 'Le 3 est au bord : il n’a que trois voisines, donc trois ampoules. Le 0 n’en veut aucune à côté de lui. Terminez : touchez les cinq cases qui portent une ampoule, pour que tout soit éclairé.',
+        { g: ['.....', '3..#.', '.....', '.#...', '##0.#'], L: { '.': { f: E }, '#': { f: '#3a4452' }, 3: PN(3), 0: PN(0) }, tg: [[0, 0], [1, 1], [1, 4], [2, 0], [3, 3]], put: SUN, no: 'Pas ici : cette ampoule ne servirait à rien, ou verrait une autre ampoule.', ok: 'Bravo : tout est éclairé, aucune ampoule n’en voit une autre, et chaque nombre est respecté.' }]],
+    tentes: [
+      ['Le principe', 'Plantez une tente à côté de chaque arbre (en haut, en bas, à gauche ou à droite). Chaque tente appartient à un seul arbre, et deux tentes ne se touchent jamais, même en diagonale. Les nombres en bord de grille donnent le nombre de tentes de chaque ligne et de chaque colonne.'],
+      ['À vous : trois tentes', 'Les deux lignes du milieu valent 0 : les tentes des deux arbres du haut se plantent donc dans la ligne du haut, qui en attend 2. Le dernier arbre n’a ensuite de place que sur sa gauche. Touchez les trois cases où planter une tente.',
+        { g: ['..T.', '...T', '....', '..T.'], L: TNL, rc: ['2', '0', '0', '1'], cc: ['0', '2', '0', '1'], tg: [[0, 1], [0, 3], [3, 1]], put: TNT, no: 'Pas ici : cette case ne touche aucun arbre, ou son nombre de ligne ou de colonne est à 0.', ok: 'Parfait : les deux tentes du haut ne se touchent pas, et chaque arbre a la sienne.' }],
+      ['Raisonner avec les nombres', 'La 1re, la 3e et la 4e colonne valent 0, la 4e ligne aussi : il n’y a presque plus de choix. Il faut 2 tentes dans la 2e colonne et 2 dans la dernière. Touchez les quatre cases où planter une tente.',
+        { g: ['..T..', '.....', 'T...T', '.....', '...T.'], L: TNL, rc: ['1', '1', '1', '0', '1'], cc: ['0', '2', '0', '0', '2'], tg: [[0, 1], [1, 4], [2, 1], [4, 4]], put: TNT, no: 'Pas ici : regardez les colonnes à 0, la ligne à 0 et les arbres qui ont déjà leur tente.', ok: 'Bravo. Quand une grille résiste, le bouton « Indice » explique la prochaine déduction.' }],
+      ['Dans le jeu', 'Touchez une case pour y mettre de l’herbe (pas de tente ici), touchez encore pour planter une tente, encore pour effacer. Glissez le doigt pour poser plusieurs herbes d’un coup. Toucher le nombre d’une ligne ou d’une colonne complète remplit le reste en herbe ; un nombre se grise quand il est juste, et devient rouge s’il y a trop de tentes.']
+    ],
+    mines: [
+      ['Le principe', 'Découvrez toutes les cases sans mine. Un chiffre indique combien de mines touchent la case (les 8 cases autour, diagonales comprises). On n’a jamais besoin de deviner : tout se déduit. Dans le jeu, le bouton « Révéler / Drapeau » choisit l’action du toucher ; un appui long fait l’autre.'],
+      ['Une seule case possible', 'Ce 1 touche une seule case cachée : c’est forcément une mine. Touchez-la pour y poser un drapeau.',
+        { g: ['.1#', '.11'], L: MLC, tg: [[0, 2]], put: MF, no: 'Cette case est déjà découverte : cherchez la case cachée.', ok: 'Oui : un chiffre qui a autant de cases cachées que de mines, c’est une mine partout.' }],
+      ['Le drapeau suffit', 'Le 1 du bas touche déjà une mine (le drapeau). Ses autres voisines cachées sont donc sûres. Touchez la case sûre pour la révéler.',
+        { g: ['F#.', '11.'], L: MLC, tg: [[0, 1]], put: MN(1, BLUE), no: 'Pas celle-ci : cherchez la case cachée sans drapeau.', ok: 'Exact. Dans le jeu, toucher un chiffre dont tous les drapeaux sont posés révèle d’un coup toutes ses voisines.' }],
+      ['Comparer deux chiffres', 'Le 2 voit trois cases cachées, chaque 1 n’en voit que deux. Si la case du milieu était minée, chaque 1 serait déjà satisfait et le 2 n’aurait qu’une mine : impossible. Les mines sont donc aux deux bouts. Touchez la case sûre.',
+        { g: ['###', '121'], L: MLC, tg: [[0, 1]], put: MN(2, GREEN), no: 'Non : cette case est l’une des deux mines. Cherchez la case du milieu.', ok: 'C’est le motif « 1-2-1 » : mines aux deux bouts, case du milieu sûre. « Indice » explique chaque déduction dans le jeu.' }]],
+    sommes: [
+      ['Le principe', 'Remplissez les cases blanches avec des chiffres de 1 à 9. Les nombres sur les bords sont des sommes : chaque suite de cases, en ligne (→) ou en colonne (↓), doit les atteindre. Dans une même suite, un chiffre ne se répète jamais.'],
+      ['Une seule combinaison', 'Deux cases qui font 4 ne peuvent être que 1 + 3 (2 + 2 répéterait le 2) ; deux cases qui font 3, que 1 + 2. La case en haut à gauche est dans une suite qui fait 4 et dans une suite qui fait 3 : seul le 1 est commun. Même raisonnement en bas à droite. Touchez ces deux cases.',
+        { g: ['..', '..'], L: { '.': { f: E } }, rc: ['→ 4', '→ 3'], cc: ['↓ 3', '↓ 4'], tg: [[0, 0], [1, 1]], put: { f: '#2c343e', x: '1', c: GOLD }, no: 'Pas celle-ci : elle peut encore prendre deux chiffres. Cherchez les deux cases où un seul chiffre est possible.', ok: 'Oui : 1 est le seul chiffre commun aux deux combinaisons. C’est la déduction de base.' }],
+      ['Le reste par soustraction', 'Le 1 est posé. Dans la ligne du haut, la somme est 4 : quel chiffre manque pour compléter ? Touchez la case et posez-le.',
+        { g: ['1.', '.1'], L: { 1: { f: '#2c343e', x: '1', c: '#e6e8eb' }, '.': { f: E } }, rc: ['→ 4', '→ 3'], cc: ['↓ 3', '↓ 4'], tg: [[0, 1]], put: { f: '#2c343e', x: '3', c: GOLD }, no: 'Pas celle-ci : regardez la ligne du haut (somme 4).', noF: 'Cette case est déjà remplie.', ok: 'Oui : 4 − 1 = 3. Et en bas à gauche, 3 − 1 = 2 : la grille est finie.' }],
+      ['Dans le jeu', 'Touchez une case blanche : ses deux suites s’éclairent et les combinaisons encore possibles s’affichent sous la grille. Touchez un chiffre pour le poser ; le crayon « Notes » sert à noter les candidats. Un doublon ou une somme dépassée passe en rouge. « Indice » explique la prochaine déduction (il est compté dans votre résultat).']
+    ],
+    caisses: [
+      ['Le principe', 'Poussez chaque caisse sur une cible (un anneau ambre). Le personnage pousse une seule caisse à la fois et ne peut jamais tirer : réfléchissez avant de pousser.'],
+      ['Pousser', 'Le personnage (le rond blanc) pousse la caisse vers la droite, jusqu’à la cible. Touchez les deux cases que la caisse va occuper : la dernière est la cible.',
+        { g: ['P$.o'], L: { P: { f: '#2c343e', x: '●', c: '#e6e8eb' }, $: { f: '#d8c59a', x: '▣', c: '#1c2127' }, o: { f: E, x: '◎', c: GOLD }, '.': { f: E } }, tg: [[0, 2], [0, 3]], put: { f: '#d8c59a', x: '▣', c: '#1c2127' }, no: 'Pas là : la caisse avance tout droit, dans le sens de la poussée.', ok: 'Voilà : deux poussées, et le personnage suit derrière la caisse. Il lui faut toujours de la place de l’autre côté pour pousser.' }],
+      ['Les coins', 'Une de ces deux caisses est déjà perdue : elle ne pourra plus jamais bouger. Laquelle ? Touchez-la.',
+        { g: ['#####', '#$..#', '#..$#', '#.o.#', '#####'], L: { '#': { f: '#313a45' }, $: { f: '#d8c59a', x: '▣', c: '#1c2127' }, o: { f: E, x: '◎', c: GOLD }, '.': { f: E } }, tg: [[1, 1]], put: { f: '#8a4a44', x: '✕', c: '#e6e8eb' }, no: 'Celle-ci peut encore être poussée vers la cible : cherchez celle qui n’a plus aucune issue.', noF: 'Touchez une caisse.', ok: 'Oui : coincée dans un coin, elle ne peut plus quitter le mur, et ce coin n’est pas une cible. Dans le jeu, une telle caisse devient rouge : touchez « Annuler ».' }],
+      ['Dans le jeu', 'Glissez le doigt sur le plateau pour avancer (maintenez pour répéter), ou touchez une case libre pour y aller ; toucher une caisse voisine la pousse. Le nombre minimal de poussées est affiché : 3 étoiles si vous l’atteignez, 2 jusqu’à 25 % de plus. « Indice » montre la prochaine poussée (2 étoiles au plus).']
     ],
     cube: [
       ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],

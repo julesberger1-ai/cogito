@@ -1,5 +1,7 @@
 # Intégration du jeu Sudoku (id `sudoku`)
 
+> **Mise à jour : le jeu compte désormais 1 000 niveaux (`sudoku/levels.js` + `levels-2.js … levels-10.js`) et les limites listées en §5 ont été traitées. Voir `NOTES.md` (liste des fichiers à mettre en cache, courbe, limites actuelles). Le reste de ce document (accueil, tutoriel, README) reste valable, sauf « 100 niveaux ».**
+
 Fichiers du jeu : `sudoku/index.html`, `sudoku/levels.js`, `sudoku/grilles.js`. Outils : `tools/sudoku/{gen,check,lib}.js`.
 `Cogito.NAMES` connaît déjà `sudoku` ; aucune modification de `cogito.js` n’est nécessaire hors tutoriel.
 

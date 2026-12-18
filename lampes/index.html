@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lampes · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<meta name="theme-color" content="#1c2127">
+<script src="../cogito.js"></script>
+<script src="levels.js"></script>
+<script src="grilles.js"></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:var(--panel2)}
+#wrap{position:relative}
+/* plateau : un SVG carré ; 1 unité = 1 case */
+#bd{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--board);border-radius:16px;touch-action:none;cursor:pointer}
+#bd text{font-family:var(--font);font-weight:700;font-size:.62px;text-anchor:middle;pointer-events:none}
+.ce{fill:var(--cell)}
+.lt{fill:var(--acc);opacity:.24}
+.wl{fill:var(--panel2);stroke:var(--mute);stroke-width:.05;stroke-opacity:.45}
+.nm{fill:var(--ink)}
+.nm.ok{fill:var(--acc)}
+.nm.ov{fill:var(--bad)}
+html[data-theme=light] .nm.ok{fill:#8f5d12}
+.hl{fill:var(--acc);opacity:.28}
+.bu{fill:var(--acc)}
+.bu.cf{fill:var(--bad)}
+.hl.cf{fill:var(--bad)}
+.xm{stroke:var(--mute);stroke-width:.07;stroke-linecap:round;fill:none;opacity:.8}
+.hr{fill:none;stroke:var(--acc);stroke-width:.08;stroke-dasharray:.18 .12}
+.ht{fill:var(--acc);opacity:.3}
+.wr{fill:none;stroke:var(--bad);stroke-width:.09}
+.hw{fill:none;stroke:var(--acc);stroke-width:.09}
+.shk{animation:shk .3s}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.prep{display:grid;place-items:center;aspect-ratio:1;background:var(--board);border-radius:16px;color:var(--mute);font-size:18px;text-align:center;padding:20px}
+#tip{min-height:78px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Lampes</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
+<div class="lv" id="lv"></div>
+<div id="wrap"></div>
+<div id="tip">Touchez une case : ampoule, puis croix, puis vide.</div>
+<div class="tools">
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bClear" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg>Effacer</button>
+ <button id="bCheck" aria-label="Vérifier la grille"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>Vérifier</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+</div>
+<details class="help"><summary>Règles et niveaux</summary>
+<ul>
+<li>Placez des ampoules sur les cases vides : une ampoule éclaire sa ligne et sa colonne, jusqu’aux murs.</li>
+<li>Toutes les cases vides doivent être éclairées.</li>
+<li>Deux ampoules ne doivent jamais se voir (elles deviennent rouges).</li>
+<li>Un mur numéroté touche exactement ce nombre d’ampoules, par ses quatre côtés. Un mur sans nombre n’impose rien.</li>
+</ul>
+<p><b>Geste</b> : touchez une case pour poser une ampoule, touchez encore pour la remplacer par une croix (« pas d’ampoule ici »), encore pour l’effacer. Glissez le doigt pour poser plusieurs croix d’un coup (ou les effacer, en partant d’une croix). Les cases éclairées sont teintées ; un nombre devient ambre quand son mur est servi, rouge s’il a trop d’ampoules.</p>
+<p><b>Niveaux</b> : <span id="nLv">1 000</span> grilles fixes, de plus en plus difficiles (de 5×5 à 12×12). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
+<p>Chaque grille a une solution unique, trouvable sans deviner. Facile se résout par les murs et les cases à éclairer ; plus haut, il faut aussi repérer les cases qui en verraient deux autres, puis parfois essayer mentalement une ampoule pour voir si elle mène à une impossibilité.</p>
+</details>
+</main>
+<div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s2" id="wClose">Admirer la grille</button></div></div>
+
+<script type="text/plain" id="core">
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Grille « taille.cases » : '.' case blanche, '#' mur sans nombre, '0'-'4' mur numéroté. État : Int8Array (0 inconnu, 1 ampoule, 2 pas d’ampoule).
+// P = {n, N, w (blanche ?), k (nombre du mur, -1 sinon), seg (rangées de cases blanches consécutives, lignes et colonnes), see[i] (cases vues depuis i), vis[i] = i + see[i], sm (matrice « se voient »), walls:[{i,k,nb}] (murs numérotés, nb = voisines blanches)}
+function parse(g){
+  const sp=g.indexOf('.'),sz=g.slice(0,sp),cs=g.slice(sp+1),n=+sz,N=n*n,w=new Uint8Array(N),k=new Int8Array(N).fill(-1),seg=[],sid=[new Int16Array(N),new Int16Array(N)];
+  for(let i=0;i<N;i++){const h=cs[i];if(h==='.')w[i]=1;else if(h!=='#')k[i]=+h}
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const i=r*n+c;if(!w[i])continue;
+    if(!c||!w[i-1]){const m=[];for(let x=c;x<n&&w[r*n+x];x++){m.push(r*n+x);sid[0][r*n+x]=seg.length}seg.push(m)}
+    if(!r||!w[i-n]){const m=[];for(let y=r;y<n&&w[y*n+c];y++){m.push(y*n+c);sid[1][y*n+c]=seg.length}seg.push(m)}}
+  const see=[],vis=[],sm=new Uint8Array(N*N),walls=[];
+  for(let i=0;i<N;i++)if(w[i]){see[i]=seg[sid[0][i]].concat(seg[sid[1][i]]).filter(j=>j!==i);vis[i]=[i].concat(see[i]);see[i].forEach(j=>sm[i*N+j]=1)}
+  for(let i=0;i<N;i++)if(!w[i]&&k[i]>=0){const r=i/n|0,c=i%n,nb=[];
+    if(r&&w[i-n])nb.push(i-n);if(c<n-1&&w[i+1])nb.push(i+1);if(r<n-1&&w[i+n])nb.push(i+n);if(c&&w[i-1])nb.push(i-1);walls.push({i,k:k[i],nb})}
+  return{n,N,w,k,seg,see,vis,sm,walls}}
+const fresh=P=>new Int8Array(P.N);
+// Nombre d’ampoules qui voient chaque case (portée comprise) ; L : tableau réutilisable
+function lights(P,S,L){L=L||new Uint8Array(P.N);L.fill(0);for(let i=0;i<P.N;i++)if(S[i]===1)for(const j of P.vis[i])L[j]++;return L}
+// Techniques de niveau 1 en un seul balayage : renvoie une contradiction {t:'cf'|'over'|'short'|'dark',…} ou null ; ajoute les déductions à out (si fourni)
+// Contradiction : deux ampoules qui se voient (cf), mur trop servi (over) ou ne pouvant plus l’être assez (short), case blanche qui ne pourra plus être éclairée (dark)
+// 1 : murs saturés (wf), murs dont toutes les voisines libres sont nécessaires (wn), case sombre n’ayant qu’une source possible (src)
+function l1(P,S,L,out){
+  for(let i=0;i<P.N;i++)if(S[i]===1&&L[i]>1){for(const j of P.see[i])if(S[j]===1)return{t:'cf',i,j}}
+  for(let q=0;q<P.walls.length;q++){const o=P.walls[q];let b=0,c=0;for(const i of o.nb){if(S[i]===1)b++;else if(S[i]===0&&!L[i])c++}
+    if(b>o.k)return{t:'over',q};if(b+c<o.k)return{t:'short',q};
+    if(c&&out&&(b===o.k||b+c===o.k)){const cells=o.nb.filter(i=>S[i]===0&&!L[i]);out.push({t:b===o.k?'wf':'wn',l:1,q,cells,v:b===o.k?2:1})}}
+  for(let i=0;i<P.N;i++)if(P.w[i]&&!L[i]){let c=-1,m=0;for(const j of P.vis[i])if(S[j]===0&&!L[j]){c=j;if(++m>1)break}
+    if(!m)return{t:'dark',i};if(m===1&&out)out.push({t:'src',l:1,i,cells:[c],v:1})}
+  return null}
+function isDone(P,S,L){for(let i=0;i<P.N;i++)if(P.w[i]&&!L[i]||S[i]===1&&L[i]>1)return false;
+  for(const o of P.walls){let b=0;for(const i of o.nb)if(S[i]===1)b++;if(b!==o.k)return false}return true}
+function subsets(a,t){const out=[];(function r(s,c){if(c.length===t)return out.push(c);for(let i=s;i<a.length;i++)r(i+1,c.concat(a[i]))})(0,[]);return out}
+// 2 : exclusion par visibilité : une case qui verrait les 2 seules positions où il faut une ampoule (ex) ; 3 : idem avec 3 positions ou plus
+function ex(P,S,L,maxL){const cand=i=>S[i]===0&&!L[i],sets=[];
+  for(let i=0;i<P.N;i++)if(P.w[i]&&!L[i]){const c=P.vis[i].filter(cand);if(c.length>1&&(c.length===2||maxL>=3))sets.push({s:c,u:i})}
+  P.walls.forEach((o,q)=>{let b=0;const c=[];for(const i of o.nb){if(S[i]===1)b++;else if(cand(i))c.push(i)}
+    const m=o.k-b;if(m>=1&&c.length>m&&c.length-m+1>1&&(c.length-m===1||maxL>=3))for(const s of subsets(c,c.length-m+1))sets.push({s,q})});
+  sets.sort((a,b)=>a.s.length-b.s.length);
+  for(const x of sets)for(const d of P.see[x.s[0]])if(cand(d)&&!x.s.includes(d)&&x.s.every(j=>P.sm[d*P.N+j]))return{t:'ex',l:x.s.length===2?2:3,cells:[d],v:2,s:x.s,u:x.u,q:x.q};
+  return null}
+// Un pas du solveur logique, techniques de niveau ≤ maxL. Renvoie {t, l, cells, v (1 ampoule, 2 pas d’ampoule), …} ou null.
+// 3 : hypothèse à un coup, conséquences directes (niveau 1) menant à une contradiction (hyp) ; 4 : idem, conséquences enchaînées avec les techniques 1 à 3
+function next(P,S,maxL,L){L=L||lights(P,S);const out=[];l1(P,S,L,out);if(out.length)return out[0];
+  if(maxL<2)return null;const e=ex(P,S,L,maxL);if(e||maxL<3)return e;
+  for(const lv of maxL>=4?[1,3]:[1])for(let c=0;c<P.N;c++)if(P.w[c]&&S[c]===0&&!L[c])for(const h of[1,2]){
+    const T=S.slice(),log=[];T[c]=h;const bad=prop(P,T,lv,log);
+    if(bad)return{t:'hyp',l:lv===1?3:4,cells:[c],v:3-h,h,log,bad}}
+  return null}
+function apply(S,s){for(const c of s.cells)S[c]=s.v}
+// Propage les techniques de niveau ≤ lv (1 à 3) jusqu’à stabilité ; renvoie la contradiction trouvée ou null
+function prop(P,S,lv,log){const L=new Uint8Array(P.N),out=[];
+  for(;;){lights(P,S,L);out.length=0;const c=l1(P,S,L,out);if(c)return c;
+    if(!out.length){if(lv<2)return null;const s=ex(P,S,L,lv);if(!s)return null;out.push(s)}
+    for(const s of out){apply(S,s);if(log)log.push(s)}}}
+// Résout par déduction. init : état de départ ; stop(s,S) : s’arrêter après ce pas. {ok, S, steps}
+function solve(P,maxL,init,stop){const S=init?init.slice():fresh(P),steps=[];
+  const L=new Uint8Array(P.N);
+  for(;;){lights(P,S,L);if(l1(P,S,L))return{ok:false,S,steps,bad:1};
+    if(isDone(P,S,L))return{ok:true,S,steps};
+    const s=next(P,S,maxL,L);if(!s)return{ok:false,S,steps};steps.push(s);apply(S,s);if(stop&&stop(s,S))return{ok:false,S,steps,stop:1}}}
+const lvlOf=r=>r.steps.reduce((m,s)=>Math.max(m,s.l),0);
+// Symétrie t (0-7) d’une grille carrée
+function sym(g,t){const sp=g.indexOf('.'),sz=g.slice(0,sp),cs=g.slice(sp+1),n=+sz;if(!t)return g;let o='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){let a=r,b=c;if(t&4)b=n-1-b;for(let k=0;k<(t&3);k++){const x=a;a=b;b=n-1-x}o+=cs[a*n+b]}
+  return sz+'.'+o}
+</script>
+<script>
+{
+const E=new Function(document.getElementById('core').textContent+';return{parse,solve,fresh,sym,rng,lights,isDone}')();
+const NAMES=['Facile','Moyen','Difficile','Expert'],SZ=[7,8,10,12];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const G='lampes',TIP0='Touchez une case : ampoule, puis croix, puis vide.',BAD='Ces niveaux n’ont pas pu être chargés : vérifiez la connexion, puis réessayez.';
+let lv=Math.min(store.get('lampes.lv',0),3),daily=store.get('lampes.daily',true)!==false,LM=store.get('lampes.lm',false)===true;
+let hints=0,P=null,V=null,hist=[],t0=0,elapsed=0,tick=null,done=false,hl=null,chk=new Set(),drag=null,LT=0,Lc=null;
+$('date').textContent=Cogito.dateLabel();
+$('nLv').textContent=String(Cogito.levels.N).replace(/(\d)(?=(\d{3})+$)/g,'$1\u202f');
+const tip=h=>{$('tip').innerHTML=h};
+function renderLv(){$('lv').innerHTML=NAMES.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l}<small>${SZ[i]}×${SZ[i]}</small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('lampes.lv',lv);renderLv();load()};
+
+// ===== Solutions : recalculées par le solveur logique (grille unique par construction), mises en cache =====
+const SOL={};
+function solOf(g,PP){return SOL[g]||(SOL[g]=E.solve(PP,4).S.map(x=>x===1?1:0))}
+
+// ===== Modes =====
+const szOf=n=>window.LEVELS&&window.LEVELS[n-1]?+window.LEVELS[n-1].split('.')[0]:0;
+function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
+  $('cgLv').hidden=!LM;if(LM){const n=Cogito.levels.cur(G),z=szOf(n);Cogito.levels.bar(G,$('cgLv'),n,{info:z?z+'×'+z:'',onPick:pickLv,onGo:()=>load()})}}
+function leaveLM(){if(LM){LM=false;store.set('lampes.lm',false);syncMode()}}
+function setMode(d){leaveLM();daily=d;store.set('lampes.daily',d);syncMode();load()}
+$('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{
+  if(LM||daily||done||armed||!P||!V.some(x=>x)){clearTimeout(armed);armed=0;return newGrid()}
+  tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
+// libellé d’un bloc de 10 niveaux (les 10 niveaux sont toujours dans le même paquet de 100, donc chargés)
+function section(a){const z=szOf(a),y=szOf(a+9);return z?z+'×'+z+(y>z?' → '+y+'×'+y:''):''}
+function pickLv(){
+  if(!P){load();return} // niveau non chargé (hors ligne) : on réessaie
+  Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section,onPick:n=>{if(!LM){LM=true;store.set('lampes.lm',true)}syncMode();load()}})}
+$('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('lampes.lm',true);syncMode();load()}};
+
+// ===== Grilles : réserve générée et vérifiée hors ligne (window.POOL[difficulté] = ['taille.cases', …]) ; une des 8 symétries tirée par graine =====
+const pool=l=>(window.POOL||[])[l]||[];
+function dGrid(l){const R=E.rng(Cogito.day()*10+l+7);R();const i=Math.floor(R()*pool(l).length),t=Math.floor(R()*8);return{i,t}}
+function pickNew(l,cur){const L=pool(l),seen=new Set(store.get('lampes.seen.'+l,[])),d=dGrid(l).i;
+  let c=[];for(let i=0;i<L.length;i++)if(i!==d&&i!==cur&&!seen.has(i))c.push(i);
+  if(!c.length){store.set('lampes.seen.'+l,[]);c=[...Array(L.length).keys()].filter(i=>i!==d&&i!==cur)}
+  return{i:c[Math.floor(Math.random()*c.length)],t:Math.floor(Math.random()*8)}}
+function mk(g,key,extra){const PP=E.parse(g);return Object.assign({g,P:PP,n:PP.n,key,sol:solOf(g,PP)},extra)}
+function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}
+  clearInterval(tick);tick=null;clearTimeout(winT);$('win').style.display='none';drag=null;hl=null;chk=new Set();
+  const tok=++LT;
+  if(!window.POOL||!window.LEVELS||!pool(lv).length)return setTimeout(()=>{if(tok===LT)load()},60);
+  if(LM){const n=Cogito.levels.cur(G);
+    if(!Cogito.levels.has(n)){ // paquet de 100 niveaux à charger
+      P=null;V=null;hist=[];elapsed=0;showTime();syncMode();$('wrap').innerHTML='<div class="prep">Préparation…</div>';tip('Préparation du niveau…');
+      Cogito.levels.need(n).then(()=>{if(tok===LT)start(tok)},()=>{if(tok!==LT)return;
+        $('wrap').innerHTML='<div class="prep">Niveau indisponible</div>';tip(BAD)});
+      return}}
+  start(tok)}
+function start(tok){
+  if(LM){const n=Cogito.levels.cur(G);P=mk(window.LEVELS[n-1],'lampes.p.L'+n,{lvl:-1,lvlNum:n})}
+  else{let o;
+    if(daily)o=dGrid(lv);
+    else{const s=store.get('lampes.cur.'+lv,null);o=s&&s.i<pool(lv).length&&s.t>=0&&s.t<8?s:pickNew(lv);store.set('lampes.cur.'+lv,o)}
+    P=mk(E.sym(pool(lv)[o.i],o.t),'lampes.p.'+lv+'.'+o.i+'.'+o.t,{lvl:lv,idx:o.i,t:o.t})}
+  const sv=store.get(P.key,null);
+  V=sv&&typeof sv.v==='string'&&sv.v.length===P.P.N&&/^[012]+$/.test(sv.v)?Int8Array.from(sv.v,Number):E.fresh(P.P);
+  for(let i=0;i<P.P.N;i++)if(!P.P.w[i])V[i]=0;
+  elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];
+  if(LM){syncMode();const nx=P.lvlNum+15;if(nx<=Cogito.levels.N&&!Cogito.levels.has(nx))Cogito.levels.need(nx).catch(()=>{})} // pré-charge le paquet suivant
+  tip(done?(LM?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
+  build();draw();startTimer()}
+function newGrid(){leaveLM();
+  if(daily){const s=store.get('lampes.cur.'+lv,null),sv=s&&store.get('lampes.p.'+lv+'.'+s.i+'.'+s.t,null);if(s&&!(sv&&sv.done))return setMode(false)}
+  const s=store.get('lampes.cur.'+lv,null);
+  if(s){const a=store.get('lampes.seen.'+lv,[]);if(!a.includes(s.i)){a.push(s.i);store.set('lampes.seen.'+lv,a)}}
+  store.set('lampes.cur.'+lv,pickNew(lv,s&&s.i));if(daily)setMode(false);else load()}
+
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showTime(){$('timer').textContent=fmt(elapsed)}
+function save(){if(P&&V)store.set(P.key,{v:Array.from(V).join(''),el:elapsed,done,h:hints})}
+
+// ===== Plateau SVG =====
+function build(){const n=P.n,vb=n+.2;
+  $('wrap').innerHTML=`<svg id="bd" viewBox="-.1 -.1 ${vb} ${vb}" role="img" aria-label="Plateau ${n} sur ${n}"><g id="dyn"></g></svg>`;
+  const b=$('bd');b.addEventListener('pointerdown',down);b.addEventListener('pointermove',move);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',()=>{drag=null;draw()});b.addEventListener('lostpointercapture',()=>{if(drag){drag=null;draw()}})}
+const rc=(i,c,x)=>{const r=i/P.n|0,q=i%P.n;return`<rect class="${c}" x="${q+.04}" y="${r+.04}" width=".92" height=".92" rx=".1"${x||''}/>`};
+const ct=i=>[i%P.n+.5,(i/P.n|0)+.5];
+function draw(){if(!P||!V)return;const PP=P.P,n=PP.N;Lc=E.lights(PP,V);let s='',t='',u='';
+  const wb=new Map();PP.walls.forEach(o=>{let b=0;for(const i of o.nb)if(V[i]===1)b++;wb.set(o.i,b)});
+  for(let i=0;i<n;i++){
+    if(!PP.w[i]){s+=rc(i,'wl');const k=PP.k[i];
+      if(k>=0){const b=wb.get(i),[x,y]=ct(i);t+=`<text class="nm${b===k?' ok':b>k?' ov':''}" x="${x}" y="${y}" dy=".22">${k}</text>`}
+      if(hl&&hl.wall&&hl.wall.includes(i))u+=rc(i,'hw');continue}
+    s+=rc(i,'ce');if(Lc[i])s+=rc(i,'lt');
+    const[x,y]=ct(i);
+    if(V[i]===1){const cf=Lc[i]>1?' cf':'';s+=`<circle class="hl${cf}" cx="${x}" cy="${y}" r=".46"/><circle class="bu${cf}" cx="${x}" cy="${y}" r=".27"/>`}
+    else if(V[i]===2)s+=`<path class="xm" d="M${x-.13} ${y-.13}l.26 .26M${x+.13} ${y-.13}l-.26 .26"/>`;
+    if(hl){if(hl.tgt&&hl.tgt.includes(i))u+=rc(i,'ht');if(hl.ring&&hl.ring.includes(i))u+=rc(i,'hr')}
+    if(chk.has(i))u+=rc(i,'wr')}
+  $('dyn').innerHTML=s+t+u}
+
+// Gestes : toucher = ampoule → croix → vide ; glisser = poser des croix (ou les effacer si on part d’une croix)
+function cellAt(e){const b=$('bd'),r=b.getBoundingClientRect(),vb=P.n+.2,x=(e.clientX-r.left)/r.width*vb-.1,y=(e.clientY-r.top)/r.height*vb-.1;
+  const c=Math.floor(x),q=Math.floor(y);return c<0||q<0||c>=P.n||q>=P.n?-1:q*P.n+c}
+function down(e){if(done||!P)return;e.preventDefault();const c=cellAt(e);if(c<0||!P.P.w[c])return;
+  drag={c0:c,last:c,moved:false,mode:V[c]===2?2:1,ch:[]};try{$('bd').setPointerCapture(e.pointerId)}catch(_){}}
+function paint(c){if(!P.P.w[c])return;const d=drag;
+  if(d.mode===1&&V[c]===0){d.ch.push([c,0]);V[c]=2}
+  else if(d.mode===2&&V[c]===2){d.ch.push([c,2]);V[c]=0}}
+function move(e){if(!drag)return;const c=cellAt(e);if(c<0||c===drag.last)return;drag.last=c;
+  if(!drag.moved){drag.moved=true;paint(drag.c0)}paint(c);draw()}
+function up(e){if(!drag)return;const d=drag;drag=null;if(done)return draw();
+  if(d.moved){if(d.ch.length){hist.push(d.ch);hl=null;chk=new Set();try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}save();tip(TIP0);draw();status()}else draw();return}
+  cycle(d.c0)}
+function cycle(c){const old=V[c];hist.push([[c,old]]);V[c]=(old+1)%3;hl=null;chk=new Set();
+  try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
+  save();tip(TIP0);draw();status()}
+function status(){const L=E.lights(P.P,V);if(E.isDone(P.P,V,L))win()}
+let winT=0;
+function win(){done=true;clearInterval(tick);tick=null;elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();hl=null;draw();
+  if(LM){const n=P.lvlNum,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints||undefined});syncMode();
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les '+String(Cogito.levels.N).replace(/(\d)(?=(\d{3})+$)/g,'$1\u202f')+' niveaux !':'');
+    $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
+    return winT=setTimeout(()=>$('win').style.display='grid',350)}
+  $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';
+  const bk='lampes.best.'+P.lvl,best=store.get(bk,null),rec=hints===0&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
+  $('wTxt').textContent=`${NAMES[P.lvl]} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(hints?` Avec ${hints} indice${hints>1?'s':''} : pas de record.`:rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  Cogito.win(G,{daily,l:NAMES[P.lvl]+' '+P.n+'×'+P.n,t:elapsed,h:hints});
+  winT=setTimeout(()=>$('win').style.display='grid',350)}
+
+// ===== Outils =====
+$('bUndo').onclick=()=>{if(done||!P||!hist.length)return;hist.pop().forEach(([c,v])=>V[c]=v);hl=null;chk=new Set();save();draw();tip(TIP0)};
+$('bClear').onclick=()=>{if(done||!P)return;const ch=[];V.forEach((v,c)=>{if(v)ch.push([c,v])});if(!ch.length)return;hist.push(ch);V.fill(0);hl=null;chk=new Set();save();draw();tip('Plateau effacé. « Annuler » le rétablit.')};
+const wrong=()=>{const w=[];V.forEach((v,c)=>{if((v===1&&!P.sol[c])||(v===2&&P.sol[c]))w.push(c)});return w};
+$('bCheck').onclick=()=>{if(done||!P)return;const w=wrong();chk=new Set(w);hl=null;draw();
+  tip(w.length?`<b>${w.length>1?w.length+' cases sont fausses':'Une case est fausse'}.</b> ${w.length>1?'Elles sont':'Elle est'} entourée${w.length>1?'s':''} en rouge (ampoule mal placée, ou croix sur une case qui porte une ampoule).`:'<b>Aucune erreur pour l’instant.</b> Continuez !')};
+
+// ----- Indices : prochaine déduction expliquée -----
+const pl=(n,w)=>n+' '+w+(n>1?'s':'');
+const WHY={over:'un mur serait entouré de trop d’ampoules',short:'un mur ne pourrait plus recevoir assez d’ampoules',dark:'une case ne pourrait plus être éclairée',cf:'deux ampoules se verraient'};
+function explain(s){const PP=P.P,wi=q=>PP.walls[q].i;let msg,ring=[],wall=[];const tgt=s.cells.slice();
+  if(s.t==='wf'){const o=PP.walls[s.q];wall=[o.i];
+    msg=o.k===0?'<b>Un mur 0</b> ne touche aucune ampoule : ses cases voisines n’en portent pas.':`<b>Ce mur ${o.k}</b> touche déjà ${pl(o.k,'ampoule')} : ses autres cases voisines n’en portent pas.`}
+  else if(s.t==='wn'){const o=PP.walls[s.q],m=s.cells.length;wall=[o.i];
+    msg=`<b>Ce mur ${o.k}</b> doit encore toucher ${pl(m,'ampoule')} et il ne lui reste que ${m>1?m+' cases libres':'une case libre'} : ${m>1?'elles portent toutes':'elle porte'} une ampoule.`}
+  else if(s.t==='src'){const c=s.cells[0];ring=[s.i];
+    msg=c===s.i?'<b>Cette case</b> n’a aucun autre moyen d’être éclairée : elle porte elle-même une ampoule.':'<b>Cette case sombre</b> ne peut être éclairée que depuis une seule case libre : une ampoule y va.'}
+  else if(s.t==='ex'){ring=s.s.slice();
+    if(s.u!=null){ring.push(s.u);msg=`Pour éclairer <b>la case sombre</b>, il faut une ampoule sur l’une des ${s.s.length} cases entourées. <b>La case marquée</b> les voit toutes : y poser une ampoule les éclairerait et empêcherait d’en poser sur l’une d’elles. Pas d’ampoule ici.`}
+    else{const o=PP.walls[s.q];wall=[o.i];msg=`<b>Ce mur ${o.k}</b> a besoin d’au moins une ampoule parmi les ${s.s.length} cases entourées. <b>La case marquée</b> les voit toutes : une ampoule ici empêcherait d’en poser sur l’une d’elles. Pas d’ampoule ici.`}}
+  else{const b=s.bad,n=s.log.length;
+    if(b.t==='over'||b.t==='short')wall=[wi(b.q)];else if(b.t==='dark')ring=[b.i];
+    msg=`<b>Essayez mentalement</b> ${s.h===1?'une ampoule sur la case marquée':'sans ampoule sur la case marquée'} : ${n?`cela entraîne ${pl(n,'déduction')} en chaîne, et finalement `:'alors '}${WHY[b.t]}. C’est impossible, donc ${s.h===1?'pas d’ampoule ici':'il y a une ampoule ici'}.`}
+  return{msg,ring,wall,tgt}}
+$('bHint').onclick=()=>{if(done||!P)return;hints++;save();chk=new Set();const w=wrong();
+  if(w.length){hl={tgt:[w[0]]};draw();return tip(V[w[0]]===1?'<b>Cette ampoule est fausse.</b> Retirez-la avant de continuer.':'<b>Cette croix est fausse :</b> une ampoule doit se trouver sur cette case.')}
+  const L0=E.lights(P.P,V),r=E.solve(P.P,4,V,s=>s.cells.some(c=>s.v===1?V[c]!==1:V[c]===0&&!L0[c])),l=r.steps[r.steps.length-1];
+  if(!l||!r.stop){const c=V.findIndex((v,k)=>P.sol[k]&&v!==1);if(c<0)return;hl={tgt:[c]};draw();return tip('<b>Une ampoule est à poser ici.</b>')}
+  const x=explain(l);hl={ring:x.ring,wall:x.wall,tgt:x.tgt};
+  if(l.v===2){const ch=[];l.cells.forEach(c=>{if(V[c]===0&&!L0[c]){ch.push([c,0]);V[c]=2}});if(ch.length){hist.push(ch);save()}draw();return tip(x.msg+(ch.length>1?' <b>Je les ai marquées d’une croix.</b>':' <b>Je l’ai marquée d’une croix.</b>'))}
+  draw();tip(x.msg)};
+$('wNext').onclick=()=>{$('win').style.display='none';if(LM){const n=P.lvlNum+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';if(LM){tip('<b>Résolu !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};
+window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+{const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
+window.__lampes={get P(){return P},get V(){return V},get hl(){return hl},E,cycle,get done(){return done}};
+syncMode();load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>

@@ -54,6 +54,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #win>div{margin:auto}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
+#win #wStars{padding:0;background:none;border-radius:0;margin:0 0 4px}#win #wStars:empty{display:none}
 #win p{margin:4px 0 16px;color:var(--mute)}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
@@ -68,7 +69,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <div class="lv" id="lv"></div>
 <div id="wrap"><canvas id="board" aria-label="Grille"></canvas><div id="busy">Préparation de la grille…</div></div>
 <div class="pm" role="group" aria-label="Que pose un toucher ?"><button id="pFill" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" stroke="none"/></svg>Remplir</button><button id="pX" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Vide (croix)</button></div>
-<div id="tip"></div>
+<div id="tip" aria-live="polite"></div>
 <div class="tools">
  <button id="bZoom" aria-label="Loupe" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6"/></svg>Loupe</button>
  <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
@@ -83,6 +84,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <li>Un nombre devient gris quand sa ligne ou sa colonne est correctement remplie.</li>
 </ul>
 <p>Touchez une case pour la remplir. Choisissez <b>Vide (croix)</b> sous la grille (ou faites un appui long) pour marquer une case que vous savez vide : une croix la bloque, elle ne peut plus être remplie par erreur tant que vous ne l’enlevez pas en mode croix. Glissez le doigt pour peindre toute une ligne ou une colonne du même geste. Quand une ligne est juste, ses cases restantes sont marquées d’un point.</p>
+<p><b>Indice</b> : il choisit une ligne ou une colonne, la surligne, entoure une case forcée et explique la déduction en une phrase ; la case est posée pour vous (pleine, ou vide avec une croix). Si une case posée est fausse, l’indice vous la signale d’abord. <b>Vérifier</b> entoure en rouge les cases fausses sans rien corriger.</p>
 <p>Grandes grilles : <b>Loupe</b> agrandit la grille ; écartez ou pincez deux doigts pour zoomer, glissez à deux doigts pour vous déplacer. Les nombres restent visibles sur les bords.</p>
 <p>Chaque grille cache un motif (mosaïque, vagues, damier, spirale…) et a une solution unique, trouvable par la logique seule, sans deviner : examinez une ligne à la fois et déduisez les cases forcées.</p>
 <p><b>Niveaux</b> : 1000 grilles fixes, de plus en plus difficiles (de 5×5 à 15×15) : dessins et motifs variés. Réussissez un niveau pour ouvrir le suivant. Étoiles : ★★★ sans indice ni erreur signalée, ★★ avec 1 ou 2 aides (indice ou vérification qui révèle une erreur), ★ au-delà.</p>
@@ -232,7 +234,9 @@ const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)
 const TIP0='Touchez pour <b>remplir</b>, glissez pour peindre une ligne. <b>Vide (croix)</b> ou appui long : bloquer une case vide.';
 
 let lv=Math.min(Math.max(store.get('pixels.lv',0),0),LV.length-1),daily=true,lvm=false,lvl=1,aid=0,P=null,st=[],hist=[],elapsed=0,t0=0,tick=null,done=false;
-let xmode=false,cur=-1,hl=-1,hlLine=null,bad=new Set(),G=null,V={z:1,ox:0,oy:0};
+let xmode=false,cur=-1,hl=-1,hlLine=null,hs=new Set(),bad=new Set(),G=null,V={z:1,ox:0,oy:0};
+const pop=new Map(),flash=new Map();let lastSat=null,winT=0,raf=0;
+const motionOK=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();
@@ -270,7 +274,7 @@ function load(){
     clearTimeout(bz);$('busy').style.display='none';if(lv!==li||lvl!==lj||lvm!==lk)return;
     P=p;const N=L.n*L.n,sv=(x=>lvm&&x&&x.done?null:x)(sget(key(),v=>Array.isArray(v.st)));
     st=sv&&Array.isArray(sv.st)&&sv.st.length===N?sv.st:new Array(N).fill(0);
-    elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;aid=sv?sv.ai||0:0;hist=[];cur=-1;hl=-1;hlLine=null;bad=new Set();V={z:1,ox:0,oy:0};
+    elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;aid=sv?sv.ai||0:0;hist=[];cur=-1;hl=-1;hlLine=null;hs=new Set();bad=new Set();V={z:1,ox:0,oy:0};pop.clear();flash.clear();lastSat=null;winT=0;
     tip(done?(lvm?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
     if(lvm){shown=lvl;ui()}fit();startTimer();
   },20)};
@@ -298,7 +302,7 @@ function sat(){const n=P.n,rs=[],cs=[];for(let i=0;i<n;i++){rs.push(same(E.runsO
 function solved(){const{rs,cs}=sat();return rs.every(Boolean)&&cs.every(Boolean)}
 function check(){
   if(done||!solved())return;
-  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();bad=new Set();hl=-1;hlLine=null;save();
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();bad=new Set();hl=-1;hlLine=null;hs=new Set();winT=Date.now();save();
   if(lvm){const s=aid?aid<=2?2:1:3;Cogito.levels.done('pixels',lvl,s);
     $('wTxt').innerHTML=`C’était ${P.name} !<br>${P.n}×${P.n} résolu en ${fmt(elapsed)}.`;$('wStars').innerHTML=Cogito.stars(s);
     Cogito.win('pixels',{l:'Niveau '+lvl,t:elapsed,h:aid||undefined});ui()}
@@ -346,7 +350,15 @@ function draw(){
   if(!P||!G)return;
   const{W,H,RW,CH,fs,sw,fh,d}=G,n=P.n,cr=cur>=0?cur/n|0:-1,cc=cur>=0?cur%n:-1,s=G.s*V.z,X=c=>RW+V.ox+c*s,Y=r=>CH+V.oy+r*s;
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle=Cogito.C.board;ctx.fillRect(0,0,W,H);
-  const{rs,cs}=sat();
+  const{rs,cs}=sat(),now=Date.now(),mo=motionOK();
+  if(lastSat&&mo&&!done){for(let i=0;i<n;i++){if(rs[i]&&!lastSat.rs[i])flash.set('r'+i,now);if(cs[i]&&!lastSat.cs[i])flash.set('c'+i,now)}}
+  lastSat={rs,cs};
+  // ligne ou colonne terminée : bref éclat vert
+  ctx.save();ctx.beginPath();ctx.rect(0,CH,W,H-CH);ctx.rect(RW,0,W-RW,CH);ctx.clip();
+  for(const[k,t0]of flash){const t=(now-t0)/650;if(t>=1||!mo){flash.delete(k);continue}
+    ctx.globalAlpha=.3*(1-t);ctx.fillStyle=Cogito.C.ok;const i=+k.slice(1);
+    if(k[0]==='r')ctx.fillRect(0,Y(i),W,s);else ctx.fillRect(X(i),0,s,H)}
+  ctx.restore();ctx.globalAlpha=1;
   // ligne ou colonne mise en avant par un indice
   ctx.save();ctx.beginPath();ctx.rect(0,CH,W,H-CH);ctx.rect(RW,0,W-RW,CH);ctx.clip();
   if(hlLine){ctx.fillStyle=Cogito.C.line;if(hlLine.k==='r')ctx.fillRect(0,Y(hlLine.i),W,s);else ctx.fillRect(X(hlLine.i),0,s,H)}
@@ -366,19 +378,26 @@ function draw(){
   // cases
   const g=Math.max(.6,s*.04);
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){const i=r*n+c,x=X(c),y=Y(r),v=st[i];if(x>W||y>H||x+s<RW||y+s<CH)continue;
+    let sc=1;const pt=pop.get(i);
+    if(pt!==undefined){const t=(now-pt)/150;if(t>=1||!mo)pop.delete(i);else sc=.7+.3*(1-(1-t)*(1-t))}
+    if(done&&v===1&&winT&&mo){const t=(now-winT-(r+c)*28)/300;if(t>0&&t<1)sc=1+.16*Math.sin(Math.PI*t)}
+    if(sc!==1){ctx.save();ctx.translate(x+s/2,y+s/2);ctx.scale(sc,sc);ctx.translate(-x-s/2,-y-s/2)}
     ctx.fillStyle=v===1?(done?Cogito.C.ok:Cogito.C.acc):Cogito.C.cell;
     rr(x+g,y+g,s-2*g,s-2*g,s*.12);ctx.fill();
     if(v===2){ctx.strokeStyle=Cogito.C.mute;ctx.lineWidth=Math.max(1.5,s*.09);ctx.lineCap='round';const m=s*.3;
       ctx.beginPath();ctx.moveTo(x+m,y+m);ctx.lineTo(x+s-m,y+s-m);ctx.moveTo(x+s-m,y+m);ctx.lineTo(x+m,y+s-m);ctx.stroke()}
     else if(!v&&!done&&(rs[r]||cs[c])){ctx.fillStyle=Cogito.C.mute;ctx.beginPath();ctx.arc(x+s/2,y+s/2,Math.max(1.5,s*.07),0,7);ctx.fill()}
+    if(hs.has(i)&&i!==hl){ctx.strokeStyle=Cogito.C.ink;ctx.globalAlpha=.55;ctx.lineWidth=Math.max(1.5,s*.07);rr(x+g+1,y+g+1,s-2*g-2,s-2*g-2,s*.1);ctx.stroke();ctx.globalAlpha=1}
     if(bad.has(i)){ctx.strokeStyle=Cogito.C.bad;ctx.lineWidth=Math.max(2,s*.1);rr(x+g+1,y+g+1,s-2*g-2,s-2*g-2,s*.1);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(x+s*.25,y+s*.25);ctx.lineTo(x+s*.75,y+s*.75);ctx.stroke()}}
-  if(hl>=0){const x=X(hl%n),y=Y(hl/n|0);ctx.strokeStyle=Cogito.C.acc;ctx.lineWidth=3;rr(x+g+1.5,y+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}
+      ctx.beginPath();ctx.moveTo(x+s*.25,y+s*.25);ctx.lineTo(x+s*.75,y+s*.75);ctx.stroke()}
+    if(sc!==1)ctx.restore()}
+  if(hl>=0){const x=X(hl%n),y=Y(hl/n|0);ctx.strokeStyle=Cogito.C.ink;ctx.lineWidth=3;rr(x+g+1.5,y+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}
   ctx.restore();
   if(V.z>1.01){ // repères : ombre sur les bords quand la grille déborde
     ctx.fillStyle='rgba(0,0,0,.28)';const e=6;
     if(V.ox<-1)ctx.fillRect(RW,CH,e,H-CH);if(V.oy<-1)ctx.fillRect(RW,CH,W-RW,e);
     const m=P.n*G.s*(1-V.z);if(V.ox>m+1)ctx.fillRect(W-e,CH,e,H-CH);if(V.oy>m+1)ctx.fillRect(RW,H-e,W-RW,e)}
+  if(mo&&!raf&&(pop.size||flash.size||(done&&winT&&now-winT<2*n*28+400)))raf=requestAnimationFrame(()=>{raf=0;draw()});
 }
 
 // ===== Interaction =====
@@ -390,7 +409,7 @@ function clearLP(){if(lp){clearTimeout(lp);lp=null}}
 function paint(i){
   if(drag.hit.has(i))return;drag.hit.add(i);const v=st[i];
   if(drag.lock)return;
-  if(v===drag.from||v===0){if(v!==drag.to){st[i]=drag.to;drag.changed=true}}
+  if(v===drag.from||v===0){if(v!==drag.to){st[i]=drag.to;drag.changed=true;if(drag.to)pop.set(i,Date.now())}}
 }
 function paintTo(j){ // peint de la dernière case jusqu'à j, en restant sur la ligne verrouillée
   const n=P.n,s=drag.start,sr=s/n|0,sc=s%n,jr=j/n|0,jc=j%n;
@@ -414,11 +433,11 @@ cv.addEventListener('pointerdown',e=>{
   const m=xmode?2:1,o=xmode?1:2,from=st[i];
   drag={id:e.pointerId,start:i,last:i,axis:null,snap:st.slice(),from,to:from===m?0:m,lock:from===o,hit:new Set(),changed:false,x:e.clientX,y:e.clientY,moved:false};
   if(drag.lock)tip(xmode?'Case remplie : passez en mode <b>Remplir</b> pour la vider.':'Case bloquée par une croix : passez en mode <b>Vide (croix)</b> pour l’enlever, ou faites un appui long.');
-  cur=i;hl=-1;hlLine=null;bad=new Set();
+  cur=i;hl=-1;hlLine=null;hs=new Set();bad=new Set();
   paint(i);draw();
   clearLP();lp=setTimeout(()=>{lp=null;if(!drag||drag.moved)return;
     // appui long : l'autre marque que le mode courant
-    const o=xmode?1:2;st[i]=drag.from===o?0:o;drag.changed=true;drag.long=true;draw();
+    const o=xmode?1:2;st[i]=drag.from===o?0:o;if(st[i])pop.set(i,Date.now());drag.changed=true;drag.long=true;draw();
     try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},380);
 });
 cv.addEventListener('pointermove',e=>{
@@ -447,15 +466,15 @@ cv.addEventListener('wheel',e=>{if(!P||!G||P.n<10)return;e.preventDefault();cons
 
 // ===== Outils =====
 function snapPush(){hist.push(st.slice());if(hist.length>80)hist.shift()}
-$('bUndo').onclick=()=>{if(done||!hist.length)return;st=hist.pop();hl=-1;hlLine=null;bad=new Set();draw();save()};
-$('bClear').onclick=()=>{if(done||!st.some(v=>v))return;snapPush();st=new Array(P.n*P.n).fill(0);hl=-1;hlLine=null;bad=new Set();draw();save();tip('Grille effacée. « Annuler » la rétablit.')};
+$('bUndo').onclick=()=>{if(done||!hist.length)return;st=hist.pop();hl=-1;hlLine=null;hs=new Set();bad=new Set();draw();save()};
+$('bClear').onclick=()=>{if(done||!st.some(v=>v))return;snapPush();st=new Array(P.n*P.n).fill(0);hl=-1;hlLine=null;hs=new Set();bad=new Set();draw();save();tip('Grille effacée. « Annuler » la rétablit.')};
 function wrongCells(){const w=[];st.forEach((v,i)=>{if((v===1&&!P.sol[i])||(v===2&&P.sol[i]))w.push(i)});return w}
 $('bCheck').onclick=()=>{
-  if(done||!P)return;hl=-1;hlLine=null;const w=wrongCells();bad=new Set(w);if(w.length){showCell(w[0]);aid++;save()}draw();
+  if(done||!P)return;hl=-1;hlLine=null;hs=new Set();const w=wrongCells();bad=new Set(w);if(w.length){showCell(w[0]);aid++;save()}draw();
   tip(w.length?`<b>${w.length>1?w.length+' cases sont fausses':'Une case est fausse'}.</b> ${w.length>1?'Elles sont entourées en rouge.':'Elle est entourée en rouge.'}`:'<b>Aucune erreur pour l’instant.</b> Continuez !');
 };
 $('bHint').onclick=()=>{
-  if(done||!P)return;const n=P.n;hlLine=null;bad=new Set();aid++;
+  if(done||!P)return;const n=P.n;hlLine=null;hs=new Set();bad=new Set();aid++;
   const w=wrongCells();
   if(w.length){hl=w[0];bad=new Set([w[0]]);cur=w[0];showCell(w[0]);draw();return tip('<b>Une case est fausse.</b> Elle est entourée en rouge : corrigez-la avant de continuer.')}
   // meilleure déduction de ligne à partir de ce que vous avez déjà posé (le moins d’inconnues d’abord)
@@ -465,21 +484,61 @@ $('bHint').onclick=()=>{
     if(!unk)continue;const o=E.lineSolve(isR?P.rows[i]:P.cols[i],ln);if(!o)continue;
     const f=[];for(let j=0;j<n;j++)if(ln[j]===-1&&o[j]!==-1)f.push(j);
     if(f.length&&(!best||unk<best.unk))best={isR,i,unk,f,o}}
-  let idx,val,line;
-  if(best){const j=best.f[0];idx=best.isR?best.i*n+j:j*n+best.i;val=best.o[j];line={k:best.isR?'r':'c',i:best.i}}
+  let idx,val,line,why='';
+  if(best){const j=best.f[0];idx=best.isR?best.i*n+j:j*n+best.i;val=best.o[j];line={k:best.isR?'r':'c',i:best.i};
+    const ex=explain(best.isR,best.i,j,val);why=ex.t;hs=new Set(ex.c.map(q=>best.isR?best.i*n+q:q*n+best.i))}
   else{idx=st.findIndex((v,i)=>v!==(P.sol[i]?1:0)&&!(v===2&&!P.sol[i]));if(idx<0)return;val=P.sol[idx];line=null}
-  snapPush();st[idx]=val?1:2;hl=idx;hlLine=line;cur=idx;showCell(idx);draw();save();check();
+  snapPush();st[idx]=val?1:2;pop.set(idx,Date.now());hl=idx;hlLine=line;cur=idx;showCell(idx);draw();save();check();
   if(done)return;
   const what=val?'<b>pleine</b>':'<b>vide</b> (une croix est posée)',nm=line?(line.k==='r'?`la ligne ${line.i+1}`:`la colonne ${line.i+1}`):'';
-  tip(line?`<b>${line.k==='r'?'Ligne':'Colonne'} ${line.i+1}</b> : en essayant toutes les positions possibles des blocs dans ${nm}, la case entourée est forcément ${what}.`:`<b>La case entourée est ${what}.</b>`);
+  tip(line?`<b>${line.k==='r'?'Ligne':'Colonne'} ${line.i+1}</b> : ${why} La case entourée est donc ${what}.`:`<b>La case entourée est ${what}.</b>`);
 };
+// Explique en une phrase pourquoi la case j de la ligne/colonne i est forcée (val 1 = pleine, 0 = vide).
+// Renvoie aussi les cases de la ligne concernées (mises en évidence).
+function explain(isR,i,j,val){
+  const n=P.n,cl=isR?P.rows[i]:P.cols[i],ln=[];let ones=0;
+  for(let q=0;q<n;q++){const v=st[isR?i*n+q:q*n+i];ln.push(v===1?1:v===2?0:-1);if(v===1)ones++}
+  const nm=isR?'cette ligne':'cette colonne',list=cl.join(' '),tot=cl.reduce((a,b)=>a+b,0),need=tot+cl.length-1,slack=n-need;
+  if(!cl.length)return{t:'elle n’a aucun bloc : toutes ses cases sont vides.',c:[]};
+  if(slack===0)return{t:`les blocs ${list} et leurs vides de séparation occupent exactement les ${n} cases de ${nm} : leur place est imposée.`,c:[]};
+  if(!val){
+    if(ones===tot){const c=[];ln.forEach((v,q)=>{if(v===1)c.push(q)});return{t:`les ${tot} cases pleines de ${nm} (blocs ${list}) sont déjà posées : toutes les autres sont vides.`,c}}
+    const mx=Math.max(...cl);
+    for(const dq of[-1,1]){let q=j+dq,r=0;const c=[];while(q>=0&&q<n&&ln[q]===1){c.push(q);r++;q+=dq}
+      if(r===mx&&r>0)return{t:`le bloc de ${mx} case${mx>1?'s':''} entouré${mx>1?'es':'e'} est déjà complet (c’est le plus long de ${nm}), donc la case voisine est forcément vide.`,c}}
+    const B=reach(cl,ln),pv=[],nx=[];
+    B.forEach((b,k)=>{if(b.hi<j)pv.push(k);else if(b.lo>j)nx.push(k)});
+    if(pv.length+nx.length===cl.length&&(pv.length||nx.length)){const a=pv.length?pv[pv.length-1]:-1,z=nx.length?nx[0]:-1,P1=a>=0?`le bloc de ${cl[a]}${cl.length>1?` (n° ${a+1})`:''} finit au plus tard en case ${B[a].hi+1}`:'',P2=z>=0?`le bloc de ${cl[z]}${cl.length>1?` (n° ${z+1})`:''} ne commence pas avant la case ${B[z].lo+1}`:'';
+      return{t:`aucun bloc ne peut atteindre cette case : ${[P1,P2].filter(Boolean).join(' et ')}.`,c:[]}}
+    return{t:`compte tenu des cases déjà posées, aucun des blocs ${list} ne peut passer par cette case.`,c:[]}}
+  let s0=0;
+  for(const L of cl){ // le bloc de longueur L, poussé tout à gauche ou tout à droite, couvre toujours ses cases centrales
+    if(L>slack&&j>=s0+slack&&j<s0+L){const c=[];for(let q=s0+slack;q<s0+L;q++)c.push(q);
+      return{t:`les blocs ${list} tiennent au minimum en ${need} cases sur ${n} dans ${nm} : le bloc de ${L} ne peut glisser que de ${slack} case${slack>1?'s':''}, donc ses ${L-slack} case${L-slack>1?'s':''} centrale${L-slack>1?'s':''} sont toujours pleines.`,c}}
+    s0+=L+1}
+  const B=reach(cl,ln);
+  for(let k=0;k<cl.length;k++){const L=cl[k],b=B[k],a=b.lo,z=b.hi;
+    if(j>=z&&j<a+L){const c=[];for(let q=z;q<a+L;q++)c.push(q);const who=`le bloc de ${L}${cl.length>1?` (n° ${k+1})`:''}`;
+      return{t:a===z?`compte tenu des cases déjà posées, ${who} ne peut être qu’${L>1?`aux cases ${a+1} à ${a+L}`:`à la case ${a+1}`}.`:`compte tenu des cases déjà posées, ${who} commence entre la case ${a+1} et la case ${z+1} : il couvre donc toujours ${c.length>1?`les cases ${c[0]+1} à ${c[c.length-1]+1}`:`la case ${c[0]+1}`}.`,c}}}
+  return{t:`compte tenu des cases déjà posées, toutes les façons de placer les blocs ${list} dans ${nm} recouvrent cette case.`,c:[]}}
+// Pour chaque bloc : première et dernière case de départ possibles, d’après les cases déjà posées (pleines ou croix).
+function reach(cl,ln){
+  const n=ln.length,ok=(a,b,bl)=>{const l=ln.slice(a,b);return !!E.lineSolve(bl,Int8Array.from(l))};
+  return cl.map((L,k)=>{let lo=-1,hi=-1;
+    for(let s=0;s+L<=n;s++){
+      let good=true;for(let q=s;q<s+L;q++)if(ln[q]===0){good=false;break}
+      if(good&&((s>0&&ln[s-1]===1)||(s+L<n&&ln[s+L]===1)))good=false;
+      if(good&&!ok(0,Math.max(s-1,0),cl.slice(0,k)))good=false;
+      if(good&&!ok(Math.min(s+L+1,n),n,cl.slice(k+1)))good=false;
+      if(good){if(lo<0)lo=s;hi=s}}
+    return{lo,hi}})}
 $('wNext').onclick=()=>{$('win').style.display='none';if(lvm){if(lvl<NL){lvl++;Cogito.levels.setCur('pixels',lvl);ui();load()}}else newGrid()};
 $('wLv').onclick=()=>{$('win').style.display='none';pickLevel()};
 $('wClose').onclick=()=>{$('win').style.display='none';tip(lvm?'<b>Résolu !</b> Touchez › pour le niveau suivant.':'<b>Résolu !</b> Touchez « Libre » pour rejouer.')};
 window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
 {const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 
-window.__pixels={LV,E,lvAt,get P(){return P},get st(){return st}};
+window.__pixels={LV,E,lvAt,get P(){return P},get st(){return st},get G(){return G},get V(){return V}};
 load();
 }
 </script>

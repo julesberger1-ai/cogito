@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mines · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<meta name="theme-color" content="#1c2127">
+<script src="../cogito.js"></script>
+<script src="levels.js"></script>
+<script src="grilles.js"></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+#timer small{font-size:14px;color:var(--bad);font-weight:600;margin-left:6px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:var(--panel2)}
+#wrap{position:relative}
+/* plateau : un SVG carré ; 1 unité = 1 case */
+#bd{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--board);border-radius:16px;touch-action:none;cursor:pointer;-webkit-touch-callout:none}
+#bd text{font-family:var(--font);font-weight:700;font-size:.66px;text-anchor:middle;pointer-events:none}
+.sh{fill:#000;opacity:.34}
+.hd{fill:var(--cell2)}
+.hl{stroke:#fff;stroke-opacity:.1;stroke-width:.05;stroke-linecap:round}
+.rv{fill:var(--board);stroke:var(--cell);stroke-width:.04}
+.fl{fill:var(--acc)}
+.fp{stroke:var(--acc);stroke-width:.075;stroke-linecap:round}
+.mn{fill:var(--bad)}
+.ms{stroke:var(--bad);stroke-width:.08;stroke-linecap:round}
+.ex{fill:var(--bad);opacity:.22}
+.hz{fill:var(--acc);opacity:.2}
+.hc{fill:none;stroke:var(--acc);stroke-width:.08}
+.hs{fill:var(--ok);fill-opacity:.28;stroke:var(--ok);stroke-width:.08}
+.hm{fill:var(--bad);fill-opacity:.2;stroke:var(--bad);stroke-width:.08;stroke-dasharray:.18 .14}
+.hw{fill:none;stroke:var(--bad);stroke-width:.1}
+.shk{animation:shk .3s}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mm{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:12px 0 0;background:var(--panel);border-radius:16px;padding:4px}
+.mm button{background:transparent;border-radius:12px;min-height:56px;font-size:18px;font-weight:600;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:8px}
+.mm button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mm button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
+#tip{min-height:78px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.tools>*{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;align-content:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tools .cnt b{font-size:26px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+.prep{display:grid;place-items:center;gap:10px;aspect-ratio:1;background:var(--board);border-radius:16px;color:var(--mute);font-size:18px;text-align:center;padding:20px}
+.prep button{background:var(--panel);border-radius:12px;min-height:44px;padding:0 18px}
+#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
+#win p{margin:4px 0 16px;color:var(--mute)}
+#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Mines</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
+<div class="lv" id="lv"></div>
+<div id="wrap"></div>
+<div class="mm pm" role="group" aria-label="Action au toucher"><button id="mRev" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/></svg>Révéler</button><button id="mFlag" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-3 4.5 3 4.5H6"/></svg>Drapeau</button></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bClear" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg>Départ</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+ <div class="cnt" role="status" aria-live="off"><b id="cnt">0</b>Mines</div>
+</div>
+<details class="help"><summary>Règles et niveaux</summary>
+<ul>
+<li>Révélez toutes les cases sans mine.</li>
+<li>Un chiffre indique combien de mines touchent la case : parmi les 8 cases autour, en comptant les diagonales.</li>
+<li>Un drapeau marque une case que vous pensez minée ; il la protège d’un toucher par erreur.</li>
+<li>Ici, on n’a jamais besoin de deviner : chaque grille se résout par déduction, à partir de la zone déjà ouverte.</li>
+</ul>
+<p><b>Geste</b> : le bouton double sous la grille choisit l’action du toucher (Révéler ou Drapeau). Un appui long fait l’autre action. Toucher un chiffre dont les drapeaux sont tous posés révèle d’un coup ses voisines.</p>
+<p><b>Erreur</b> : révéler une mine ne met pas fin à la partie : la mine est marquée, mais on perd une étoile et 30 secondes sont ajoutées au chrono.</p>
+<p><b>Niveaux</b> : <span id="hN">1 000</span> grilles fixes, de plus en plus difficiles (de 5×5 à 14×14). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans erreur ni indice, 2★ avec une erreur ou 1 à 2 indices, 1★ au-delà.</p>
+<p>Facile se résout case par case avec les chiffres ; aux niveaux supérieurs, il faut comparer deux chiffres voisins (1-2-1…), puis envisager tous les placements possibles autour d’un groupe de chiffres et compter les mines restantes. « Indice » explique la prochaine déduction.</p>
+</details>
+</main>
+<div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s2" id="wClose">Admirer la grille</button></div></div>
+
+<script type="text/plain" id="core">
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Grille « taille.mines.ouvertes » : mines et cases ouvertes au départ, en bitmaps hexadécimaux (case i → bit i%4 du chiffre i>>2, lecture ligne par ligne).
+const NBC={};
+function NB(n){return NBC[n]||(NBC[n]=Array.from({length:n*n},(_,i)=>{const r=i/n|0,c=i%n,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const y=r+a,x=c+b;if((a||b)&&y>=0&&x>=0&&y<n&&x<n)o.push(y*n+x)}return o}))}
+function dec(g){const[sz,mh,oh]=g.split('.'),n=+sz,N=n*n,f=h=>{const a=new Uint8Array(N);for(let i=0;i<N;i++)a[i]=parseInt(h[i>>2],16)>>(i&3)&1;return a};return{n,M:f(mh),O:f(oh)}}
+function enc(n,M,O){const f=a=>{let s='';for(let k=0;k<a.length;k+=4){let v=0;for(let j=0;j<4&&k+j<a.length;j++)v|=a[k+j]<<j;s+=v.toString(16)}return s};return n+'.'+f(M)+'.'+f(O)}
+// Symétrie t (0-7) du carré : mines et cases ouvertes tournent ensemble
+function sym(g,t){if(!t)return g;const{n,M,O}=dec(g),M2=new Uint8Array(n*n),O2=new Uint8Array(n*n);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){let a=r,b=c;if(t&4)b=n-1-b;for(let k=0;k<(t&3);k++){const x=a;a=b;b=n-1-x}M2[r*n+c]=M[a*n+b];O2[r*n+c]=O[a*n+b]}
+  return enc(n,M2,O2)}
+const numArr=(n,M)=>{const nb=NB(n);return Uint8Array.from(M,(_,i)=>{let s=0;for(const j of nb[i])s+=M[j];return s})};
+// Contraintes : pour chaque chiffre découvert, ses voisines inconnues U et le nombre m de mines qui y restent
+function cons(n,num,R,K){const nb=NB(n),C=[];
+  for(let i=0;i<n*n;i++)if(R[i]&&num[i]>0){let m=num[i];const U=[];for(const j of nb[i]){if(K[j])m--;else if(!R[j])U.push(j)}if(U.length)C.push({i,U,m})}
+  return C}
+const inter=(a,b)=>a.filter(x=>b.includes(x)),minus=(a,b)=>a.filter(x=>!b.includes(x));
+// Technique 1 : comptage simple (chiffre = mines connues → le reste est sûr ; chiffre − mines connues = cases cachées → toutes minées)
+function t1(C){let m1=null;
+  for(const c of C){if(c.m===0)return{l:1,t:'s',src:[c.i],a:c,safe:c.U,mine:[]};
+    if(!m1&&c.m===c.U.length)m1={l:1,t:'m',src:[c.i],a:c,safe:[],mine:c.U}}
+  return m1}
+// Technique 2 : deux chiffres voisins (sous-ensemble, 1-2-1…). Pour a puis b : mines de b\a ≤ mb − max(0, ma − |a\b|) et ≥ mb − min(ma, |a∩b|)
+function t2(n,C){let m1=null;
+  for(const a of C)for(const b of C){if(a===b)continue;const ra=a.i/n|0,ca=a.i%n,rb=b.i/n|0,cb=b.i%n;if(Math.abs(ra-rb)>2||Math.abs(ca-cb)>2)continue;
+    const I=inter(a.U,b.U);if(!I.length)continue;const A=minus(a.U,b.U),B=minus(b.U,a.U);if(!B.length)continue;
+    const hi=b.m-Math.max(0,a.m-A.length),lo=b.m-Math.min(a.m,I.length);
+    if(hi===0)return{l:2,t:'s',k:A.length?'ov':'sub',src:[a.i,b.i],a,b,safe:B,mine:[]};
+    if(!m1&&lo===B.length)m1={l:2,t:'m',k:A.length?'ov':'sub',src:[a.i,b.i],a,b,safe:[],mine:B}}
+  return m1}
+// Technique 3 : énumération de tous les placements possibles pour un groupe de contraintes liées (≤ 16 inconnues), puis comptage global des mines restantes
+function comps(C){const p=C.map((_,i)=>i),f=x=>p[x]===x?x:(p[x]=f(p[x])),own=new Map();
+  C.forEach((c,i)=>c.U.forEach(j=>{if(own.has(j))p[f(i)]=f(own.get(j));else own.set(j,i)}));
+  const g={};C.forEach((c,i)=>(g[f(i)]=g[f(i)]||[]).push(c));
+  return Object.values(g).map(cs=>{const cells=[...new Set(cs.flatMap(c=>c.U))];return{cs,cells}})}
+function enumer(G){const cells=G.cells,k=cells.length,id=new Map(cells.map((j,i)=>[j,i])),
+  cc=G.cs.map(c=>({u:c.U.map(j=>id.get(j)),m:c.m})),of=cells.map(()=>[]);cc.forEach((c,x)=>c.u.forEach(i=>of[i].push(x)));
+  const val=new Int8Array(k).fill(-1),got=cc.map(()=>0),un=cc.map(c=>c.u.length),canM={},canS={};let tot=0;
+  (function rec(i,mines){
+    if(i===k){let a=canM[mines]=canM[mines]||0,b=canS[mines]=canS[mines]||0;for(let j=0;j<k;j++){if(val[j])a|=1<<j;else b|=1<<j}canM[mines]=a;canS[mines]=b;tot++;return}
+    for(let v=0;v<2;v++){let ok=true;for(const x of of[i]){got[x]+=v;un[x]--}
+      for(const x of of[i])if(got[x]>cc[x].m||got[x]+un[x]<cc[x].m){ok=false;break}
+      if(ok){val[i]=v;rec(i+1,mines+v)}
+      for(const x of of[i]){got[x]-=v;un[x]++}}
+    val[i]=-1})(0,0);
+  return{cells,canM,canS,tot}}
+function t3(n,C,R,K,total,want){
+  const G=comps(C),E=G.map(g=>g.cells.length<=16?enumer(g):null),Kn=K.reduce((a,b)=>a+b,0),r=total-Kn;
+  const F=new Set(G.flatMap(g=>g.cells));let inter_=[];for(let i=0;i<n*n;i++)if(!R[i]&&!K[i]&&!F.has(i))inter_.push(i);
+  const mk=(g,e,ks,glob)=>{const safe=[],mine=[];e.cells.forEach((j,x)=>{let m=true,s=true;for(const k of ks){if(e.canS[k]>>x&1)m=false;if(e.canM[k]>>x&1)s=false}if(s)safe.push(j);else if(m)mine.push(j)});
+    return(safe.length||mine.length)?{l:3,t:'e',k:glob?'g':'l',src:g.cs.map(c=>c.i),safe,mine}:null};
+  for(let x=0;x<G.length;x++)if(E[x]){const s=mk(G[x],E[x],Object.keys(E[x].canM).map(Number),false);if(s)return s}
+  // comptage global : valeurs possibles pour chaque groupe, pour les cases hors frontière, et pour le reste
+  const rg=(x)=>E[x]?Object.keys(E[x].canM).map(Number):Array.from({length:G[x].cells.length+1},(_,i)=>i);
+  const reach=(skip,withInt)=>{let s=new Set([0]);G.forEach((_,x)=>{if(x===skip)return;const t=new Set();for(const a of s)for(const b of rg(x))t.add(a+b);s=t});
+    if(withInt){const t=new Set();for(const a of s)for(let b=0;b<=inter_.length;b++)t.add(a+b);s=t}return s};
+  for(let x=0;x<G.length;x++)if(E[x]){const rs=reach(x,true),ks=rg(x).filter(k=>rs.has(r-k));if(ks.length&&ks.length<rg(x).length){const s=mk(G[x],E[x],ks,true);if(s)return s}}
+  if(inter_.length){const rs=reach(-1,false),is=[];for(let b=0;b<=inter_.length;b++)if(rs.has(r-b))is.push(b);
+    if(is.length===1&&is[0]===0)return{l:3,t:'e',k:'g',src:C.map(c=>c.i),safe:inter_,mine:[],int:1};
+    if(is.length===1&&is[0]===inter_.length)return{l:3,t:'e',k:'g',src:C.map(c=>c.i),safe:[],mine:inter_,int:1}}
+  return null}
+// Cherche le pas de déduction le plus simple
+function step(n,num,R,K,total,maxL){const C=cons(n,num,R,K);let s=t1(C);if(s||maxL<2)return s;
+  s=t2(n,C);if(s||maxL<3)return s;return t3(n,C,R,K,total)}
+// Découvre i (et en cascade les voisines des cases à 0)
+function reveal(n,num,R,K,i){const nb=NB(n),st=[i];while(st.length){const x=st.pop();if(R[x]||K[x])continue;R[x]=1;if(num[x]===0)for(const j of nb[x])if(!R[j])st.push(j)}}
+// Résout par déduction depuis l'état de départ (R découvertes, K mines connues). until : s'arrêter au premier pas. {ok, steps, R, K}
+function solve(n,M,R0,K0,maxL,until){const num=numArr(n,M),R=R0.slice(),K=K0?K0.slice():new Uint8Array(n*n),total=M.reduce((a,b)=>a+b,0),steps=[];
+  for(;;){const s=step(n,num,R,K,total,maxL);if(!s)break;steps.push(s);s.mine.forEach(j=>K[j]=1);s.safe.forEach(j=>reveal(n,num,R,K,j));if(until)break}
+  let ok=true;for(let i=0;i<n*n;i++)if(!M[i]&&!R[i])ok=false;
+  return{ok,steps,R,K}}
+const lvlOf=st=>st.reduce((m,s)=>Math.max(m,s.l),0);
+// Cases ouvertes au départ : cascade depuis les cases de départ (cases à 0)
+function opening(n,M,starts){const num=numArr(n,M),R=new Uint8Array(n*n);starts.forEach(s=>reveal(n,num,R,new Uint8Array(n*n),s));return R}
+
+// Difficulté mesurée : nombre de pas de déduction pondéré par la technique (1 : ×0,25 ; 2 : ×2 ; 3 : ×8)
+const score=st=>st.reduce((a,s)=>a+(s.l===1?.25:s.l===2?2:8),0);
+// Forme canonique à symétrie près (pour repérer les doublons)
+const canon=g=>{let b=null;for(let t=0;t<8;t++){const x=sym(g,t);if(b===null||x<b)b=x}return b};
+</script>
+<script>
+{
+const E=new Function(document.getElementById('core').textContent+';return{rng,NB,dec,enc,sym,numArr,solve,opening}')();
+const NAMES=['Facile','Moyen','Difficile','Expert'],SZ=[8,10,12,14],MC=[10,18,30,45];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const G='mines',TIP0='Touchez une case pour la révéler. Un chiffre compte les mines qui touchent la case, diagonales comprises.',PEN=30;
+let lv=Math.min(store.get('mines.lv',0),3),daily=store.get('mines.daily',true)!==false,LM=store.get('mines.lm',false)===true,flagMode=store.get('mines.flag',false)===true;
+// P : partie en cours {g,n,M,O,key,…} ; S : état des cases (0 cachée, 1 découverte, 2 drapeau, 3 mine révélée par erreur)
+let P=null,S=null,hints=0,err=0,hist=[],t0=0,elapsed=0,tick=null,done=false,hl={c:[],z:[],s:[],m:[],w:[]},drag=null,loadTok=0,winT=0;
+$('date').textContent=Cogito.dateLabel();
+const tip=h=>{$('tip').innerHTML=h};
+$('hN').textContent=Cogito.levels.N.toLocaleString('fr-FR').replace(/\u202f/g,'\u00a0');
+function renderLv(){$('lv').innerHTML=NAMES.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l}<small>${SZ[i]}×${SZ[i]}</small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('mines.lv',lv);renderLv();load()};
+function syncFlag(){$('mRev').setAttribute('aria-pressed',!flagMode);$('mFlag').setAttribute('aria-pressed',flagMode)}
+$('mRev').onclick=()=>{flagMode=false;store.set('mines.flag',false);syncFlag()};
+$('mFlag').onclick=()=>{flagMode=true;store.set('mines.flag',true);syncFlag()};
+syncFlag();
+
+// ===== Modes =====
+const szOf=n=>Cogito.levels.has(n)?+window.LEVELS[n-1].split('.')[0]:0;
+function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
+  $('cgLv').hidden=!LM;if(LM){const n=Cogito.levels.cur(G),z=szOf(n);Cogito.levels.bar(G,$('cgLv'),n,{info:z?z+'×'+z:'',onPick:pickLv,onGo:()=>load()})}}
+function leaveLM(){if(LM){LM=false;store.set('mines.lm',false);syncMode()}}
+function setMode(d){leaveLM();daily=d;store.set('mines.daily',d);syncMode();load()}
+$('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{
+  if(LM||daily||done||armed||!P||!S.some((x,i)=>x!==(P.O[i]?1:0))){clearTimeout(armed);armed=0;return newGrid()}
+  tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
+// le sélecteur n’appelle section(n) que pour des niveaux chargés ; la centaine entière est dans le même paquet
+function pickLv(){Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{const z=szOf(n),y=szOf(n+9);return z?z+'×'+z+(y>z?' → '+y+'×'+y:''):''},onPick:()=>{if(!LM){LM=true;store.set('mines.lm',true)}syncMode();load()}})}
+$('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('mines.lm',true);syncMode();load()}};
+
+// ===== Grilles : réserve générée et vérifiée hors ligne (window.POOL[difficulté] = ['taille.mines.ouvertes', …]) ; une des 8 symétries tirée par graine =====
+const pool=l=>(window.POOL||[])[l]||[];
+function dGrid(l){const R=E.rng(Cogito.day()*10+l+7);R();const i=Math.floor(R()*pool(l).length),t=Math.floor(R()*8);return{i,t}}
+function pickNew(l,cur){const L=pool(l),seen=new Set(store.get('mines.seen.'+l,[])),d=dGrid(l).i;
+  let c=[];for(let i=0;i<L.length;i++)if(i!==d&&i!==cur&&!seen.has(i))c.push(i);
+  if(!c.length){store.set('mines.seen.'+l,[]);c=[...Array(L.length).keys()].filter(i=>i!==d&&i!==cur)}
+  return{i:c[Math.floor(Math.random()*c.length)],t:Math.floor(Math.random()*8)}}
+function mk(g,key,extra){const d=E.dec(g);return Object.assign({g,n:d.n,M:d.M,O:d.O,key,nm:d.M.reduce((a,b)=>a+b,0)},extra)}
+const prep=h=>{P=null;S=null;clearInterval(tick);$('wrap').innerHTML=h;draw0()};
+const draw0=()=>{$('cnt').textContent='–';$('timer').textContent='0:00'};
+function load(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}
+  clearInterval(tick);clearTimeout(winT);$('win').style.display='none';drag=null;const tok=++loadTok;
+  if(!window.POOL||!window.LEVELS||!pool(lv).length)return setTimeout(()=>tok===loadTok&&load(),60);
+  if(LM){const n=Cogito.levels.cur(G);syncMode();
+    if(!Cogito.levels.has(n)){prep('<div class="prep">Préparation…</div>');tip('');
+      return Cogito.levels.need(n).then(()=>{if(tok===loadTok)load()},()=>{if(tok!==loadTok)return;
+        prep('<div class="prep"><div>Niveau indisponible</div><button id="retry">Réessayer</button></div>');$('retry').onclick=()=>load();
+        tip('Ces niveaux n’ont pas pu être chargés : vérifiez la connexion, puis réessayez.')})}
+    P=mk(window.LEVELS[n-1],'mines.p.L'+n,{lvl:-1,lvlNum:n})}
+  else{let o;
+    if(daily)o=dGrid(lv);
+    else{const s=store.get('mines.cur.'+lv,null);o=s&&s.i<pool(lv).length&&s.t>=0&&s.t<8?s:pickNew(lv);store.set('mines.cur.'+lv,o)}
+    P=mk(E.sym(pool(lv)[o.i],o.t),'mines.p.'+lv+'.'+o.i+'.'+o.t,{lvl:lv,idx:o.i,t:o.t})}
+  const sv=store.get(P.key,null),N=P.n*P.n;
+  S=sv&&typeof sv.s==='string'&&sv.s.length===N&&/^[0-3]+$/.test(sv.s)?Uint8Array.from(sv.s,Number):Uint8Array.from(P.O);
+  elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;err=sv&&sv.e||0;done=sv?!!sv.done:false;hist=[];clr();
+  tip(done?(LM?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
+  build();draw();startTimer()}
+function newGrid(){leaveLM();
+  if(daily){const s=store.get('mines.cur.'+lv,null),sv=s&&store.get('mines.p.'+lv+'.'+s.i+'.'+s.t,null);if(s&&!(sv&&sv.done))return setMode(false)}
+  const s=store.get('mines.cur.'+lv,null);
+  if(s){const a=store.get('mines.seen.'+lv,[]);if(!a.includes(s.i)){a.push(s.i);store.set('mines.seen.'+lv,a)}}
+  store.set('mines.cur.'+lv,pickNew(lv,s&&s.i));if(daily)setMode(false);else load()}
+
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const total=()=>elapsed+PEN*err;
+function showTime(){$('timer').innerHTML=fmt(total())+(err?`<small>+${PEN*err} s</small>`:'')}
+function save(){if(P&&S)store.set(P.key,{s:S.join(''),el:elapsed,done,h:hints,e:err})}
+const clr=()=>{hl={c:[],z:[],s:[],m:[],w:[]}};
+
+// ===== Plateau SVG =====
+const COL=[,'var(--p2)','var(--p3)','var(--p4)','var(--p5)','var(--p8)','var(--p6)','var(--ink)','var(--mute)'];
+let NUM=null;
+function build(){const n=P.n;NUM=E.numArr(n,P.M);
+  $('wrap').innerHTML=`<svg id="bd" viewBox="-.08 -.08 ${n+.16} ${n+.16}" role="img" aria-label="Plateau ${n} sur ${n}"><g id="dyn"></g></svg>`;
+  const b=$('bd');b.addEventListener('pointerdown',down);b.addEventListener('pointermove',move);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',()=>{drag=null});b.addEventListener('contextmenu',e=>e.preventDefault())}
+const flags=()=>{let f=0;S.forEach(v=>{if(v>=2)f++});return f};
+function draw(){if(!P||!S)return;const n=P.n;let s='';
+  $('cnt').textContent=P.nm-flags();
+  for(let i=0;i<n*n;i++){const r=i/n|0,c=i%n,v=S[i];
+    if(v===0||v===2){s+=`<rect class="sh" x="${c+.05}" y="${r+.1}" width=".9" height=".88" rx=".14"/><rect class="hd" x="${c+.05}" y="${r+.05}" width=".9" height=".88" rx=".14"/><path class="hl" d="M${c+.2} ${r+.11}H${c+.8}"/>`;
+      if(v===2)s+=`<path class="fp" d="M${c+.36} ${r+.2}V${r+.8}"/><path class="fl" d="M${c+.36} ${r+.2}L${c+.78} ${r+.38}L${c+.36} ${r+.56}Z"/>`}
+    else{s+=`<rect class="rv" x="${c+.04}" y="${r+.04}" width=".92" height=".92" rx=".1"/>`;
+      if(v===3)s+=`<rect class="ex" x="${c+.04}" y="${r+.04}" width=".92" height=".92" rx=".1"/>`+mine(c+.5,r+.5);
+      else if(NUM[i])s+=`<text x="${c+.5}" y="${r+.5}" dy=".23" fill="${COL[NUM[i]]}">${NUM[i]}</text>`}}
+  let o='';
+  for(const i of hl.z)o+=cellR('hz',i);for(const i of hl.s)o+=cellR('hs',i);for(const i of hl.m)o+=cellR('hm',i);for(const i of hl.c)o+=cellR('hc',i);for(const i of hl.w)o+=cellR('hw',i);
+  $('dyn').innerHTML=s+o}
+const cellR=(cl,i)=>`<rect class="${cl}" x="${i%P.n+.06}" y="${(i/P.n|0)+.06}" width=".88" height=".88" rx=".12"/>`;
+function mine(x,y){let s=`<circle class="mn" cx="${x}" cy="${y}" r=".2"/>`;for(let k=0;k<4;k++){const a=k*Math.PI/4,dx=Math.cos(a)*.3,dy=Math.sin(a)*.3;s+=`<path class="ms" d="M${x-dx} ${y-dy}L${x+dx} ${y+dy}"/>`}return s}
+
+// ===== Gestes : toucher = action choisie, appui long = l’autre ; moved > 10 px annule =====
+const LP=420;
+function cellAt(e){const r=$('bd').getBoundingClientRect(),vb=P.n+.16,x=(e.clientX-r.left)/r.width*vb-.08,y=(e.clientY-r.top)/r.height*vb-.08,c=Math.floor(x),rr=Math.floor(y);
+  return c<0||rr<0||c>=P.n||rr>=P.n?-1:rr*P.n+c}
+function down(e){if(!P||!S||e.button>0)return;e.preventDefault();const i=cellAt(e);
+  if(drag)clearTimeout(drag.t);
+  drag={i,x:e.clientX,y:e.clientY,lp:false,t:setTimeout(()=>{if(drag&&drag.i>=0){drag.lp=true;act(drag.i,true)}},LP)};
+  try{$('bd').setPointerCapture(e.pointerId)}catch(_){}}
+function move(e){if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){clearTimeout(drag.t);drag.i=-1}}
+function up(e){if(!drag)return;const d=drag;drag=null;clearTimeout(d.t);if(d.lp||d.i<0||done)return;act(d.i,false)}
+// alt : appui long = action inverse de la bascule
+function act(i,alt){if(done||!P||!S)return;clr();const fm=flagMode!==alt,v=S[i];
+  if(v===1)return chord(i);
+  if(v===3)return draw();
+  if(fm){hist.push([[i,v]]);S[i]=v===2?0:2;buzz(8);save();draw();tip(TIP0);return}
+  if(v===2){tip('<b>Case protégée par un drapeau.</b> Passez en mode Drapeau (ou faites un appui long) pour l’enlever.');return draw()}
+  boom(open([i]))}
+// Découvre des cases (cascade sur les zéros) ; renvoie {ch:[[i,ancien]], hit:nombre de mines touchées}
+function open(list){const n=P.n,nb=E.NB(n),ch=[];let hit=0,st=list.slice();
+  while(st.length){const x=st.pop();if(S[x]!==0)continue;
+    if(P.M[x]){ch.push([x,0]);S[x]=3;hit++;continue}
+    ch.push([x,0]);S[x]=1;if(!NUM[x])for(const j of nb[x])if(S[j]===0)st.push(j)}
+  return{ch,hit}}
+function boom(r){if(!r.ch.length)return;
+  if(r.hit){err+=r.hit;$('bd').classList.remove('shk');void $('bd').getBoundingClientRect();$('bd').classList.add('shk');buzz([30,40,30]);
+    tip(`<b>Boum !</b> ${r.hit>1?'Ces cases étaient minées':'Cette case était minée'} : ${PEN*r.hit} secondes de pénalité et une étoile en moins. Cherchez une déduction sûre, ou touchez « Indice ».`);showTime()}
+  else{hist.push(r.ch);buzz(8);tip(TIP0)}
+  save();draw();check()}
+function chord(i){const nb=E.NB(P.n)[i],num=NUM[i];if(!num)return;
+  let f=0;const hid=[];for(const j of nb){if(S[j]>=2)f++;else if(S[j]===0)hid.push(j)}
+  if(!hid.length)return draw();
+  if(f<num)return tip(`<b>Le ${num}</b> touche ${num} mine${num>1?'s':''} : il faut d’abord poser ${num>1?num+' drapeaux':'un drapeau'} autour (vous en avez ${f}).`);
+  if(f>num)return tip(`<b>Trop de drapeaux autour de ce ${num}.</b> L’un d’eux est mal placé.`);
+  boom(open(hid))}
+function check(){if(!P||done)return;const n=P.n;for(let i=0;i<n*n;i++)if(!P.M[i]&&S[i]!==1)return;win()}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(_){}};
+
+function win(){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);for(let i=0;i<S.length;i++)if(P.M[i]&&S[i]===0)S[i]=2;clr();showTime();save();draw();
+  const t=total(),bad=err+hints;
+  if(LM){const n=P.lvlNum,s=err===0&&hints===0?3:(err<=1&&hints===0)||(err===0&&hints<=2)?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t,h:bad});syncMode();
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);
+    $('wTxt').textContent=fmt(t)+(s<3?' (3★ : sans erreur ni indice)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les '+Cogito.levels.N.toLocaleString('fr-FR')+' niveaux !':'');
+    $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
+    return winT=setTimeout(()=>$('win').style.display='grid',350)}
+  $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';
+  const bk='mines.best.'+P.lvl,best=store.get(bk,null),rec=bad===0&&(!best||t<best);if(rec)store.set(bk,t);
+  $('wTxt').textContent=`${NAMES[P.lvl]} ${P.n}×${P.n} résolu en ${fmt(t)}.`+(bad?` ${err?err+' erreur'+(err>1?'s':''):''}${err&&hints?' et ':''}${hints?hints+' indice'+(hints>1?'s':''):''} : pas de record.`:rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  Cogito.win(G,{daily,l:NAMES[P.lvl]+' '+P.n+'×'+P.n,t,h:bad});
+  winT=setTimeout(()=>$('win').style.display='grid',350)}
+
+// ===== Outils =====
+$('bUndo').onclick=()=>{if(done||!hist.length)return;hist.pop().forEach(([i,v])=>S[i]=v);clr();save();draw();tip(TIP0)};
+let armedC=0;$('bClear').onclick=()=>{if(done||!P)return;
+  if(!S.some((x,i)=>x!==(P.O[i]?1:0)))return;
+  if(!armedC){tip('<b>Recommencer ?</b> Touchez encore « Recommencer ». Les pénalités déjà acquises sont conservées.');armedC=setTimeout(()=>{armedC=0;tip(TIP0)},3000);return}
+  clearTimeout(armedC);armedC=0;S=Uint8Array.from(P.O);hist=[];clr();save();draw();tip('Grille remise au départ.')};
+// Explication d’une déduction : s = pas du solveur (voir core), K = mines connues (drapeaux), r = mines restantes
+function explain(s,r){const num=i=>`<b>${NUM[i]}</b>`,rs=r>1?'s':'';let msg;
+  if(s.l===1){const a=s.a,k=NUM[a.i]-a.m,cases=a.U.length,one=cases===1,cach=one?'une seule case cachée':`${cases} cases cachées`;
+    if(s.t==='s')msg=`Le ${num(a.i)} entouré touche déjà ${k} mine${k>1?'s':''} repérée${k>1?'s':''} (drapeaux) : toutes ses autres cases cachées sont sûres.`;
+    else msg=k?`Le ${num(a.i)} entouré touche déjà ${k} mine${k>1?'s':''} repérée${k>1?'s':''}. Il lui en reste ${a.m} à trouver et il n’a ${one?'qu’une seule case cachée':`que ${cases} cases cachées`} : ${one?'c’est une mine':'ce sont toutes des mines'}.`
+      :`Le ${num(a.i)} entouré a ${NUM[a.i]} mine${NUM[a.i]>1?'s':''} et exactement ${one?'une case cachée':cases+' cases cachées'} autour de lui : ${one?'c’est une mine':'ce sont toutes des mines'}.`}
+  else if(s.l===2){const a=s.a,b=s.b,A=a.U.filter(x=>!b.U.includes(x)).length,B=s.t==='s'?s.safe.length:s.mine.length,I=a.U.length-A,same=NUM[a.i]===NUM[b.i],
+      Bl=same?`l’autre ${num(b.i)}`:`le ${num(b.i)}`,Bs=same?`L’autre ${num(b.i)}`:`Le ${num(b.i)}`,Bd=same?`de l’autre ${num(b.i)}`:`du ${num(b.i)}`,la=a.m>1?`Les ${a.m} mines restantes du ${num(a.i)} y sont`:`La mine restante du ${num(a.i)} y est`;
+    if(!A)msg=`Toutes les cases cachées du ${num(a.i)} touchent aussi ${Bl}. `+(s.t==='s'
+        ?`${la}, et ${Bl} n’en attend pas davantage (${b.m}) : ses autres cases (en vert) sont sûres.`
+        :`${Bs} attend ${b.m} mine${b.m>1?'s':''} ; le ${num(a.i)} en place ${a.m} dans les cases communes. Il en reste ${b.m-a.m} pour ${B>1?'les '+B+' autres cases':'l’autre case'} ${Bd} : ${B>1?'ce sont des mines':'c’est une mine'}.`);
+    else msg=s.t==='s'
+      ?`Le ${num(a.i)} a ${a.m} mine${a.m>1?'s':''} à placer et seulement ${A>1?A+' cases':'une case'} hors de la zone qu’il partage avec ${Bl} : au moins ${a.m-A} mine${a.m-A>1?'s sont':' est'} dans la zone commune. ${Bs} n’en attend pas plus (${b.m}) : ses autres cases (en vert) sont sûres.`
+      :`${Bs} attend ${b.m} mine${b.m>1?'s':''}. Sa zone commune avec le ${num(a.i)} ne peut en contenir que ${Math.min(a.m,I)} au plus : il en reste ${B} pour ${B>1?'ses '+B+' autres cases':'son autre case'}, ${B>1?'toutes minées':'qui est minée'}.`}
+  else{const sf=s.safe.length,mi=s.mine.length;
+    if(s.int)msg=!r?'Il ne reste aucune mine à trouver : toutes les cases cachées (en vert) sont sûres.'
+      :s.safe.length?`Il reste ${r} mine${rs} à trouver, et les chiffres entourés en réclament déjà autant : les cases isolées (en vert), loin de tout chiffre, sont sûres.`
+      :`Il reste ${r} mine${rs} à trouver : même en en plaçant le moins possible autour des chiffres, toutes les cases isolées restantes (en rouge) sont minées.`;
+    else msg=`<b>Raisonnement par cas.</b> `+(s.k==='g'?`En comptant les ${r} mine${rs} restante${rs}, essayez`:'Essayez')+` tous les placements possibles des mines autour des chiffres entourés : `+(sf&&mi?'les cases vertes sont sûres et les rouges minées':sf?(sf>1?'les cases vertes sont sûres':'la case verte est sûre'):(mi>1?'les cases rouges sont minées':'la case rouge est minée'))+' dans chacun d’eux.'}
+  return msg}
+function hint(){if(done||!P)return;hints++;save();clr();const n=P.n,N=n*n;
+  const w=[];for(let i=0;i<N;i++)if(S[i]===2&&!P.M[i])w.push(i);
+  if(w.length){hl.w=w;draw();return tip(`<b>${w.length>1?'Des drapeaux sont mal placés':'Un drapeau est mal placé'}.</b> Cherchez ${w.length>1?'ceux entourés en rouge':'celui entouré en rouge'} avant de continuer.`)}
+  const R=Uint8Array.from(S,v=>v===1?1:0),K=Uint8Array.from(S,v=>v>=2?1:0),r=E.solve(n,P.M,R,K,3,true),s=r.steps[0];
+  if(!s){for(let i=0;i<N;i++)if(S[i]===0&&!P.M[i]){hl.s=[i];draw();return tip('<b>Cette case est sûre.</b> Aucune déduction simple ne la montre, mais la grille n’impose pas de deviner.')}return draw()}
+  const rest=P.nm-K.reduce((a,b)=>a+b,0);
+  hl.c=s.src.slice();hl.s=s.safe.slice();hl.m=s.mine.slice();
+  const nb=E.NB(n),cs=s.l===3?[]:[s.a,s.b].filter(Boolean);cs.forEach(c=>c.U.forEach(j=>{if(!hl.s.includes(j)&&!hl.m.includes(j))hl.z.push(j)}));
+  draw();tip(explain(s,rest)+(s.safe.length?'':' Posez un drapeau.'))}
+$('bHint').onclick=hint;
+$('wNext').onclick=()=>{$('win').style.display='none';if(LM){const n=P.lvlNum+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
+$('wClose').onclick=()=>{$('win').style.display='none';if(LM){tip('<b>Résolu !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};
+window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
+{const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
+window.__mines={get hl(){return hl},get P(){return P},get S(){return S},get err(){return err},get done(){return done},get hints(){return hints},act,E};
+syncMode();load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>
