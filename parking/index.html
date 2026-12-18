@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<meta name="claude:search" content="Jeu de logique Parking, dans l’esprit de Rush Hour : faites glisser voitures et camions sur une grille 6×6 pour libérer la voiture rouge et la conduire jusqu’à la sortie. Quatre niveaux (Facile, Moyen, Difficile, Expert) classés par nombre de coups minimal, grilles générées et résolues par le programme, grille du jour, indice, annulation, recommencer, chronomètre et records. Thème sombre, glisser au doigt, pensé pour le tactile.">
+<meta name="claude:search" content="Jeu de logique Parking, dans l’esprit de Rush Hour : faites glisser voitures et camions sur une grille de 6×6 à 8×8 pour libérer la voiture rouge et la conduire jusqu’à la sortie. Quatre difficultés (Facile, Moyen, Difficile, Expert) et 1000 niveaux, classés par nombre de coups minimal, grilles générées et résolues par le programme, grille du jour, indice, annulation, recommencer, chronomètre et records. Thème sombre, glisser au doigt, pensé pour le tactile.">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -49,6 +49,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 
 <style>
 .stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:16px}
+@media (max-width:360px){.stat{font-size:14px;gap:6px;white-space:nowrap}}
 .stat b{color:var(--ink);font-variant-numeric:tabular-nums}
 #wrap{position:relative;margin-right:12px}
 #board{position:relative;width:100%;aspect-ratio:1;border-radius:12px;background:var(--board);box-shadow:0 0 0 5px var(--panel2);touch-action:none}
@@ -70,6 +71,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 .car.t.v b{inset:8% 20% 8% 20%;background:rgba(255,255,255,.12)}
 .car.red i{background:var(--bad);box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.14),0 0 0 2px var(--acc)}
 .car.red b{background:rgba(28,33,39,.45)}
+.car.hint2 i{outline:2px dashed var(--acc);outline-offset:-2px}
 .car.hint i{animation:pulse .9s ease-in-out infinite}
 @keyframes pulse{50%{filter:brightness(1.2);transform:scale(1.04)}}
 .ghost{position:absolute;padding:3px;pointer-events:none;z-index:2}
@@ -99,7 +101,7 @@ main>#wrap{grid-column:2;grid-row:1/span 12;margin-right:12px;position:sticky;to
 h1{font-size:26px}#tip{min-height:0;margin:8px 2px 2px;font-size:14px}.tools button{min-height:52px}
 }
 </style>
-<div class="stat"><span>Coups : <b id="mv">0</b></span><span>Optimum : <b id="opt">–</b> coups</span></div>
+<div class="stat"><span>Coups : <b id="mv">0</b></span><span id="hnW" hidden>Indices : <b id="hnN">0</b></span><span>Optimum : <b id="opt">–</b> coups</span></div>
 <div id="wrap"><div id="board"><div id="cells"></div><div id="cars"></div><div class="exit"></div></div><div id="busy">Préparation du parking…</div></div>
 <div id="tip"></div>
 <div class="tools">
@@ -111,11 +113,12 @@ h1{font-size:26px}#tip{min-height:0;margin:8px 2px 2px;font-size:14px}.tools but
 <ul>
 <li>Faites glisser les voitures (2 cases) et les camions (3 cases) du bout du doigt. Chaque véhicule ne se déplace que dans le sens de sa longueur, sans en sauter un autre ni sortir de la grille.</li>
 <li>Le but : conduire la voiture <b>rouge</b> jusqu’à la sortie, à droite de la 3<sup>e</sup> ligne (la flèche dorée).</li>
-<li>Mode <b>Niveaux</b> : 1000 niveaux fixes, de plus en plus longs (de 3 coups à plus de 40), sur des grilles qui passent de 6×6 à 7×7 puis 8×8 avec de plus en plus de véhicules. Le niveau suivant s’ouvre quand le précédent est réussi. Étoiles : 3 à l’optimum, 2 jusqu’à +50 % de coups ; un indice utilisé plafonne à 2 étoiles, plusieurs indices à 1 étoile.</li>
+<li>Mode <b>Niveaux</b> : 1000 niveaux fixes, de plus en plus longs (de 3 à 64 coups au minimum), sur des grilles qui passent de 6×6 à 7×7 puis 8×8 avec de plus en plus de véhicules. Le niveau suivant s’ouvre quand le précédent est réussi. Étoiles : 3 à l’optimum, 2 jusqu’à +50 % de coups ; un indice utilisé plafonne à 2 étoiles, plusieurs indices à 1 étoile (dans tous les modes).</li>
+<li>Les véhicules ne tournent jamais : si un camion ou une voiture vous bloque, déplacez d’abord ce qui le coince.</li>
 <li>Un <b>coup</b> est un glissement d’un véhicule, de une ou plusieurs cases d’un coup. Reculer un véhicule compte aussi.</li>
 </ul>
 <p>Le niveau dépend du nombre minimal de coups : Facile 5 à 9, Moyen 10 à 17, Difficile 18 à 29, Expert 30 et plus. L’« Optimum » est ce minimum, calculé par le programme.</p>
-<p>« Indice » montre le véhicule à déplacer et sa destination dans une solution la plus courte depuis la position actuelle.</p>
+<p>« Indice » montre le véhicule à déplacer (en pointillés, sa destination) dans une solution la plus courte depuis la position actuelle, et dit pourquoi ce coup aide. Les indices sont comptés.</p>
 </details>
 </main>
 <div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLev" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
@@ -384,8 +387,9 @@ function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;s
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
 const starsOf=(m,o)=>m<=o?3:m<=Math.ceil(o*1.5)?2:1;
+const hcap=()=>hn===0?3:hn===1?2:1;
 function save(){if(P)store.set(key(),{pos,hist,el:elapsed,done,hn})}
-function stats(){$('mv').textContent=hist.length}
+function stats(){$('mv').textContent=hist.length;$('hnW').hidden=!hn;$('hnN').textContent=hn}
 
 // ===== Rendu =====
 function nameOf(i){const v=P.V[i];if(i===0)return'la voiture <b>rouge</b>';const c=COL[(i-1)%COL.length];return v.l===3?`le camion <b>${c[0]}</b>`:`la voiture <b>${c[1]}</b>`}
@@ -401,7 +405,7 @@ function build(){
     if(i)el.style.setProperty('--c',c[2]);
     el.innerHTML='<i><b></b></i>';b.appendChild(el);els.push(el);place(i,pos[i],el)});
 }
-function clearHint(){hint=null;els.forEach(e=>e.classList.remove('hint'));const g=$('cars').querySelector('.ghost');if(g)g.remove()}
+function clearHint(){hint=null;els.forEach(e=>e.classList.remove('hint','hint2'));const g=$('cars').querySelector('.ghost');if(g)g.remove()}
 
 // ===== Interaction =====
 const cars=$('cars');
@@ -440,9 +444,9 @@ function win(){
   const bk='parking.best.'+P.lvl,bm='parking.bestm.'+P.lvl,best=store.get(bk,null),bmv=store.get(bm,null),m=hist.length;
   const rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
   const recM=!bmv||m<bmv;if(recM)store.set(bm,m);
-  const sk='parking.stars.'+P.lvl,stars=starsOf(m,P.opt);
+  const sk='parking.stars.'+P.lvl,stars=Math.min(starsOf(m,P.opt),hcap());
   $('wStars').innerHTML=[1,2,3].map(i=>`<span${i>stars?' class="off"':''}>★</span>`).join('');
-  $('wTxt').textContent=`${LV[P.lvl].name} : ${m} coup${m>1?'s':''} / ${P.opt} optimal`+(m<=P.opt?', parfait\u00a0!':` (${m-P.opt} de plus). 3 étoiles à ${P.opt} coups, 2 jusqu’à ${Math.ceil(P.opt*1.5)}.`)+` Temps : ${fmt(elapsed)}.`+(rec?' Nouveau record de temps\u00a0!':` Record : ${fmt(best)}.`)+(recM&&!(m<=P.opt)?' Meilleur nombre de coups\u00a0!':'');
+  $('wTxt').textContent=`${LV[P.lvl].name} : ${m} coup${m>1?'s':''} / ${P.opt} optimal`+(m<=P.opt?', parfait\u00a0!':` (${m-P.opt} de plus). 3 étoiles à ${P.opt} coups, 2 jusqu’à ${Math.ceil(P.opt*1.5)}.`)+` Temps : ${fmt(elapsed)}.`+(rec?' Nouveau record de temps\u00a0!':` Record : ${fmt(best)}.`)+(recM&&!(m<=P.opt)?' Meilleur nombre de coups\u00a0!':'')+(hn?` ${hn} indice${hn>1?'s':''} utilisé${hn>1?'s':''} (étoiles limitées).`:'');
   Cogito.win('parking',{daily,l:LV[P.lvl].name,t:elapsed,stars});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Sortie atteinte !</b>');
@@ -451,7 +455,7 @@ function win(){
   const pw=P;winT=setTimeout(()=>{if(P===pw)$('win').style.display='grid'},800);
 }
 function winLv(){
-  const m=hist.length,cap=hn===0?3:hn===1?2:1,stars=Math.min(starsOf(m,P.opt),cap),n=lvn,last=n>=Cogito.levels.N;
+  const m=hist.length,stars=Math.min(starsOf(m,P.opt),hcap()),n=lvn,last=n>=Cogito.levels.N;
   Cogito.levels.done(LG,n,stars);Cogito.win('parking',{l:'Niveau '+n,t:elapsed});lvBar();
   $('win').querySelector('h2').textContent='Niveau '+n+' réussi';
   $('wStars').innerHTML=Cogito.stars(stars);
@@ -473,12 +477,20 @@ $('bHint').onclick=()=>{
   if(done||!P||drag)return;clearHint();
   E.setN(P.n||6);const sol=E.solveFrom(P.V,pos);if(!sol||!sol.length)return;
   const[i,q]=sol[0],v=P.V[i],p=pos[i],n=Math.abs(q-p);
-  hint={i,q};hn++;save();els[i].classList.add('hint');
+  hint={i,q};hn++;save();stats();els[i].classList.add('hint');
   const g=document.createElement('div');g.className='ghost';
   g.style.width=els[i].style.width;g.style.height=els[i].style.height;g.innerHTML='<i></i>';place(i,q,g);$('cars').appendChild(g);
   const dir=v.h?(q>p?'vers la droite':'vers la gauche'):(q>p?'vers le bas':'vers le haut');
   const nm=nameOf(i);
-  tip(`<b>Indice :</b> déplacez ${nm} ${dir} de ${n} case${n>1?'s':''} (zone en pointillés). Il reste ${sol.length} coup${sol.length>1?'s':''} au mieux.`);
+  // pourquoi ce coup : sortie directe, véhicule qui barre la route rouge, ou place libérée pour le coup suivant
+  const nn=P.n||6;let why='',nx=sol[1];
+  if(i===0)why='La voie est libre : la voiture rouge peut sortir.';
+  else if(!v.h&&v.f>pos[0]+1&&p<=P.V[0].f&&p+v.l>P.V[0].f)why='Ce véhicule barre la route de la voiture rouge.';
+  else if(nx){const[j,qj]=nx,vj=P.V[j],gj=E.occ(P.V,pos,j),a=Math.min(pos[j],qj),b=Math.max(pos[j],qj)+vj.l-1;
+    let bl=false;for(let k=a;k<=b;k++)if(gj[vj.h?vj.f*nn+k:k*nn+vj.f]){const cx=vj.h?k:vj.f,cy=vj.h?vj.f:k;
+      if(v.h?(cy===v.f&&cx>=p&&cx<p+v.l):(cx===v.f&&cy>=p&&cy<p+v.l))bl=true}
+    if(bl){why=j===0?'Cela libère le passage de la voiture rouge.':`Cela libère la place d’${nameOf(j).replace(/^le /,'un ').replace(/^la /,'une ')}.`;els[j].classList.add('hint2')}}
+  tip(`<b>Indice :</b> déplacez ${nm} ${dir} de ${n} case${n>1?'s':''} (zone en pointillés). ${why?why+' ':''}Il reste ${sol.length} coup${sol.length>1?'s':''} au mieux.`);
 };
 $('wNext').onclick=()=>{$('win').style.display='none';if(lvm)goLv(Math.min(lvn+1,Cogito.levels.N));else newGrid()};
 $('wClose').onclick=()=>{$('win').style.display='none';tip(lvm?'<b>Résolu !</b> Touchez › pour le niveau suivant.':'<b>Résolu !</b> Touchez « Libre » pour rejouer.')};

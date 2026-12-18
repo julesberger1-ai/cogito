@@ -41,6 +41,11 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .c.h{outline:3px solid var(--acc);outline-offset:-3px;z-index:2}
 .c.h2::after{content:'';position:absolute;inset:3px;border:2px dashed var(--mute);border-radius:7px;opacity:.75;pointer-events:none}
 .c.pop svg{animation:pop .18s ease-out}
+.c.ln{animation:ln .6s ease-out}
+@keyframes ln{0%,100%{box-shadow:none}30%{box-shadow:inset 0 0 0 3px var(--acc)}}
+#board.won{animation:won .7s ease-out}
+@keyframes won{0%{transform:scale(1)}35%{transform:scale(1.02);box-shadow:0 0 0 3px var(--acc)}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
+#board.fin .c{cursor:default}
 @keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
 .s{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--board);color:#e6e8eb;display:grid;place-items:center;font-size:15px;font-weight:600;line-height:1;pointer-events:none;z-index:3}
 .s.bad{background:var(--bad);color:var(--on-acc)}
@@ -83,6 +88,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li>Remplissez chaque case avec un rond ou un carré.</li>
 <li>Chaque ligne et chaque colonne contient autant de ronds que de carrés.</li>
 <li>Jamais plus de deux symboles identiques côte à côte, en ligne comme en colonne.</li>
+<li>Une case hachurée signale une erreur ; « Vérifier » entoure les symboles qui ne sont pas à leur place.</li>
 <li>Deux cases séparées par <b>=</b> portent le même symbole ; séparées par <b>×</b>, des symboles opposés.</li>
 </ul>
 <p><b>Niveaux</b> : 1000 grilles fixes, de plus en plus difficiles (4×4, 6×6, 8×8 puis 10×10). Le niveau suivant s’ouvre quand on réussit le précédent. Étoiles : 3★ sans indice, 2★ avec 1 ou 2 indices, 1★ au-delà.</p>
@@ -218,7 +224,7 @@ function load(){const my=++lid;if(P&&!done){if(tick)elapsed=Math.floor((Date.now
     P={n:L.n,lv:li,seed,sol:p.sol,clues:p.clues};
     const sv=sget(key(),v=>Array.isArray(v.st)),N=L.n*L.n;
     st=sv&&sv.st&&sv.st.length===N?sv.st:new Array(N).fill(0);for(const k in P.clues.giv)st[+k]=P.clues.giv[k];
-    elapsed=sv?sv.el:0;hints=0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
+    elapsed=sv?sv.el:0;hints=sv&&sv.h||0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
     tip(done?'<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.':TIP0);
     build();draw();startTimer()},20)}
 function newGrid(){leaveLM();if(daily){const s=store.get('soleils.cur.'+lv,null),sv=s&&store.get('soleils.p.'+lv+'.'+s,null);if(s&&!(sv&&sv.done))return setMode(false)}store.set('soleils.cur.'+lv,(Math.random()*1e9)|0);if(daily)setMode(false);else load()}
@@ -231,7 +237,7 @@ function save(){store.set(key(),{st,el:elapsed,done,h:hints})}
 function build(){const n=P.n,b=$('board');b.style.gridTemplateColumns=b.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
   b.style.gap=n>8?'3px':'4px';
   let h='';for(let i=0;i<n*n;i++)h+=`<div class="c${P.clues.giv[i]?' g':''}" data-i="${i}"></div>`;
-  b.innerHTML=h;shown=[];
+  b.innerHTML=h;shown=[];b.classList.remove('won');b.classList.toggle('fin',done);
   requestAnimationFrame(placeSigns)}
 function placeSigns(){const b=$('board');b.querySelectorAll('.s').forEach(x=>x.remove());const cs=b.querySelectorAll('.c');
   P.clues.sg.forEach((s,k)=>{const A=cs[s.a],B=cs[s.b],x=(A.offsetLeft+A.offsetWidth/2+B.offsetLeft+B.offsetWidth/2)/2,y=(A.offsetTop+A.offsetHeight/2+B.offsetTop+B.offsetHeight/2)/2;
@@ -258,17 +264,21 @@ function draw(defer){const cs=$('board').querySelectorAll('.c'),{bad}=visErrors(
   drawSigns()}
 function drawSigns(){const{badS}=vis;$('board').querySelectorAll('.s').forEach(d=>d.classList.toggle('bad',badS.has(+d.dataset.k)))}
 function check(){if(st.includes(0))return;const{bad}=errors();if(bad.size)return;
-  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();$('board').classList.add('fin','won');
   if(P.key){const n=P.lvl,s=hints===0?3:hints<=2?2:1;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed});syncMode();
     $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=fmt(elapsed)+(s<3?' (sans indice : 3★)':'')+(n>=Cogito.levels.N?' — Félicitations, vous avez terminé les 1000 niveaux !':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=n>=Cogito.levels.N?'none':'';$('wClose').textContent='Niveaux';
     return setTimeout(()=>$('win').style.display='grid',350)}
   $('wTitle').textContent='Bravo !';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wClose').textContent='Admirer la grille';
   const bk='soleils.best.'+P.lv,best=store.get(bk,null),rec=!best||elapsed<best;if(rec)store.set(bk,elapsed);
-  $('wTxt').textContent=`${LVS[P.lv].name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}.`+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  $('wTxt').textContent=`${LVS[P.lv].name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}`+(hints?` avec ${hints} indice${hints>1?'s':''}`:'')+'.'+(rec?' Nouveau record\u00a0!':` Record : ${fmt(best)}.`);
+  tip('<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.');
   Cogito.win('soleils',{daily,l:LVS[P.lv].name+' '+P.n+'×'+P.n,t:elapsed});
   setTimeout(()=>$('win').style.display='grid',350)}
-function set(ch,defer){if(done||!ch.length)return;hist.push(ch.map(([i])=>[i,st[i]]));ch.forEach(([i,v])=>st[i]=v);hl=[];hl2=[];draw(!!defer);save();check()}
+function flashLines(ch){if(!ch.some(([i,v])=>v)||ch.length>2)return;const n=P.n,e=errors().bad,cs=$('board').querySelectorAll('.c'),seen=new Set();
+  ch.forEach(([i])=>{const r=i/n|0,c=i%n;[[...Array(n)].map((_,j)=>r*n+j),[...Array(n)].map((_,j)=>j*n+c)].forEach(cells=>{
+    if(cells.some(x=>!st[x]||e.has(x)))return;cells.forEach(x=>{if(seen.has(x))return;seen.add(x);const el=cs[x];el.classList.remove('ln');void el.offsetWidth;el.classList.add('ln')})})})}
+function set(ch,defer){if(done||!ch.length)return;hist.push(ch.map(([i])=>[i,st[i]]));ch.forEach(([i,v])=>st[i]=v);hl=[];hl2=[];draw(!!defer);save();if($('tip').innerHTML!==TIP0)tip(TIP0);flashLines(ch);check()}
 
 // pointer events (et non click) : deux touches rapides ne doivent pas être avalées par l'anti-zoom
 let downI=-1;const cellOf=e=>{const el=e.target.closest&&e.target.closest('.c');return el?+el.dataset.i:-1};
@@ -288,11 +298,11 @@ $('bHint').onclick=()=>{if(done)return;hints++;save();const w=wrong();
   const R=E.logic(P.n,P.clues,2,st),s=R.steps[0];
   if(!s){const i=st.findIndex(v=>!v);if(i<0)return;hl=[i];hl2=[];draw();return tip(`<b>Ici, ${P.sol[i]===1?'un rond':'un carré'}.</b>`)}
   const one=s.cells.length===1,what=s.v===1?(one?'un rond':'des ronds'):(one?'un carré':'des carrés');
-  hl=s.cells;hl2=s.from||(s.line?s.line.cells:[]);draw();
-  const why={eq:'le signe = impose le même symbole que sa voisine.',x:'le signe × impose le symbole opposé à sa voisine.',
-    three:'jamais trois symboles identiques côte à côte.',
-    half:s.line?`${LN(s.line)} a déjà ses ${P.n/2} ${s.v===1?'carrés':'ronds'}.`:'',
-    line:s.line?`toutes les façons de compléter ${LN(s.line)} en respectant les règles et les signes y placent ${what}.`:''}[s.why];
+  hl=s.cells;hl2=(s.from||(s.line?s.line.cells:[])).filter(i=>!s.cells.includes(i));draw();
+  const why={eq:'le signe = impose le même symbole que la case en pointillés.',x:'le signe × impose le symbole opposé à celui de la case en pointillés.',
+    three:'les deux cases en pointillés sont identiques, et trois symboles identiques ne peuvent pas se suivre.',
+    half:s.line?`${LN(s.line)} a déjà ses ${P.n/2} ${s.v===1?'carrés':'ronds'} : les autres cases sont ${s.v===1?'des ronds':'des carrés'}.`:'',
+    line:s.line?`en testant toutes les façons de compléter ${LN(s.line)} (en pointillés) selon les règles et les signes, seul ${s.v===1?'un rond':'un carré'} convient ${one?'ici':'à ces endroits'}.`:''}[s.why];
   tip(`<b>${one?'Cette case':'Ces cases'} : ${what}</b> — ${why}`)};
 $('wNext').onclick=()=>{$('win').style.display='none';if(P.key){const n=P.lvl+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGrid()};
 $('wClose').onclick=()=>{$('win').style.display='none';if(P.key){tip('<b>Résolu !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};

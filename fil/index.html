@@ -349,12 +349,12 @@ function lineTo(i){
 function progress(){
   const r=reached();
   if(!path.length)return tip(TIP0);
-  tip(`<b>${path.length} / ${P.n*P.n}</b> cases. `+(r>=P.k?'Il reste à remplir toutes les cases : revenez en arrière.':`Prochain numéro : <b>${r+1}</b>.`));
+  tip(`<b>${path.length} / ${P.n*P.n}</b> cases. `+(r>=P.k?'Le dernier numéro est atteint, mais des cases restent vides : revenez en arrière.':`Prochain numéro : <b>${r+1}</b>.`));
 }
 function won(){return path.length===P.n*P.n&&path[path.length-1]===P.sol[P.sol.length-1]&&reached()===P.k}
 function check(){
   if(!won())return;
-  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();if(!RM.matches){winT=performance.now();kick()}
   if(lvl){const sc=hints+errs,st=sc===0?3:sc<=2?2:1;Cogito.levels.done('fil',LN,st);
     Cogito.win('fil',{l:'Niveau '+LN,t:elapsed,h:hints});
     try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
@@ -362,14 +362,14 @@ function check(){
     $('wStars').innerHTML=Cogito.stars(st);renderLv();
     $('wTxt').innerHTML=`${P.n}×${P.n} en ${fmt(elapsed)}`+(LN>=Cogito.levels.N?'<br><b>Félicitations, vous avez terminé les 1000 niveaux\u00a0!</b>':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=LN>=Cogito.levels.N?'none':'';$('wLv').style.display='';
-    tip('<b>Résolu !</b>');$('win').style.display='grid';draw();return}
+    tip('<b>Résolu !</b>');showWin();draw();return}
   $('win').querySelector('h2').textContent='Bravo\u00a0!';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wLv').style.display='none';
   const bk='fil.best.'+P.n,best=store.get(bk,null),rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}`+(hints?` avec ${hints} indice${hints>1?'s':''} (le record ne compte que les grilles sans indice).`:', sans indice.')+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
   Cogito.win('fil',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed,h:hints});
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Résolu !</b>');
-  $('win').style.display='grid';draw();
+  showWin();draw();
 }
 function pushHist(old){if(old.length!==path.length||old.some((c,i)=>c!==path[i])){hist.push(old);if(hist.length>60)hist.shift();return true}return false}
 
@@ -393,6 +393,8 @@ function draw(){
   for(let i=0;i+1<path.length;i++){
     const a=path[i],b=path[i+1];
     ctx.strokeStyle=Cogito.C.acc;ctx.beginPath();ctx.moveTo(cx(a),cy(a));ctx.lineTo(cx(b),cy(b));ctx.stroke()}
+  if(winT&&!RM.matches){const u=(performance.now()-winT)/900*(path.length+8)-4;ctx.strokeStyle=Cogito.C.ink;ctx.globalAlpha=.55;
+    ctx.beginPath();for(let i=0;i+1<path.length;i++){if(Math.abs(i-u)<4){const a=path[i],b=path[i+1];ctx.moveTo(cx(a),cy(a));ctx.lineTo(cx(b),cy(b))}}ctx.stroke();ctx.globalAlpha=1}
   if(path.length===1){ctx.fillStyle=Cogito.C.acc;ctx.beginPath();ctx.arc(cx(path[0]),cy(path[0]),s*.17,0,7);ctx.fill()}
   // murs
   ctx.lineCap='round';
@@ -413,9 +415,22 @@ function draw(){
   // tête du chemin
   if(path.length>1&&!done){const h=path[path.length-1];if(!P.nums[h]){ctx.fillStyle=Cogito.C.ink;ctx.beginPath();ctx.arc(cx(h),cy(h),s*.1,0,7);ctx.fill()}}
   // surbrillances
+  const eu=errT?Math.min(1,(performance.now()-errT)/700):1;
   for(const[list,colr]of[[hl2,Cogito.C.acc],[hl,Cogito.C.bad]]){ctx.strokeStyle=colr;ctx.lineWidth=3;
-    for(const i of list){rr((i%n)*s+g+1.5,(i/n|0)*s+g+1.5,s-2*g-3,s-2*g-3,s*.12);ctx.stroke()}}
+    for(const i of list){const x=(i%n)*s+g+1.5,y=(i/n|0)*s+g+1.5;
+      if(colr===Cogito.C.bad&&eu<1&&!RM.matches){ctx.globalAlpha=.4*(1-eu);ctx.fillStyle=colr;rr(x,y,s-2*g-3,s-2*g-3,s*.12);ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=3+3*(1-eu)}
+      rr(x,y,s-2*g-3,s-2*g-3,s*.12);ctx.stroke();ctx.lineWidth=3}}
+  // petites ondes : pose d’une case, numéro atteint
+  if(fxT.length){const now=performance.now();for(const f of fxT){const u=(now-f.t)/f.d;if(u>=1)continue;
+    ctx.strokeStyle=f.num?Cogito.C.ink:Cogito.C.acc;ctx.globalAlpha=(1-u)*.8;ctx.lineWidth=f.num?3:2.5;
+    ctx.beginPath();ctx.arc(cx(f.c),cy(f.c),s*((f.num?.3:.17)+(f.num?.3:.22)*u),0,7);ctx.stroke();ctx.globalAlpha=1}}
 }
+// animations courtes (coupées si « réduire les animations »)
+const RM=matchMedia('(prefers-reduced-motion:reduce)');let fxT=[],winT=0,errT=0,raf=0;
+function showWin(){if(RM.matches)$('win').style.display='grid';else setTimeout(()=>{if(done)$('win').style.display='grid'},750)}
+function kick(){if(RM.matches||raf)return;raf=requestAnimationFrame(function lp(){raf=0;const now=performance.now();
+  fxT=fxT.filter(f=>now-f.t<f.d);if(winT&&now-winT>1200)winT=0;if(errT&&now-errT>700)errT=0;draw();if(fxT.length||winT||errT)kick()})}
+function pose(c){if(RM.matches)return;const m=P.nums[c];fxT.push({c,t:performance.now(),d:m?450:260,num:!!m});kick()}
 
 // ===== Interaction =====
 const cellAt=e=>{if(!P)return-1;const b=cv.getBoundingClientRect(),n=P.n,c=Math.floor((e.clientX-b.left)/b.width*n),r=Math.floor((e.clientY-b.top)/b.height*n);
@@ -429,12 +444,12 @@ cv.addEventListener('pointerdown',e=>{
     if(P.nums[i]!==1){tip('Le chemin commence obligatoirement sur le <b>1</b>.');snap=null;return}
     path=[i];
   }else if(k>=0)path.length=k+1;
-  else moveTo(i);
+  else{const L0=path.length;moveTo(i);if(path.length>L0)pose(path[path.length-1])}
   drag=true;progress();draw();
 });
 cv.addEventListener('pointermove',e=>{
   if(!drag||done)return;const i=cellAt(e);if(i<0)return;
-  if(moveTo(i)){progress();draw();check()}
+  const L0=path.length;if(moveTo(i)){if(path.length>L0)pose(path[path.length-1]);progress();draw();check()}
 });
 function endDrag(){
   if(!drag)return;drag=false;
@@ -452,21 +467,36 @@ $('bWand').onclick=()=>{
   if(!path.length){draw();return tip('Rien à vérifier pour l’instant : commencez par le <b>1</b>.')}
   const w=firstWrong();
   if(w<0){draw();return tip(`<b>Tout est correct jusqu’ici.</b> ${path.length} case${path.length>1?'s':''} sur ${P.n*P.n}, continuez !`)}
-  hl=[path[w]];errs++;save();draw();
+  hl=[path[w]];errs++;errT=performance.now();kick();save();draw();
   tip('<b>Le chemin s’écarte de la solution.</b> La première case fautive est entourée en rouge : revenez avant elle.');
 };
+// Explication de l’indice : cherche un raisonnement local qui impose la case suivante
+function hintWhy(L,to){
+  const n=P.n,N=n*n,r=reached(),used=new Set(path),wl=new Set(P.walls.map(w=>Math.min(w[0],w[1])*N+Math.max(w[0],w[1]))),end=P.sol[P.sol.length-1],
+    nb=u=>{const q=[],R=u/n|0,C=u%n;for(const[dr,dc]of[[-1,0],[0,1],[1,0],[0,-1]]){const rr=R+dr,cc=C+dc;if(rr<0||cc<0||rr>=n||cc>=n)continue;const v=rr*n+cc;if(!wl.has(Math.min(u,v)*N+Math.max(u,v)))q.push(v)}return q},
+    head=L?path[L-1]:-1,y=P.sol[L],deg=u=>nb(u).filter(v=>!used.has(v)||v===head).length;
+  if(!L)return'<b>Le chemin démarre sur le 1</b> et file vers le <b>2</b> (cases entourées).';
+  const mv=nb(head).filter(v=>!used.has(v)&&(!P.nums[v]||P.nums[v]===r+1));
+  if(mv.length===1)return'<b>Un seul passage.</b> Une seule case est accessible depuis le bout du chemin.';
+  if(y!==end&&deg(y)===2)return'<b>Case à deux issues.</b> La 1re case entourée n’a que deux voisines libres, dont votre bout de chemin : il faut y passer.';
+  const dead=mv.filter(z=>z!==end&&deg(z)<=1);
+  if(dead.length&&mv.length-dead.length===1&&mv.includes(y))return'<b>Les autres voisines sont des impasses</b> : seule la 1re case entourée convient.';
+  if(P.nums[y]===r+1)return`<b>Le ${r+1} est voisin</b> : la solution le rejoint tout de suite.`;
+  const tp=P.nums.indexOf(r+1),d=tp<0?0:Math.abs((head/n|0)-(tp/n|0))+Math.abs(head%n-tp%n);
+  return'<b>Aucune case imposée ici.</b> Prochaines cases de la solution'+(d?`, vers le <b>${r+1}</b> (à ${d} case${d>1?'s':''})`:'')+'.'
+}
 $('bHint').onclick=()=>{
   if(done||!P)return;hints++;showTime();hl=[];hl2=[];const old=path.slice(),w=firstWrong();
   if(w>=0){
-    path=path.slice(0,w);pushHist(old);draw();save();
-    return tip('<b>Le chemin s’était égaré.</b> Je l’ai raccourci jusqu’à la dernière case correcte.');
+    hl=[old[w]];errT=performance.now();kick();path=path.slice(0,w);pushHist(old);draw();save();
+    return tip('<b>Le chemin s’était égaré.</b> La case rouge n’est pas sur la solution : chemin raccourci avant elle.');
   }
   const L=path.length;let tgt=L;
   while(tgt<P.sol.length&&!(P.nums[P.sol[tgt]]&&tgt>=Math.max(L,1)))tgt++;
-  const to=Math.min(Math.max(L+1,Math.min(L+4,tgt+1)),P.sol.length);
+  const to=Math.min(Math.max(L+1,Math.min(L+4,tgt+1)),P.sol.length),why=hintWhy(L,to);
   for(let i=L;i<to;i++)path.push(P.sol[i]);
   pushHist(old);hl2=P.sol.slice(L,to);draw();save();check();
-  if(!done)tip(L?'<b>Voici quelques cases de plus.</b> Elles suivent la solution, vers le prochain numéro.':'<b>Le chemin démarre ici.</b> Prolongez-le vers le <b>2</b>.');
+  if(!done)tip(why);
 };
 $('wNext').onclick=()=>{$('win').style.display='none';if(lvl){LN=Math.min(Cogito.levels.N,LN+1);Cogito.levels.setCur('fil',LN);load()}else newGrid()};
 $('wLv').onclick=()=>{$('win').style.display='none';pickLv()};

@@ -36,6 +36,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
 .lv button small{color:var(--mute);font-size:14px}
+@media (max-width:359px){.lv button{font-size:14px;padding:7px 2px}.lv button small{font-size:13px}}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lv button[aria-pressed=true] small{color:var(--panel2)}
 .mode{display:flex;gap:6px;margin-bottom:12px}
@@ -59,7 +60,21 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .c svg{position:absolute;left:16%;top:16%;width:68%;height:68%;fill:var(--board)}
 .c.x{background-image:repeating-linear-gradient(45deg,rgba(217,105,95,.45) 0 3px,transparent 3px 8px)!important}
 .c.x svg{fill:var(--bad)}
-.c.h{outline:3px solid var(--acc);outline-offset:-3px;z-index:2}
+.c.h{outline:3px solid var(--acc);outline-offset:-3px;z-index:2;box-shadow:inset 0 0 0 40px color-mix(in srgb,var(--acc) 38%,transparent);animation:hint .9s ease-out 2}
+@keyframes hint{50%{box-shadow:inset 0 0 0 40px color-mix(in srgb,var(--acc) 70%,transparent)}}
+.c.pop svg,.c.pop i{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.5);opacity:.3}60%{transform:scale(1.12)}to{transform:none}}
+.c.pop i{animation-name:popd}
+@keyframes popd{from{transform:translate(-50%,-50%) scale(.3)}to{transform:translate(-50%,-50%) scale(1)}}
+.c.shk svg{animation:shk .32s ease-in-out}
+@keyframes shk{20%{transform:translateX(-9%)}50%{transform:translateX(9%)}80%{transform:translateX(-5%)}}
+.c.fl{animation:fl .6s ease-out}
+@keyframes fl{30%{filter:brightness(1.35)}}
+#board.fin .c i{opacity:0;transition:opacity .4s}
+#board.fin{animation:win .6s ease-out}
+#board.fin .c svg{animation:kw .5s ease-out}
+@keyframes win{40%{transform:scale(1.015)}}
+@keyframes kw{40%{transform:scale(1.2)}}
 .c.h2::after{content:'';position:absolute;inset:3px;border:2px dashed var(--board);border-radius:3px;opacity:.7}
 .c.hq{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{filter:brightness(1.25)}}
@@ -67,7 +82,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 #busy small{display:block;color:var(--mute);font-size:15px;margin-top:8px}
 #bBar{height:8px;border-radius:4px;background:var(--panel2);margin:14px auto 0;max-width:260px;overflow:hidden}
 #bBar i{display:block;height:100%;width:0;background:var(--acc);border-radius:4px;transition:width .3s}
-#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip{min-height:76px;margin:10px 2px 2px;color:var(--mute);font-size:16px;line-height:1.4}
 #tip b{color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
 .tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
@@ -78,6 +93,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 #win{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(22,26,31,.8);z-index:9;padding:20px}
 #win>div{margin:auto}
 #win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#wStars:empty{display:none}
 #win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
@@ -96,6 +112,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li id="rule1">Un seul roi par ligne et par colonne.</li>
 <li id="rule2">Un seul roi par zone de couleur.</li>
 <li>Deux rois ne peuvent pas se toucher, même en diagonale.</li>
+<li>« Indice » explique la prochaine déduction et entoure les cases concernées (les lignes, colonnes ou zones en cause sont en pointillés). Il compte comme une aide.</li>
 <li>Mode Niveaux : 1000 grilles fixes à difficulté croissante (de 5×5 à 15×15, avec des niveaux à 2 rois jusqu’à 11×11). Chaque niveau réussi ouvre le suivant. Étoiles : 3★ sans indice ni erreur signalée par « Vérifier », 2★ avec 1 ou 2 aides, 1★ au-delà.</li>
 </ul>
 <p>En mode 2 rois, chaque ligne, colonne et zone en contient exactement deux, toujours sans contact. Au niveau Légendaire 11×11, il faut parfois raisonner par l’absurde : supposer un roi et constater l’impasse.</p>
@@ -218,7 +235,7 @@ function logic(reg,n,init){
   function step(){
     // N1 : case unique dans une unité
     for(const u of units){if(hasQ(u))continue;const cs=cands(u);
-      if(cs.length===1){place(cs[0]);return{l:1,place:cs[0],why:u.k}}}
+      if(cs.length===1){place(cs[0]);return{l:1,place:cs[0],why:u.k,u:u.cells}}}
     // N2 : une case qui vide une unité si on y pose un roi
     for(let i=0;i<N;i++){if(st[i]!==0)continue;
       for(const u of units){if(hasQ(u)||u.cells.includes(i))continue;const cs=cands(u);
@@ -227,7 +244,7 @@ function logic(reg,n,init){
     for(const[A,B]of[['reg','row'],['reg','col'],['row','reg'],['col','reg']]){
       const ua=units.filter(u=>u.k===A&&!hasQ(u));
       const keyB=i=>B==='row'?(i/n|0):B==='col'?i%n:reg[i];
-      const spans=ua.map(u=>new Set(cands(u).map(keyB)));
+      let FND=null;const spans=ua.map(u=>new Set(cands(u).map(keyB)));
       for(let k=1;k<=Math.min(4,ua.length-1);k++){
         const res=combos(ua.length,k,idx=>{
           const S=new Set();idx.forEach(x=>spans[x].forEach(v=>S.add(v)));
@@ -235,8 +252,8 @@ function logic(reg,n,init){
           const inA=new Set();idx.forEach(x=>ua[x].cells.forEach(c=>inA.add(c)));
           const el=[];
           for(let i=0;i<N;i++)if(st[i]===0&&S.has(keyB(i))&&!inA.has(i))el.push(i);
-          return el.length?el:null});
-        if(res){res.forEach(i=>st[i]=1);return{l:k===1?3:k===2?4:5,elim:res}}
+          if(el.length){FND=[...inA];return el}return null});
+        if(res){res.forEach(i=>st[i]=1);return{l:k===1?3:k===2?4:5,elim:res,u:FND,A:A,B:B,k:k}}
       }
     }
     return null;
@@ -404,7 +421,7 @@ function logic(reg,n,init,K,noTrial){
   let maxLvl=0;const steps=[];
   function step(){
     for(const u of units){const need=K-cnt(st,u);if(!need)continue;const cs=cands(st,u);
-      if(cs.length===need){place(st,cs[0]);return{l:1,place:cs[0],why:u.k}}}
+      if(cs.length===need){place(st,cs[0]);return{l:1,place:cs[0],why:u.k,u:u.cells}}}
     for(let i=0;i<N;i++){if(st[i]!==0)continue;const ch=[];place(st,i,ch);
       const us=new Set();ch.forEach(j=>UOF[j].forEach(u=>us.add(u)));
       let bad=null;for(const u of us)if(ub(st,u)<K-cnt(st,u)){bad=u;break}
@@ -413,7 +430,7 @@ function logic(reg,n,init,K,noTrial){
     for(const[A,B]of[['reg','row'],['reg','col'],['row','reg'],['col','reg']]){
       const ua=units.filter(u=>u.k===A&&cnt(st,u)<K);
       const keyB=i=>B==='row'?(i/n|0):B==='col'?i%n:reg[i];
-      const spans=ua.map(u=>new Set(cands(st,u).map(keyB)));
+      let FND=null;const spans=ua.map(u=>new Set(cands(st,u).map(keyB)));
       const ubB=v=>{const u=units.find(x=>x.k===B&&keyB(x.cells[0])===v);return K-cnt(st,u)};
       for(let k=1;k<=Math.min(4,ua.length-1);k++){
         const res=combos(ua.length,k,idx=>{
@@ -423,8 +440,8 @@ function logic(reg,n,init,K,noTrial){
           if(needA!==capB)return null;
           const inA=new Set();idx.forEach(x=>ua[x].cells.forEach(c=>inA.add(c)));
           const el=[];for(let i=0;i<N;i++)if(st[i]===0&&S.has(keyB(i))&&!inA.has(i))el.push(i);
-          return el.length?el:null});
-        if(res){res.forEach(i=>st[i]=1);return{l:k===1?3:k===2?4:5,elim:res}}
+          if(el.length){FND=[...inA];return el}return null});
+        if(res){res.forEach(i=>st[i]=1);return{l:k===1?3:k===2?4:5,elim:res,u:FND,A:A,B:B,k:k}}
       }
     }
     // N6 : hypothèse courte — un roi ici mène, par les déductions ci-dessus, à une impasse
@@ -610,30 +627,41 @@ function conflicts(){
 function draw(){
   const cells=$('board').querySelectorAll('.c'),{bad}=conflicts();
   const H=new Set(hl),H2=new Set(hl2);
+  $('board').classList.toggle('fin',done);
   for(let i=0;i<cells.length;i++){const el=cells[i],v=st[i]===3?1:st[i],x=bad.has(i),h=H.has(i),h2=H2.has(i),k=v*8+(x?4:0)+(h?2:0)+(h2?1:0);
     if(shown[i]===k)continue;
-    if(shown[i]===undefined||(shown[i]>>3)!==v)el.innerHTML=v===1?'<i></i>':v===2?KING:'';
+    if(shown[i]===undefined||(shown[i]>>3)!==v){el.innerHTML=v===1?'<i></i>':v===2?KING:'';if(shown[i]!==undefined&&(v===2||(v===1&&st[i]===1)))el.classList.add('pop')}
+    if(x&&v===2&&shown[i]!==undefined&&!(shown[i]&4))el.classList.add('shk');
     shown[i]=k;el.classList.toggle('x',x);el.classList.toggle('h',h);el.classList.toggle('h2',h2)}
 }
 function check(){
   const{Q,bad}=conflicts();
-  if(Q.length===P.n*P.K&&!bad.size){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  if(Q.length===P.n*P.K&&!bad.size){done=true;$('board').classList.add('fin');clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
     if(P.ln){const c=hints+errs,s=c===0?3:c<=2?2:1,first=Cogito.levels.done('rois',P.ln,s);
       Cogito.win('rois',{l:'Niveau '+P.ln,t:elapsed,h:hints});
       $('wH').textContent=P.ln<LN?'Niveau '+P.ln+' réussi':'Niveau '+LN+' réussi !';$('wStars').innerHTML=Cogito.stars(s);
       $('wTxt').textContent=`${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}`+(c?` · ${c} aide${c>1?'s':''}.`:', sans aide.')+(P.ln>=LN?' Félicitations, vous avez terminé les 1000 niveaux !':'');
-      $('wNext').style.display=P.ln>=LN?'none':'';$('wNext').textContent='Niveau suivant';$('wClose').textContent='Niveaux';$('win').style.display='grid';return}
+      $('wNext').style.display=P.ln>=LN?'none':'';$('wNext').textContent='Niveau suivant';$('wClose').textContent='Niveaux';showWin();return}
     $('wH').textContent='Bravo !';$('wStars').textContent='';$('wNext').style.display='';$('wNext').textContent='Nouvelle grille';$('wClose').textContent='Admirer la grille';
     const bk=(P.K>1?'rois2.':'rois.')+'best.'+P.n,best=store.get(bk,null);const rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
     $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}`+(hints?` avec ${hints} indice${hints>1?'s':''} (le record ne compte que les grilles sans indice).`:', sans indice.')+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
   Cogito.win('rois',{daily,l:CUR().name+' '+P.n+'×'+P.n+(P.K>1?' · 2 rois':''),t:elapsed,h:hints});
-    $('win').style.display='grid'}
+    showWin()}
 }
+// l’écran de victoire attend un instant : on voit la grille se terminer, et le « clic » qui suit la dernière pose ne tombe pas sur un bouton
+function showWin(){const my=lid;setTimeout(()=>{if(done&&my===lid)$('win').style.display='grid'},500)}
 function autoDots(old){const n=P.n,Q=[],cr=new Int8Array(n),cc=new Int8Array(n),cg=new Int8Array(n);
   st.forEach((v,i)=>{if(v===2){Q.push(i);cr[i/n|0]++;cc[i%n]++;cg[P.reg[i]]++}});
   st.forEach((v,i)=>{if(v!==0&&v!==3)return;const r=i/n|0,c=i%n;
     const b=cr[r]>=P.K||cc[c]>=P.K||cg[P.reg[i]]>=P.K||Q.some(q=>Math.abs((q/n|0)-r)<2&&Math.abs(q%n-c)<2);const nv=b?3:0;if(nv!==v){if(!old.has(i))old.set(i,v);st[i]=nv}})}
-function setCells(ch){if(done||!ch.length)return;const old=new Map();ch.forEach(([i,v])=>{if(!old.has(i))old.set(i,st[i]);st[i]=v});autoDots(old);hist.push([...old]);hl=[];hl2=[];draw();save();check()}
+// unités (ligne, colonne, zone) complètes et sans conflit : sert au petit éclat quand l’une vient d’être terminée
+function doneUnits(){const n=P.n,{Q,bad}=conflicts(),c={};Q.forEach(i=>{if(bad.has(i))return;for(const k of ['r'+(i/n|0),'c'+i%n,'g'+P.reg[i]])c[k]=(c[k]||0)+1});
+  const o=new Set();for(const k in c)if(c[k]===P.K)o.add(k);return o}
+function flash(a){const n=P.n,b=doneUnits(),cells=$('board').querySelectorAll('.c');let any=false;
+  for(let i=0;i<n*n;i++){if((b.has('r'+(i/n|0))&&!a.has('r'+(i/n|0)))||(b.has('c'+i%n)&&!a.has('c'+i%n))||(b.has('g'+P.reg[i])&&!a.has('g'+P.reg[i]))){cells[i].classList.remove('fl');void cells[i].offsetWidth;cells[i].classList.add('fl')}}}
+$('board').addEventListener('animationend',e=>{const c=e.target.closest&&e.target.closest('.c');if(c)c.classList.remove('pop','shk','fl')});
+let tipOn=false;function clearTip(){if(tipOn){tipOn=false;tip(TXT0)}}
+function setCells(ch){if(done||!ch.length)return;const old=new Map(),was=doneUnits();ch.forEach(([i,v])=>{if(!old.has(i))old.set(i,st[i]);st[i]=v});autoDots(old);hist.push([...old]);hl=[];hl2=[];clearTip();draw();flash(was);save();check()}
 
 // Toucher : vide → point → roi → vide ; glisser : pose des points
 let drag=null;
@@ -647,40 +675,44 @@ $('board').addEventListener('pointermove',e=>{if(!drag)return;const i=cellAt(e);
   for(const j of path){if(drag.ch.has(j))continue;if(drag.fill?st[j]===0:(st[j]===1||st[j]===3)){drag.ch.set(j,st[j]);st[j]=drag.fill}}
   draw()});
 window.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
-  if(d.moved){if(d.ch.size){hist.push([...d.ch]);hl=[];hl2=[];draw();save()}return}
+  if(d.moved){if(d.ch.size){hist.push([...d.ch]);hl=[];hl2=[];clearTip();draw();save()}return}
   const i=d.start,v=st[i],nv=v===0?1:v===2?0:2;if(nv===2)try{navigator.vibrate&&navigator.vibrate(12)}catch(e){};setCells([[i,nv]])});
 window.addEventListener('pointercancel',()=>{if(drag){drag.ch.forEach((v,i)=>st[i]=v);drag=null;draw()}});
 
-$('bUndo').onclick=()=>{if(done||!hist.length)return;hist.pop().forEach(([i,v])=>st[i]=v);hl=[];hl2=[];draw();save()};
+$('bUndo').onclick=()=>{if(done||!hist.length)return;hist.pop().forEach(([i,v])=>st[i]=v);hl=[];hl2=[];clearTip();draw();save()};
 $('bClear').onclick=()=>{if(done)return;const ch=[];st.forEach((v,i)=>{if(v)ch.push([i,0])});setCells(ch);tip('Grille effacée. « Annuler » la rétablit.')};
 $('bWand').onclick=()=>{if(done)return;const n=P.n,sol=new Set(P.q);
   const wk=[],wd=[];st.forEach((v,i)=>{if(v===2&&!sol.has(i))wk.push(i);if(v===1&&sol.has(i))wd.push(i)});
   if(!wk.length)st.forEach((v,i)=>{if(v===3&&sol.has(i))wd.push(i)}); // points auto : en faute seulement s'ils ne découlent pas d'un roi mal placé
   hl=[...wk,...wd];hl2=[];draw();
-  if(!hl.length)return tip('<b>Aucune erreur pour l’instant.</b> Continuez !');
+  if(!hl.length)return tip('<b>Aucune erreur pour l’instant.</b> Continuez !',1);
   errs++;save();
   const p=[];if(wk.length)p.push(wk.length+(wk.length>1?' rois mal placés':' roi mal placé'));if(wd.length)p.push(wd.length+(wd.length>1?' points cachent un roi':' point cache un roi'));
-  tip('<b>'+p.join(', ')+'.</b> Les cases concernées sont entourées.')};
-function tip(h){$('tip').innerHTML=h}
-const UNIT={row:'cette ligne',col:'cette colonne',reg:'cette zone'};
+  tip('<b>'+p.join(', ')+'.</b> Les cases concernées sont entourées.',1)};
+function tip(h,sticky){$('tip').innerHTML=h;tipOn=!!sticky}
 $('bHint').onclick=()=>{
   if(done)return;hints++;save();showTime();const n=P.n,sol=new Set(P.q);
   const wrongK=st.map((v,i)=>v===2&&!sol.has(i)?i:-1).filter(i=>i>=0);
-  if(wrongK.length){hl=wrongK;hl2=[];draw();return tip('<b>Ce roi est mal placé.</b> Retirez-le avant de continuer.')}
+  if(wrongK.length){hl=wrongK;hl2=[];draw();return tip('<b>'+(wrongK.length>1?'Ces rois sont mal placés.':'Ce roi est mal placé.')+'</b> Retirez-'+(wrongK.length>1?'les':'le')+' avant de continuer.',1)}
   const wrongD=st.map((v,i)=>(v===1||v===3)&&sol.has(i)?i:-1).filter(i=>i>=0);
-  if(wrongD.length){hl=[wrongD[0]];hl2=[];draw();return tip('<b>Ce point cache un roi.</b> Cette case doit rester libre.')}
+  if(wrongD.length){hl=[wrongD[0]];hl2=[];draw();return tip('<b>Ce point cache un roi.</b> Cette case doit rester libre : effacez le point.',1)}
   const R=E.logicK(P.reg,n,st.map(v=>v===3?1:v),P.K);const s=R.steps[0];
-  if(!s){const i=[...sol].find(i=>st[i]!==2);hl=[i];hl2=[];draw();return tip('<b>Un roi va ici.</b>')}
-  if(s.place!==undefined){hl=[s.place];hl2=[];draw();
-    return tip(P.K>1?`<b>Un roi va ici</b> : il ne reste dans ${UNIT[s.why]} que le nombre exact de cases pour ses rois.`:`<b>Un roi va ici</b> : c’est la seule case encore possible dans ${UNIT[s.why]}.`)}
+  if(!s){const i=[...sol].find(i=>st[i]!==2);hl=[i];hl2=[];draw();return tip('<b>Un roi va ici.</b> Aucune déduction simple ne l’explique : essayez de repérer les zones les plus étroites.',1)}
+  const UD={row:'la ligne',col:'la colonne',reg:'la zone'},UP={row:'cette ligne',col:'cette colonne',reg:'cette zone'};
+  if(s.place!==undefined){hl=[s.place];hl2=s.u||[];draw();
+    return tip(P.K>1?`<b>Un roi va ici</b> : dans ${UP[s.why]} (en pointillés), il ne reste que le nombre exact de cases libres pour ses rois.`:`<b>Un roi va ici</b> : c’est la seule case encore libre dans ${UP[s.why]} (en pointillés).`,1)}
   hl=s.elim;hl2=s.u||[];draw();
-  const UD={row:'la ligne',col:'la colonne',reg:'la zone'};
-  const why=s.l===2?(P.K>1?`Un roi ici bloquerait trop de cases de ${UD[s.uk]} encadrée en pointillés : il n’y resterait plus assez de place pour ses rois (deux rois ne peuvent pas se toucher).`
-     :`Un roi ici bloquerait toutes les cases encore libres de ${UD[s.uk]} encadrée en pointillés, qui n’aurait plus de roi.`)
-   :s.l===6?'Supposez un roi sur cette case : en appliquant les règles, une ligne, une colonne ou une zone se retrouve sans assez de place pour ses rois. La case est donc exclue.'
-   :s.l===3?'Une zone est enfermée dans une seule ligne ou colonne (ou l’inverse) : elle y prend tous les rois, les autres cases sont exclues.'
-   :`${s.l===4?'Deux':'Trois ou quatre'} zones occupent exactement autant de lignes ou de colonnes : elles y prennent tous les rois.`;
-  tip(`<b>${s.elim.length>1?'Ces cases ne peuvent':'Cette case ne peut'} pas contenir de roi.</b> ${why}`);
+    let why;
+  if(s.l===2)why=P.K>1?`Un roi ici bloquerait trop de cases de ${UD[s.uk]} en pointillés : il n’y resterait plus assez de place pour ses rois (deux rois ne se touchent pas).`
+     :`Un roi ici bloquerait toutes les cases libres de ${UD[s.uk]} en pointillés, qui n’aurait plus de roi.`;
+  else if(s.l===6)why='Supposez un roi ici : en appliquant les règles, une ligne, une colonne ou une zone n’a plus assez de place pour ses rois. La case est donc exclue.';
+  else if(s.A==='reg'){const g=s.B==='row'?'ligne':'colonne';
+    why=s.k===1?`Cette zone (en pointillés) tient dans une seule ${g} : ${P.K>1?'ses rois s’y trouvent':'son roi s’y trouve'} forcément, donc les autres cases de cette ${g} sont exclues.`
+      :`Ces ${s.k} zones (en pointillés) tiennent dans ${s.k} ${g}s seulement : elles y placent tous leurs rois, et les autres zones n’y ont plus de place.`}
+  else{const g=s.A==='row'?'ligne':'colonne';
+    why=s.k===1?`Cette ${g} (en pointillés) n’a de cases libres que dans une seule zone : ${P.K>1?'ses rois y sont':'son roi y est'}, et cette zone est complète. Ses autres cases sont exclues.`
+      :`Ces ${s.k} ${g}s (en pointillés) n’ont de cases libres que dans ${s.k} zones : leurs rois y sont, et ces zones sont complètes. Leurs autres cases sont exclues.`}
+  tip(`<b>${s.elim.length>1?'Ces cases ne peuvent':'Cette case ne peut'} pas contenir de roi.</b> ${why}`,1);
 };
 $('wNext').onclick=()=>{$('win').style.display='none';if(P.ln){ln=P.ln+1;Cogito.levels.setCur('rois',ln);load()}else newGrid()};
 $('wClose').onclick=()=>{$('win').style.display='none';if(P.ln)return pickLv();tip('<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};

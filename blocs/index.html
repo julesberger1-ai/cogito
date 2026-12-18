@@ -50,12 +50,17 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .help li{margin:4px 0}
 #over{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;background:rgba(28,33,39,.82);z-index:30;padding:20px}
 #over>div{margin:auto}
-#over div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#oSt{min-height:0}
+#over>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #over h2{font-size:30px;margin:0 0 4px;line-height:1.05}
-#over .big{font-size:44px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+#over .big{margin:6px 0 2px;font-size:44px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
 #over p{margin:4px 0 16px;color:var(--mute)}
 #over button.sec{background:var(--panel2);color:var(--ink)}
 #over button{background:var(--acc);color:var(--on-acc);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#tray canvas.no{animation:nope .32s}
+@keyframes nope{0%,100%{transform:none}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
+#over button.sec{background:var(--panel2);color:var(--ink)}
+@media (orientation:landscape) and (max-height:600px){html.cg-game main>.cg-modes,html.cg-game main>#cgLv,html.cg-game main>#lvprog{order:0}html.cg-game .bar{margin-top:8px}html.cg-game #tray{margin-top:6px}html.cg-game #over h2{font-size:26px}html.cg-game #over .big{font-size:36px}html.cg-game #over>div{padding:16px 20px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -69,16 +74,16 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="false">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mFree" data-cg="free" aria-pressed="true">Libre</button></div>
 <div id="cgLv" hidden></div>
 <div id="lvprog" style="display:none"><div class="lvt"><span id="lvtr"></span></div><div class="lvp"><i id="lvfill"></i><b id="lvm1"></b><b id="lvm2"></b></div><div id="lvtx"></div></div>
-<div id="wrap"><canvas id="board" aria-label="Plateau 8×8"></canvas></div>
+<div id="wrap"><canvas id="board" role="img" aria-label="Plateau de jeu 8×8"></canvas></div>
 <div id="tray"><canvas data-i="0"></canvas><canvas data-i="1"></canvas><canvas data-i="2"></canvas></div>
 <div class="bar"><button id="valid">Valider</button><button id="newg">Nouvelle partie</button></div>
 <details class="help"><summary>Règles</summary><ul>
-<li>Glisse les trois pièces sur le plateau 8×8. Elles ne pivotent pas.</li>
+<li>Glissez les trois pièces sur le plateau 8×8, du bout du doigt. Elles ne pivotent pas. Une pièce grisée ne rentre plus nulle part.</li>
 <li>Une ligne ou une colonne complète disparaît. Plusieurs d’un coup rapportent beaucoup plus.</li>
-<li>Enchaîne les éliminations pour monter le combo : il retombe après 3 pièces posées sans rien effacer.</li>
+<li>Enchaînez les éliminations pour monter le combo : il retombe après 3 pièces posées sans rien effacer.</li>
 <li>Vider entièrement le plateau donne un bonus de 300 points.</li>
-<li>Du jour : la même suite de pièces pour tout le monde, pour comparer les scores. On peut le rejouer autant de fois qu’on veut, le meilleur score du jour est gardé.</li>
-<li>Niveaux : 1000 défis fixes (même suite de pièces, plateau de départ parfois encombré) à difficulté croissante. Atteins l’objectif de points avant d’être bloqué ou, dès le niveau 13, avant la fin des plateaux. 1★ : objectif atteint ; 2★ et 3★ : paliers de score au-dessus. Le niveau suivant s’ouvre dès l’objectif atteint.</li>
+<li>Du jour : la même suite de pièces pour tout le monde, pour comparer les scores. Vous pouvez le rejouer autant de fois que vous le souhaitez, le meilleur score du jour est gardé.</li>
+<li>Niveaux : 1000 défis fixes (même suite de pièces, plateau de départ parfois encombré) à difficulté croissante. Atteignez l’objectif de points avant d’être bloqué ou, dès le niveau 13, avant la fin des plateaux (un compteur « Plateau n/m » l’indique). 1★ : objectif atteint ; 2★ et 3★ : paliers de score au-dessus. Le niveau suivant s’ouvre dès l’objectif atteint.</li>
 <li>Trois nouvelles pièces arrivent quand les trois sont posées. La partie s’arrête quand aucune ne rentre plus.</li>
 </ul></details>
 </main>
@@ -90,6 +95,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
  <p id="oB"></p>
  <button id="next" style="display:none">Niveau suivant</button>
  <button id="again">Rejouer</button>
+ <button id="peek" class="sec">Voir le plateau</button>
  <button id="lvs" class="sec" style="display:none">Niveaux</button>
 </div></div>
 
@@ -151,7 +157,7 @@ const save=()=>{if(S.n&&!S.over){const t=Date.now();S.sec=(S.sec||0)+Math.min(30
 
 /* ---------- dessin ---------- */
 const $=id=>document.getElementById(id),bd=$('board'),bx=bd.getContext('2d'),dg=$('drag'),dx=dg.getContext('2d'),slots=[...document.querySelectorAll('#tray canvas')];
-let W=0,PAD=0,CS=0,DPR=1,ghost=null,anims=[],raf=0;
+let W=0,PAD=0,CS=0,DPR=1,ghost=null,anims=[],raf=0,pops=[];const RM=matchMedia('(prefers-reduced-motion:reduce)');
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function cell(c,x,y,s,ci,a=1){const p=PX[ci],g=s*.05,w=s-2*g;c.globalAlpha=a;
  rr(c,x+g,y+g,w,w,s*.16);c.fillStyle=p.d;c.fill();
@@ -160,20 +166,21 @@ function cell(c,x,y,s,ci,a=1){const p=PX[ci],g=s*.05,w=s-2*g;c.globalAlpha=a;
 function setCanvas(cv,w,h){cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);const c=cv.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);return c}
 function layout(){DPR=Math.min(window.devicePixelRatio||1,3);W=bd.parentElement.clientWidth;
  PAD=Math.round(W*.018);CS=(W-2*PAD)/N;setCanvas(bd,W,W);
- const sw=W/3,sh=Math.min(CS*2.7,sw);slots.forEach(cv=>setCanvas(cv,sw,sh));drawAll()}
+ const sw=W/3,sh=Math.min(CS*2.3,sw);slots.forEach(cv=>setCanvas(cv,sw,sh));drawAll()}
 function drawBoard(now){const c=bx;c.clearRect(0,0,W,W);rr(c,0,0,W,W,14);c.fillStyle=Cogito.C.board;c.fill();
  for(let i=0;i<N*N;i++){const r=i/N|0,k=i%N;rr(c,PAD+k*CS+CS*.05,PAD+r*CS+CS*.05,CS*.9,CS*.9,CS*.14);c.fillStyle=Cogito.C.cell;c.fill()}
- const disp=S.g.slice(),gh=new Set();let hi=null;
+ let live=false;pops=pops.filter(o=>now-o.t0<200);const disp=S.g.slice(),gh=new Set();let hi=null;
  if(ghost){const{p,r,c:cc}=ghost,t=S.g.slice();p.cells.forEach(([a,b])=>{t[(r+a)*N+cc+b]=p.col;gh.add((r+a)*N+cc+b)});const L=lines(t);
   if(L.rows.length||L.cols.length){hi=new Set();L.rows.forEach(i=>{for(let j=0;j<N;j++)hi.add(i*N+j)});L.cols.forEach(i=>{for(let j=0;j<N;j++)hi.add(j*N+i)})}}
  for(let i=0;i<N*N;i++){const r=i/N|0,k=i%N,x=PAD+k*CS,y=PAD+r*CS;
-  if(disp[i]>=0)cell(c,x,y,CS,hi&&hi.has(i)?ghost.p.col:disp[i]);
+  if(disp[i]>=0){const pp=pops.find(o=>o.s.has(i)),q=pp?(now-pp.t0)/200:1;
+   if(pp&&q<1){const z=1+.14*Math.sin(Math.PI*q),s2=CS*z;cell(c,x-(s2-CS)/2,y-(s2-CS)/2,s2,disp[i]);live=true}else cell(c,x,y,CS,hi&&hi.has(i)?ghost.p.col:disp[i])}
   else if(gh.has(i))cell(c,x,y,CS,ghost.p.col,hi&&hi.has(i)?1:.42)}
- let live=false;anims=anims.filter(a=>{const t=(now-a.t0-a.d)/320;if(t>=1)return false;live=true;if(t<0){a.cells.forEach(([i,ci])=>cell(c,PAD+(i%N)*CS,PAD+(i/N|0)*CS,CS,ci));return true}
+(a=>{const t=(now-a.t0-a.d)/320;if(t>=1)return false;live=true;if(t<0){a.cells.forEach(([i,ci])=>cell(c,PAD+(i%N)*CS,PAD+(i/N|0)*CS,CS,ci));return true}
   const s=CS*(1-t*.8),o=(CS-s)/2;a.cells.forEach(([i,ci])=>{const x=PAD+(i%N)*CS+o,y=PAD+(i/N|0)*CS+o;cell(c,x,y,s,ci,1-t);c.globalAlpha=(1-t)*.6;rr(c,x+s*.05,y+s*.05,s*.9,s*.9,s*.16);c.fillStyle=Cogito.C.ink;c.fill();c.globalAlpha=1});return true});
  return live}
 function drawSlot(i,hide){const cv=slots[i],c=cv.getContext('2d'),w=parseFloat(cv.style.width),h=parseFloat(cv.style.height);c.clearRect(0,0,w,h);
- const p=S.tray[i];if(!p||hide)return;const m=Math.min(CS*.52,(w-10)/p.w,(h-10)/p.h),ox=(w-p.w*m)/2,oy=(h-p.h*m)/2,ok=canPlace(S.g,p);
+ const p=S.tray[i];if(!p||hide)return;const m=Math.min(CS*.62,(w-10)/p.w,(h-10)/p.h),ox=(w-p.w*m)/2,oy=(h-p.h*m)/2,ok=canPlace(S.g,p);
  p.cells.forEach(([a,b])=>cell(c,ox+b*m,oy+a*m,m,p.col,ok?1:.28))}
 function drawAll(){slots.forEach((_,i)=>drawSlot(i,drag&&drag.i===i));tick()}
 function tick(){if(raf)return;raf=requestAnimationFrame(function f(now){raf=0;const live=drawBoard(now);
@@ -200,20 +207,20 @@ slots.forEach(cv=>{
   dg.style.display='block';drawSlot(i,true);dragPos(e)});
  cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){e.preventDefault();dragPos(e)}});
  const end=e=>{if(!drag||e.pointerId!==drag.id)return;const g=ghost,i=drag.i;drag=null;ghost=null;dg.style.display='none';
-  if(g)place(i,g.r,g.c);else{drawSlot(i);tick()}};
+  if(g)place(i,g.r,g.c);else{drawSlot(i);tick();const R=bd.getBoundingClientRect();if(e.clientY<R.bottom+CS&&e.clientY>R.top-CS*2&&!RM.matches){cv.classList.remove('no');void cv.offsetWidth;cv.classList.add('no');setTimeout(()=>cv.classList.remove('no'),340);if(navigator.vibrate)navigator.vibrate([8,30,8])}}};
  cv.addEventListener('pointerup',end);
  cv.addEventListener('pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;const i=drag.i;drag=null;ghost=null;dg.style.display='none';drawSlot(i);tick()});
 });
 
 function floatText(html,r,c){const d=document.createElement('div');d.className='fl';d.innerHTML=html;
  d.style.left=(PAD+(c+.5)*CS)/W*100+'%';d.style.top=(PAD+(r+.5)*CS)/W*100+'%';$('wrap').appendChild(d);setTimeout(()=>d.remove(),1000)}
-function place(i,r,c){const p=S.tray[i],g=S.g;p.cells.forEach(([a,b])=>g[(r+a)*N+c+b]=p.col);S.tray[i]=null;S.score+=p.cells.length;
+function place(i,r,c){const p=S.tray[i],g=S.g;p.cells.forEach(([a,b])=>g[(r+a)*N+c+b]=p.col);if(!RM.matches)pops=[{t0:performance.now(),s:new Set(p.cells.map(([a,b])=>(r+a)*N+c+b))}];S.tray[i]=null;S.score+=p.cells.length;
  const L=lines(g),n=L.rows.length+L.cols.length;
  if(n){const set=new Map(),now=performance.now();L.rows.forEach(k=>{for(let j=0;j<N;j++)set.set(k*N+j,g[k*N+j])});L.cols.forEach(k=>{for(let j=0;j<N;j++)set.set(j*N+k,g[j*N+k])});
   const cr=r+(p.h-1)/2,cc=c+(p.w-1)/2;[...set.keys()].forEach(k=>g[k]=-1);
   anims.push({t0:now,d:0,cells:[...set.entries()].sort((a,b)=>Math.hypot((a[0]/N|0)-cr,a[0]%N-cc)-Math.hypot((b[0]/N|0)-cr,b[0]%N-cc))});
   // décalage léger du centre vers l'extérieur
-  const A=anims[anims.length-1],all=A.cells;anims.pop();const step=Math.max(1,Math.ceil(all.length/6));for(let k=0;k<all.length;k+=step)anims.push({t0:now,d:k/step*28,cells:all.slice(k,k+step)});
+  const A=anims[anims.length-1],all=A.cells;anims.pop();const step=Math.max(1,Math.ceil(all.length/6));for(let k=0;k<all.length;k+=step)if(!RM.matches)anims.push({t0:now,d:k/step*28,cells:all.slice(k,k+step)});
   S.combo++;S.miss=0;let pts=10*n*(n+1)/2*S.combo;const empty=g.every(v=>v<0);if(empty)pts+=300;S.score+=pts;
   floatText(`+${pts}${S.combo>1?`<small>Combo ×${S.combo}</small>`:''}${empty?'<small>Plateau vidé !</small>':''}`,Math.max(.5,Math.min(N-1.5,cr)),Math.max(1,Math.min(N-2,cc)));
   if(navigator.vibrate)navigator.vibrate(n>1?[12,40,18]:14)}
@@ -229,15 +236,16 @@ function place(i,r,c){const p=S.tray[i],g=S.g;p.cells.forEach(([a,b])=>g[(r+a)*N
 function showLvOver(){const L=window.LEVELS[S.n-1],st=S.ok||S.score>=L[4]?lvStars()||1:0,last=S.n>=Cogito.levels.N;$('oS').textContent=fm(S.score);
  $('next').style.display=st&&!last?'block':'none';$('lvs').style.display='block';$('again').className=st&&!last?'sec':'';
  if(st){Cogito.levels.done(GM,S.n,st);if(!S.logged){S.logged=1;Cogito.win(GM,{l:'Niveau '+S.n,t:S.sec,s:S.score});save()}
-  $('oT').textContent='Niveau '+S.n+' réussi';$('oSt').innerHTML=Cogito.stars(st);$('oB').innerHTML=(last?'Félicitations, tu as terminé les 1000 niveaux !':'Objectif : '+fm(L[4])+(st<3?' · prochain palier : '+fm(st<2?lvS2(L):L[5]):''));$('again').textContent='Rejouer'}
- else{$('oSt').innerHTML='';$('oT').textContent='Objectif manqué';$('oB').textContent='Il fallait '+fm(L[4])+' points, tu en as '+fm(S.score)+(L[3]&&S.k+1>=L[3]&&S.tray.every(x=>!x)?' : les plateaux sont épuisés.':' : plus de place.');$('again').textContent='Réessayer'}
+  $('oT').textContent='Niveau '+S.n+' réussi';$('oSt').innerHTML=Cogito.stars(st);$('oB').innerHTML=(last?'Félicitations, vous avez terminé les 1000 niveaux !':'Objectif : '+fm(L[4])+(st<3?' · prochain palier : '+fm(st<2?lvS2(L):L[5]):''));$('again').textContent='Rejouer'}
+ else{$('oSt').innerHTML='';$('oT').textContent='Objectif manqué';$('oB').textContent='Il fallait '+fm(L[4])+' points, vous en avez '+fm(S.score)+(L[3]&&S.k+1>=L[3]&&S.tray.every(x=>!x)?' : les plateaux sont épuisés.':' : plus de place.');$('again').textContent='Réessayer'}
  $('over').style.display='grid'}
-function showOver(){$('oSt').innerHTML='';$('next').style.display=$('lvs').style.display='none';$('again').textContent='Rejouer';$('again').className='';if(S.n)return showLvOver();$('oS').textContent=S.score.toLocaleString('fr-FR');const rec=S.score>0&&S.score>=best;
+function showOver(){$('peek').style.display='block';$('oSt').innerHTML='';$('next').style.display=$('lvs').style.display='none';$('again').textContent='Rejouer';$('again').className='';if(S.n)return showLvOver();$('oS').textContent=S.score.toLocaleString('fr-FR');const rec=S.score>0&&S.score>=best;
  $('oT').textContent=rec?'Nouveau record !':'Plus de place';$('oB').textContent=(rec?'Bravo.':(daily?'Meilleur du jour : ':'Record : ')+best.toLocaleString('fr-FR'))+(daily?' Même suite de pièces pour tous : rejoue pour améliorer ton score.':'');$('over').style.display='grid'}
 function restart(){fresh();shown=0;anims=[];save();hud();drawAll();$('over').style.display='none'}
+$('peek').onclick=()=>{$('over').style.display='none'};
 $('again').onclick=()=>{if(retryFn){const f=retryFn;retryFn=null;$('over').style.display='none';f();return}restart()};
 function needLv(n,go){Cogito.levels.need(n,ok=>{if(ok)return go();retryFn=()=>needLv(n,go);
- $('oSt').innerHTML='';$('next').style.display='none';$('lvs').style.display='block';$('oT').textContent='Niveaux indisponibles';$('oB').textContent='Le niveau '+n+' n’a pas pu être chargé (hors ligne ?).';$('again').textContent='Réessayer';$('again').className='';$('over').style.display='grid';document.querySelector('main').style.visibility=''})}
+ $('oSt').innerHTML='';$('next').style.display='none';$('lvs').style.display='block';$('peek').style.display='none';$('oT').textContent='Niveaux indisponibles';$('oB').textContent='Le niveau '+n+' n’a pas pu être chargé (hors ligne ?).';$('again').textContent='Réessayer';$('again').className='';$('over').style.display='grid';document.querySelector('main').style.visibility=''})}
 let retryFn=null;
 function setMode(m){if(drag)return;if(m==='l'&&!Cogito.levels.has(Cogito.levels.cur(GM)))return needLv(Cogito.levels.cur(GM),()=>setMode(m));daily=m==='d';lvl=m==='l';if(lvl)LN=Cogito.levels.cur(GM);try{localStorage.setItem('blocs.mode',m)}catch(e){}
  syncMode();loadState();anims=[];save();hud();drawAll();$('over').style.display=S.over?'grid':'none';if(S.over)showOver()}
@@ -254,10 +262,10 @@ let armed=0;$('newg').onclick=()=>{if(S.over||S.score===0||armed){clearTimeout(a
 
 window.addEventListener('resize',layout);
 hud();layout();save();if(S.over)showOver();
-if(bootLv)Cogito.levels.need(bootLv,ok=>{document.querySelector('main').style.visibility='';if(ok)setMode('l');else{retryFn=()=>location.reload();$('lvs').style.display='none';$('oT').textContent='Niveaux indisponibles';$('oB').textContent='Le niveau '+bootLv+' n’a pas pu être chargé (hors ligne ?).';$('again').textContent='Réessayer';$('over').style.display='grid'}});
+if(bootLv)Cogito.levels.need(bootLv,ok=>{document.querySelector('main').style.visibility='';if(ok)setMode('l');else{retryFn=()=>location.reload();$('lvs').style.display='none';$('peek').style.display='none';$('oT').textContent='Niveaux indisponibles';$('oB').textContent='Le niveau '+bootLv+' n’a pas pu être chargé (hors ligne ?).';$('again').textContent='Réessayer';$('over').style.display='grid'}});
 if(document.fonts)document.fonts.ready.then(layout);
 }
 </script>
-<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(e.cancelable&&n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
 </body>
 </html>
