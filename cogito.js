@@ -185,6 +185,12 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => { });
     });
+    // Tous les niveaux hors ligne : une fois la page chargée et au calme, le service worker télécharge en fond
+    // les paquets de niveaux qui lui manquent (une seule vérification par session ; rien à faire s'il les a déjà).
+    const sync = () => { try { if (sessionStorage.getItem('cogito.lvsync')) return; sessionStorage.setItem('cogito.lvsync', '1') } catch (e) { }
+      navigator.serviceWorker.ready.then(r => { r.active && r.active.postMessage('lvSync') }).catch(() => { }) };
+    const later = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(sync, { timeout: 5000 }), 3000);
+    if (document.readyState === 'complete') later(); else addEventListener('load', later);
   }
   function updToast() {
     const t = document.createElement('div'); t.className = 'cg-upd'; t.setAttribute('role', 'status');

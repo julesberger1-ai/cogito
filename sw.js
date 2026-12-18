@@ -1,4 +1,4 @@
-const C='cogito-v39',LV='cogito-lv1',F=['./','./index.html','./cogito.js','./rois/','./rois/index.html','./rois/levels.js','./blocs/','./blocs/index.html','./blocs/levels.js','./cube/','./cube/index.html','./cube/levels.js','./soleils/','./soleils/index.html','./soleils/levels.js','./fil/','./fil/index.html','./fil/levels.js','./pixels/','./pixels/index.html','./pixels/levels.js','./parking/','./parking/index.html','./parking/levels.js','./liens/','./liens/index.html','./liens/levels.js','./sorties/','./sorties/index.html','./sorties/levels.js','./sorties/grilles.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon.svg','./favicon-32.png'];
+const C='cogito-v40',LV='cogito-lv1',F=['./','./index.html','./cogito.js','./rois/','./rois/index.html','./rois/levels.js','./blocs/','./blocs/index.html','./blocs/levels.js','./cube/','./cube/index.html','./cube/levels.js','./soleils/','./soleils/index.html','./soleils/levels.js','./fil/','./fil/index.html','./fil/levels.js','./pixels/','./pixels/index.html','./pixels/levels.js','./parking/','./parking/index.html','./parking/levels.js','./liens/','./liens/index.html','./liens/levels.js','./sorties/','./sorties/index.html','./sorties/levels.js','./sorties/grilles.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon.svg','./favicon-32.png'];
 // Installation : toute la version est téléchargée d'un bloc (en contournant le cache HTTP de GitHub Pages) ;
 // elle ne remplace l'ancienne qu'une fois complète, donc jamais de mélange d'anciens et de nouveaux fichiers.
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'no-cache'})))));self.skipWaiting()});
@@ -9,6 +9,17 @@ const wait=(ms,v)=>new Promise(r=>setTimeout(()=>r(v),ms));
 // Paquets de niveaux 101 à 1000 (<jeu>/lv/k.js) : jamais préchargés à l'installation, mis en cache à la première demande
 // dans un cache à part (LV), conservé d'une version à l'autre (contenu figé ; changer LV si on les régénère).
 const isLv=u=>/\/lv\/\d+\.js$/.test(u.pathname);
+// Tous les paquets sont aussi téléchargés en fond, à la demande d'une page ouverte (message 'lvSync', envoyé quand la page
+// est chargée et au calme) : jamais pendant l'installation, donc l'ouverture n'est pas ralentie ; ceux déjà en cache sont sautés.
+const LVF=[];['rois','blocs','cube','soleils','fil','pixels','parking','liens','sorties'].forEach(g=>{for(let k=2;k<=10;k++)LVF.push('./'+g+'/lv/'+k+'.js')});
+let lvRun=null;
+function lvSync(){if(lvRun)return lvRun;
+  lvRun=caches.open(LV).then(async c=>{const todo=[];for(const u of LVF)if(!(await c.match(u,{ignoreSearch:true})))todo.push(u);
+    // 3 téléchargements à la fois, un échec (hors ligne) n'arrête pas les autres : on réessaiera à la prochaine session
+    const next=async()=>{for(let u;(u=todo.shift());)try{const r=await fetch(new Request(u,{cache:'no-cache'}));if(r.ok)await c.put(u,r)}catch(e){}};
+    await Promise.all([next(),next(),next()])}).finally(()=>{lvRun=null});
+  return lvRun}
+self.addEventListener('message',e=>{if(e.data==='lvSync')e.waitUntil(lvSync())});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
   const u=new URL(e.request.url),same=u.origin===location.origin;
   if(same&&isLv(u)){e.respondWith(caches.open(LV).then(c=>c.match(e.request,{ignoreSearch:true}).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}))));return}
