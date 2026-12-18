@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<meta name="claude:search" content="Jeu de logique Pixels, un nonogram (Picross) : remplissez les cases d’une grille d’après les nombres indiqués en tête de chaque ligne et de chaque colonne, qui donnent la longueur des blocs de cases pleines. Quatre niveaux de 5×5 à 15×15, grilles générées à solution unique et résolubles par la logique seule, grille du jour, croix, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
+<meta name="claude:search" content="Jeu de logique Pixels, un nonogram (Picross) : remplissez les cases d’une grille d’après les nombres indiqués en tête de chaque ligne et de chaque colonne, qui donnent la longueur des blocs de cases pleines. Quatre niveaux de 7×7 à 15×15, grilles générées à solution unique et résolubles par la logique seule, grille du jour, croix, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -165,9 +165,22 @@ function generate(n,seed){
 <script>
 {
 const E=new Function(document.getElementById('core').textContent+';return{generate,lineSolve,runsOf,cluesOf,rng}')();
-// Motifs générés (grille du jour / nouvelle grille) : famille variée, difficulté calibrée en « passes »
-// (balayages lignes + colonnes nécessaires par la logique des lignes seule ⇒ solution unique).
-const TARGET={5:[2,4],10:[4,6],12:[5,7],15:[6,9]};
+// Motifs générés (grille du jour / nouvelle grille) : famille variée, difficulté calibrée par l'« effort » de résolution
+// (joueur simulé qui traite à chaque fois la ligne la plus simple ; étapes pondérées par leur difficulté).
+// Paliers espacés régulièrement (≈ ×1,9 d'un niveau au suivant), comme le mode Niveaux.
+const TARGET={7:[45,65],10:[95,125],12:[185,240],15:[330,420]};
+function effort(n,rows,cols){
+  const st=new Int8Array(n*n).fill(-1);let cost=0;
+  const line=(isR,i)=>{const ln=new Int8Array(n);for(let j=0;j<n;j++)ln[j]=st[isR?i*n+j:j*n+i];return ln};
+  while(st.includes(-1)){let best=null;
+    for(const isR of[1,0])for(let i=0;i<n;i++){const ln=line(isR,i),cl=isR?rows[i]:cols[i],o=E.lineSolve(cl,ln);if(!o)return 1e9;
+      let gain=0,unk=0;for(let j=0;j<n;j++){if(ln[j]===-1){unk++;if(o[j]!==-1)gain++}}if(!gain)continue;
+      const sum=cl.reduce((a,b)=>a+b,0)+Math.max(cl.length-1,0),slack=n-sum;
+      const d=(slack<=0?0:Math.min(slack,6)/2)+(cl.length>2?.5*(cl.length-2):0)+(unk<n?.5:0);
+      if(!best||d<best.d||(d===best.d&&gain>best.gain))best={d,gain,isR,i,o}}
+    if(!best)return 1e9;cost+=1+best.d;
+    for(let j=0;j<n;j++)if(best.o[j]!==-1)st[best.isR?best.i*n+j:j*n+best.i]=best.o[j]}
+  return cost}
 const FAM=[['constellation','une constellation'],['kaleido','un kaléidoscope'],['miroir','un reflet'],['rotation','un moulinet'],['vagues','des vagues'],['mosaique','une mosaïque'],['cadre','des cadres'],['damier','un damier'],['labyrinthe','un labyrinthe'],['spirale','une spirale'],['croix','un grillage']];
 function passes(n,rows,cols,st){let p=0,ch=true;
   while(ch){ch=false;p++;
@@ -207,11 +220,11 @@ function motif(n,R,fam){
   return null}
 function picOf(n,seed){const R=E.rng(seed),[lo,hi]=TARGET[n],fams=FAM.filter(f=>!(f[0]==='labyrinthe'&&n%2===0));
   const f=fams[Math.floor(R()*fams.length)];let best=null;
-  for(let t=0;t<60;t++){const fam=t<25?f:fams[Math.floor(R()*fams.length)],m=motif(n,R,fam[0]);if(!m)continue;
-    const d=m.p<lo?lo-m.p:m.p>hi?m.p-hi:0;if(!best||d<best.d)best={m,d,name:fam[1]};if(!d)break}
+  for(let t=0;t<80;t++){const fam=t<12?f:fams[Math.floor(R()*fams.length)],m=motif(n,R,fam[0]);if(!m)continue;
+    const e=effort(n,m.rows,m.cols),d=e<lo?lo-e:e>hi?e-hi:0;if(!best||d<best.d)best={m,d,name:fam[1]};if(!d)break}
   return{n,seed,sol:best.m.sol,rows:best.m.rows,cols:best.m.cols,name:best.name,idx:-1}}
 function freshSeed(){return(Math.random()*1e9|0)+1}
-const LV=[{name:'Facile',n:5},{name:'Moyen',n:10},{name:'Difficile',n:12},{name:'Expert',n:15}];
+const LV=[{name:'Facile',n:7},{name:'Moyen',n:10},{name:'Difficile',n:12},{name:'Expert',n:15}];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const TIP0='Touchez pour <b>remplir</b>, glissez pour peindre une ligne. <b>Vide (croix)</b> ou appui long : bloquer une case vide.';

@@ -35,14 +35,15 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Facile 6×6, Moyen 7×7, Difficile 8×8 (murs), Expert 9×9 (une dizaine de numéros, davantage de murs)
   - Solution unique, grille du jour, indices, chronomètre et records
 - **Pixels** : nonogramme (Picross) — noircir les cases d'après les indices des lignes et colonnes pour révéler un dessin.
-  - Facile 5×5, Moyen 10×10, Difficile 12×12, Expert 15×15
-  - Chaque grille cache un vrai dessin (45 dessins, aussi en miroir), tous vérifiés : solution unique trouvable ligne par ligne sans deviner
+  - Facile 7×7, Moyen 10×10, Difficile 12×12, Expert 15×15 : difficulté calibrée par l'effort de résolution estimé (≈ ×2 d'un palier au suivant)
+  - Mode Niveaux : 100 grilles de 5×5 à 15×15 (une taille par palier), effort de résolution en hausse régulière d'un niveau à l'autre
+  - Motifs variés (constellations, mosaïques, reflets, damiers…), tous vérifiés : solution unique trouvable ligne par ligne sans deviner
   - Marquage ×, grille du jour, indices, chronomètre et records
 - **Parking** : dans l'esprit de Rush Hour — faire glisser voitures et camions pour faire sortir la voiture rouge.
   - Facile, Moyen, Difficile, Expert (selon le nombre minimal de coups)
   - Note sur 3 étoiles (3 à l'optimum, 2 jusqu'à 50 % de coups en plus), nombre de coups optimal affiché, indice (prochain coup optimal), annulation, chronomètre et records
 - **Liens** : dans l'esprit de Flow — relier chaque paire de couleurs sans croiser les tubes, en remplissant toute la grille.
-  - Facile 5×5, Moyen 7×7, Difficile 8×8, Expert 10×10
+  - Facile 6×6, Moyen 7×7, Difficile 8×8, Expert 10×10
   - Solution unique, grille du jour, indices, chronomètre et records
 
 ## Installer sur le téléphone

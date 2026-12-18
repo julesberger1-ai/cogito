@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<meta name="claude:search" content="Jeu de logique Liens, dans l’esprit de Flow Free : relier d’un trait chaque paire de points de même couleur, sans que les liens se croisent, en remplissant toutes les cases de la grille. Quatre niveaux de 5×5 à 10×10, grilles générées à solution unique, grille du jour, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
+<meta name="claude:search" content="Jeu de logique Liens, dans l’esprit de Flow Free : relier d’un trait chaque paire de points de même couleur, sans que les liens se croisent, en remplissant toutes les cases de la grille. Quatre niveaux de 6×6 à 10×10, grilles générées à solution unique, grille du jour, indice, vérification, annulation et chronomètre. Thème sombre, pensé pour le tactile.">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -225,7 +225,7 @@ function genL(n,seed,k0){
 {
 const CORE=document.getElementById('core').textContent;
 const E=new Function(CORE+';return{genL,solveL}')();
-const LV=[{name:'Facile',n:5,k:6},{name:'Moyen',n:7,k:9},{name:'Difficile',n:8,k:10},{name:'Expert',n:10,k:14}];
+const LV=[{name:'Facile',n:6,k:7},{name:'Moyen',n:7,k:9},{name:'Difficile',n:8,k:10},{name:'Expert',n:10,k:14}];
 const COL=Cogito.PAL.concat([8,5,4,1,13,10].map(i=>Cogito.ZONES[i]));
 const CNAME=['ambre','bleu','vert','rose','lavande','sarcelle','sable','terre cuite','mauve','vert-de-gris','pêche','gris-bleu','olive','taupe','jaune','azur','anis','fuchsia','violet','argent'];
 // l'Expert 10×10 peut compter jusqu'à ~18 paires : 20 couleurs nommées, puis des teintes de secours
