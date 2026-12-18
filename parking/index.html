@@ -52,10 +52,12 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 .stat b{color:var(--ink);font-variant-numeric:tabular-nums}
 #wrap{position:relative;margin-right:12px}
 #board{position:relative;width:100%;aspect-ratio:1;border-radius:12px;background:var(--board);box-shadow:0 0 0 5px var(--panel2);touch-action:none}
-#cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);gap:3px;padding:3px}
+#board{--n:6;--ex:2}
+#cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);gap:3px;padding:3px}
 #cells i{background:var(--cell);border-radius:8px}
+#board[data-n="8"] #cells i{border-radius:6px}#board[data-n="8"] .car i{border-radius:8px}#board[data-n="7"] .car i{border-radius:9px}
 #cells i.ex{background:var(--cell2)}
-.exit{position:absolute;right:-8px;top:calc(100%/3);height:calc(100%/6);width:12px;background:var(--bg);z-index:4;pointer-events:none}
+.exit{position:absolute;right:-8px;top:calc(100%*var(--ex)/var(--n));height:calc(100%/var(--n));width:12px;background:var(--bg);z-index:4;pointer-events:none}
 .exit::after{content:'';position:absolute;right:-8px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:11px solid var(--acc);border-right:0}
 #cars{position:absolute;inset:0}
 .car{position:absolute;padding:3px;touch-action:none;cursor:grab;transition:left .14s ease,top .14s ease}
@@ -90,6 +92,12 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #win p{margin:4px 0 16px;color:var(--mute)}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #win button.s{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+@media (orientation:landscape) and (max-height:600px){
+main{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) min(calc(100dvh - 40px),52vw);column-gap:20px;align-items:start;align-content:start;padding:8px 14px 16px}
+main>*{grid-column:1;order:0!important}
+main>#wrap{grid-column:2;grid-row:1/span 12;margin-right:12px;position:sticky;top:12px}
+h1{font-size:26px}#tip{min-height:0;margin:8px 2px 2px;font-size:14px}.tools button{min-height:52px}
+}
 </style>
 <div class="stat"><span>Coups : <b id="mv">0</b></span><span>Optimum : <b id="opt">–</b> coups</span></div>
 <div id="wrap"><div id="board"><div id="cells"></div><div id="cars"></div><div class="exit"></div></div><div id="busy">Préparation du parking…</div></div>
@@ -103,7 +111,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <ul>
 <li>Faites glisser les voitures (2 cases) et les camions (3 cases) du bout du doigt. Chaque véhicule ne se déplace que dans le sens de sa longueur, sans en sauter un autre ni sortir de la grille.</li>
 <li>Le but : conduire la voiture <b>rouge</b> jusqu’à la sortie, à droite de la 3<sup>e</sup> ligne (la flèche dorée).</li>
-<li>Mode <b>Niveaux</b> : 100 niveaux fixes, de plus en plus longs (de 3 coups à plus de 40) avec de plus en plus de véhicules. Le niveau suivant s’ouvre quand le précédent est réussi. Étoiles : 3 à l’optimum, 2 jusqu’à +50 % de coups ; un indice utilisé plafonne à 2 étoiles, plusieurs indices à 1 étoile.</li>
+<li>Mode <b>Niveaux</b> : 1000 niveaux fixes, de plus en plus longs (de 3 coups à plus de 40), sur des grilles qui passent de 6×6 à 7×7 puis 8×8 avec de plus en plus de véhicules. Le niveau suivant s’ouvre quand le précédent est réussi. Étoiles : 3 à l’optimum, 2 jusqu’à +50 % de coups ; un indice utilisé plafonne à 2 étoiles, plusieurs indices à 1 étoile.</li>
 <li>Un <b>coup</b> est un glissement d’un véhicule, de une ou plusieurs cases d’un coup. Reculer un véhicule compte aussi.</li>
 </ul>
 <p>Le niveau dépend du nombre minimal de coups : Facile 5 à 9, Moyen 10 à 17, Difficile 18 à 29, Expert 30 et plus. L’« Optimum » est ce minimum, calculé par le programme.</p>
@@ -114,18 +122,18 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 
 <script type="text/plain" id="core">
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const EX=2,LIM=60000;
+const EX=2,LIM=200000;let N=6;const setN=n=>{N=n};
 // Véhicule : {h:1 horizontal, f:ligne (ou colonne) fixe, l:longueur, p:position de départ}.
 // Le véhicule 0 est la voiture rouge (ligne 2, longueur 2). Un état = positions de tous les véhicules ;
 // un coup = glisser un véhicule d'autant de cases qu'on veut. But : voiture rouge en position 4 (collée à la sortie).
-function occ(V,pos,skip){const g=new Uint8Array(36);
-  for(let i=0;i<V.length;i++){if(i===skip)continue;const v=V[i];for(let k=0;k<v.l;k++)g[v.h?v.f*6+pos[i]+k:(pos[i]+k)*6+v.f]=1}return g}
+function occ(V,pos,skip){const g=new Uint8Array(N*N);
+  for(let i=0;i<V.length;i++){if(i===skip)continue;const v=V[i];for(let k=0;k<v.l;k++)g[v.h?v.f*N+pos[i]+k:(pos[i]+k)*N+v.f]=1}return g}
 function moves(V,pos,fn){
   const g=occ(V,pos,-1);
-  for(let i=0;i<V.length;i++){const v=V[i],p=pos[i],at=q=>g[v.h?v.f*6+q:q*6+v.f];
+  for(let i=0;i<V.length;i++){const v=V[i],p=pos[i],at=q=>g[v.h?v.f*N+q:q*N+v.f];
     for(let q=p-1;q>=0&&!at(q);q--)fn(i,q);
-    for(let q=p+v.l;q<6&&!at(q);q++)fn(i,q-v.l+1)}}
-const key=pos=>{let k=0;for(let i=pos.length-1;i>=0;i--)k=k*6+pos[i];return k};
+    for(let q=p+v.l;q<N&&!at(q);q++)fn(i,q-v.l+1)}}
+const key=pos=>{let k=0;for(let i=pos.length-1;i>=0;i--)k=k*N+pos[i];return k};
 // Composante connexe de l'état de départ, puis BFS multi-sources depuis les états gagnants : d[s] = nombre minimal de coups.
 function analyse(V,start){
   const S=[start.slice()],idx=new Map([[key(start),0]]),adjS=[0],adj=[];
@@ -135,17 +143,17 @@ function analyse(V,start){
     adjS.push(adj.length);
     if(S.length>LIM)return null}
   const n=S.length,d=new Int16Array(n).fill(-1),q=[];
-  for(let s=0;s<n;s++)if(S[s][0]===4){d[s]=0;q.push(s)}
+  for(let s=0;s<n;s++)if(S[s][0]===N-2){d[s]=0;q.push(s)}
   if(!q.length)return{S,d,max:-1};
   let max=0;
   for(let h=0;h<q.length;h++){const s=q[h];for(let e=adjS[s];e<adjS[s+1];e++){const t=adj[e];if(d[t]<0){d[t]=d[s]+1;if(d[t]>max)max=d[t];q.push(t)}}}
   return{S,d,max}}
 // Plus court chemin depuis un état : liste de coups [véhicule, nouvelle position] (null si impossible)
 function solveFrom(V,start){
-  if(start[0]===4)return[];
+  if(start[0]===N-2)return[];
   const par=new Map([[key(start),null]]),Q=[start];
   for(let h=0;h<Q.length;h++){const s=Q[h];let f=null;
-    moves(V,s,(i,q)=>{if(f)return;const t=s.slice();t[i]=q;const k=key(t);if(par.has(k))return;par.set(k,[s,i,q]);Q.push(t);if(t[0]===4)f=t});
+    moves(V,s,(i,q)=>{if(f)return;const t=s.slice();t[i]=q;const k=key(t);if(par.has(k))return;par.set(k,[s,i,q]);Q.push(t);if(t[0]===N-2)f=t});
     if(f){const out=[];let c=f;for(;;){const e=par.get(key(c));if(!e)break;out.push([e[1],e[2]]);c=e[0]}return out.reverse()}}
   return null}
 const LVL=[{name:'Facile',lo:5,hi:9,nv:[7,9],tr:.2,ms:350},{name:'Moyen',lo:10,hi:17},{name:'Difficile',lo:18,hi:29},{name:'Expert',lo:30,hi:99}];
@@ -262,7 +270,7 @@ function fromBase(lvl,R){
     if(r&&r.max>=L.lo)return choose(V,r,lvl,R)}
   return null}
 function genPuzzle(lvl,seed){
-  const L=LVL[lvl],R=rng(seed);
+  N=6;const L=LVL[lvl],R=rng(seed);
   if(lvl===0){const dl=Date.now()+L.ms;
     let bV=null,bR=null;
     for(;;){const V=randBoard(R,L),r=analyse(V,V.map(v=>v.p));
@@ -275,7 +283,7 @@ function genPuzzle(lvl,seed){
 <script>
 {
 const CORE=document.getElementById('core').textContent;
-const E=new Function(CORE+';return{genPuzzle,solveFrom,analyse,occ,LVL}')();
+const E=new Function(CORE+';return{genPuzzle,solveFrom,analyse,occ,LVL,setN}')();
 const LV=[{name:'Facile',r:'5–9'},{name:'Moyen',r:'10–17'},{name:'Difficile',r:'18–29'},{name:'Expert',r:'30+'}];
 // [masculin, féminin, couleur] ; le rouge est réservé à la voiture du joueur
 const COL=[['ambre','ambre','var(--p1)'],['bleu','bleue','var(--p2)'],['vert','verte','var(--p3)'],['rose','rose','var(--p4)'],['violet','violette','var(--p5)'],['turquoise','turquoise','var(--p6)'],['sable','sable','var(--p7)']];
@@ -297,14 +305,14 @@ $('mDaily').onclick=()=>{if(!lvm&&daily)return;setMode(true)};
 let armed=0;$('mNew').onclick=()=>{
   if(lvm||daily||done||!hist.length||armed){clearTimeout(armed);armed=0;return lvm?setMode(false):newGrid()}
   tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
-// ===== Mode Niveaux (100 niveaux fixes, window.LEVELS = ['optimum|h f l p …', …]) =====
-const LG='parking',LN=()=>(window.LEVELS||[]).length||100;
-function lvParse(n){const q=(window.LEVELS||[])[n-1];if(!q)return null;const[o,s]=q.split('|');return{opt:+o,V:s.split(' ').map(t=>({h:+t[0],f:+t[1],l:+t[2],p:+t[3]})),seed:n,lvl:'L'}}
-const lvSec=n=>{const a=LEVELS[n-1],b=LEVELS[n+8];return a&&b?a.split('|')[0]+'–'+b.split('|')[0]+' coups':''};
+// ===== Mode Niveaux (1000 niveaux par paquets de 100, window.LEVELS = ['optimum|h f l p …', …]) =====
+const LG='parking';
+function lvParse(n){const q=(window.LEVELS||[])[n-1];if(!q)return null;const[o,s0]=q.split('|');let sz=6,s=s0;if(s0[1]===':'){sz=+s0[0];s=s0.slice(2)}return{opt:+o,n:sz,V:s.split(' ').map(t=>({h:+t[0],f:+t[1],l:+t[2],p:+t[3]})),seed:n,lvl:'L'}}
+const lvSec=n=>{const L=window.LEVELS||[],a=L[n-1],b=L[n+8];return a&&b?a.split('|')[0]+'–'+b.split('|')[0]+' coups':''};
 function lvBar(){Cogito.levels.bar(LG,$('cgLv'),lvn,{info:P?P.opt+' coups':'',onPick:openPick,onGo:goLv})}
 function setLvm(){lvm=true;daily=false;lvn=Cogito.levels.cur(LG);$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',false);$('mLev').setAttribute('aria-pressed',true);$('lv').style.display='none';$('cgLv').hidden=false;load()}
 function goLv(n){lvn=n;Cogito.levels.setCur(LG,n);load()}
-function openPick(){if(!window.LEVELS)return;if(tick){elapsed=Math.floor((Date.now()-t0)/1000);save()}Cogito.levels.pick(LG,{cur:lvn,section:lvSec,onPick:goLv,onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
+function openPick(){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);save()}Cogito.levels.pick(LG,{cur:lvn,section:lvSec,onPick:goLv,onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
 $('mLev').onclick=()=>{if(lvm)openPick();else setLvm()};
 $('wLev').onclick=()=>{$('win').style.display='none';openPick()};
 $('cells').innerHTML=Array.from({length:36},(_,i)=>`<i${(i/6|0)===2?' class="ex"':''}></i>`).join('');
@@ -344,7 +352,11 @@ function tip(h){$('tip').innerHTML=h}
 let lid=0;
 function load(){
   const my=++lid;clearTimeout(winT);
-  if(lvm){clearInterval(tick);$('busy').style.display='none';const p=lvParse(lvn);if(!p)return;
+  if(lvm){clearInterval(tick);const n0=lvn;
+    if(!Cogito.levels.has(n0)){const bz=setTimeout(()=>{$('busy').textContent='Chargement du niveau…';$('busy').style.display='grid'},150);
+      lvBar();Cogito.levels.need(n0,ok=>{clearTimeout(bz);$('busy').style.display='none';if(my!==lid)return;
+        if(ok)load();else{$('busy').textContent='Niveaux indisponibles (hors ligne ?)';$('busy').style.display='grid'}});return}
+    $('busy').style.display='none';const p=lvParse(lvn);if(!p)return;
     P=p;const sv=sget(key(),v=>Array.isArray(v.pos));
     pos=sv&&Array.isArray(sv.pos)&&sv.pos.length===P.V.length?sv.pos:P.V.map(v=>v.p);
     hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0;hint=null;
@@ -353,7 +365,7 @@ function load(){
   const l=lv;let seed;
   if(daily)seed=dseed(l);
   else{const ck='parking.cur.'+l,s=store.get(ck,null);seed=s||((Math.random()*1e9)|0);store.set(ck,seed)}
-  const bz=setTimeout(()=>$('busy').style.display='grid',120);clearInterval(tick);
+  const bz=setTimeout(()=>{$('busy').textContent='Préparation du parking…';$('busy').style.display='grid'},120);clearInterval(tick);
   gen(l,seed,p=>{
     clearTimeout(bz);$('busy').style.display='none';
     if(my!==lid)return;
@@ -377,13 +389,15 @@ function stats(){$('mv').textContent=hist.length}
 
 // ===== Rendu =====
 function nameOf(i){const v=P.V[i];if(i===0)return'la voiture <b>rouge</b>';const c=COL[(i-1)%COL.length];return v.l===3?`le camion <b>${c[0]}</b>`:`la voiture <b>${c[1]}</b>`}
-function place(i,p,el){el=el||els[i];const v=P.V[i];
-  el.style.left=(v.h?p:v.f)*100/6+'%';el.style.top=(v.h?v.f:p)*100/6+'%'}
+function place(i,p,el){el=el||els[i];const v=P.V[i],n=P.n;
+  el.style.left=(v.h?p:v.f)*100/n+'%';el.style.top=(v.h?v.f:p)*100/n+'%'}
 function build(){
+  const n=P.n=P.n||6;E.setN(n);const bd=$('board');bd.style.setProperty('--n',n);bd.style.setProperty('--ex',P.V[0].f);bd.dataset.n=n;
+  $('cells').innerHTML=Array.from({length:n*n},(_,i)=>`<i${(i/n|0)===P.V[0].f?' class="ex"':''}></i>`).join('');
   const b=$('cars');b.innerHTML='';els=[];
   P.V.forEach((v,i)=>{const el=document.createElement('div'),c=COL[(i-1)%COL.length];
     el.className='car '+(v.h?'h':'v')+(v.l===3?' t':'')+(i===0?' red':'');el.dataset.i=i;
-    el.style.width=(v.h?v.l:1)*100/6+'%';el.style.height=(v.h?1:v.l)*100/6+'%';
+    el.style.width=(v.h?v.l:1)*100/n+'%';el.style.height=(v.h?1:v.l)*100/n+'%';
     if(i)el.style.setProperty('--c',c[2]);
     el.innerHTML='<i><b></b></i>';b.appendChild(el);els.push(el);place(i,pos[i],el)});
 }
@@ -393,13 +407,13 @@ function clearHint(){hint=null;els.forEach(e=>e.classList.remove('hint'));const 
 const cars=$('cars');
 cars.addEventListener('pointerdown',e=>{
   if(!P||done)return;const el=e.target.closest('.car');if(!el)return;e.preventDefault();
-  const i=+el.dataset.i,v=P.V[i],g=E.occ(P.V,pos,i),at=q=>g[v.h?v.f*6+q:q*6+v.f];
+  const i=+el.dataset.i,v=P.V[i],n=P.n,g=E.occ(P.V,pos,i),at=q=>g[v.h?v.f*n+q:q*n+v.f];
   let lo=pos[i],hi=pos[i];
   while(lo>0&&!at(lo-1))lo--;
-  while(hi+v.l<6&&!at(hi+v.l))hi++;
+  while(hi+v.l<n&&!at(hi+v.l))hi++;
   try{el.setPointerCapture(e.pointerId)}catch(_){}
   clearHint();
-  drag={i,el,x:e.clientX,y:e.clientY,p0:pos[i],cur:pos[i],lo,hi,cs:cars.clientWidth/6,id:e.pointerId};
+  drag={i,el,x:e.clientX,y:e.clientY,p0:pos[i],cur:pos[i],lo,hi,cs:cars.clientWidth/n,id:e.pointerId};
   el.classList.add('drag');
 });
 window.addEventListener('pointermove',e=>{
@@ -415,7 +429,7 @@ function endDrag(e){
   hist.push([i,p0]);pos[i]=q;stats();save();
   try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
   tip(TIP0);
-  if(pos[0]===4)win();
+  if(pos[0]===P.n-2)win();
 }
 window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
 
@@ -441,7 +455,7 @@ function winLv(){
   Cogito.levels.done(LG,n,stars);Cogito.win('parking',{l:'Niveau '+n,t:elapsed});lvBar();
   $('win').querySelector('h2').textContent='Niveau '+n+' réussi';
   $('wStars').innerHTML=Cogito.stars(stars);
-  $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 100 niveaux\u00a0!':'');
+  $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 1000 niveaux\u00a0!':'');
   $('wNext').style.display=last?'none':'';$('wNext').textContent='Niveau suivant';$('wLev').style.display='';
   try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   tip('<b>Sortie atteinte !</b>');
@@ -457,7 +471,7 @@ $('bReset').onclick=()=>{if(lvm&&done&&!drag){pos=P.V.map(v=>v.p);hist=[];elapse
   if(done||!hist.length||drag)return;pos=P.V.map(v=>v.p);hist=[];clearHint();applyPos();stats();save();tip('Parking remis en place. Le chronomètre continue.')};
 $('bHint').onclick=()=>{
   if(done||!P||drag)return;clearHint();
-  const sol=E.solveFrom(P.V,pos);if(!sol||!sol.length)return;
+  E.setN(P.n||6);const sol=E.solveFrom(P.V,pos);if(!sol||!sol.length)return;
   const[i,q]=sol[0],v=P.V[i],p=pos[i],n=Math.abs(q-p);
   hint={i,q};hn++;save();els[i].classList.add('hint');
   const g=document.createElement('div');g.className='ghost';

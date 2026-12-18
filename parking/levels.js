@@ -1,5 +1,5 @@
-/* Parking : 100 niveaux fixes — 'coups optimaux|h f l p …' (voiture rouge en premier). Généré hors ligne (gen/parking). */
-window.LEVELS=[
+/* Parking : 1000 niveaux fixes en paquets de 100 (niveaux 1–100 ici, 101–1000 dans lv/2.js … lv/10.js) — 'coups optimaux|h f l p …' (voiture rouge en premier) ; grille 6×6 par défaut, ou préfixe 'N:' (7 ou 8) devant les véhicules pour une grille N×N. Généré hors ligne (gen/parking). */
+Cogito.levels.add(1,[
 "3|1220 1033 0521 0331 0023",
 "3|1220 0524 0120 0231 1521 0024",
 "4|1221 0330 1422 1533 1130 0520",
@@ -100,4 +100,4 @@ window.LEVELS=[
 "43|1220 1132 0424 1024 1324 0521 0222 1431 0524 1530 0020 0322 1022",
 "43|1220 1132 0424 1024 1324 0521 0222 1430 0524 1531 0020 0323 1022",
 "43|1220 1131 0424 1024 1324 0521 0222 1431 0524 1531 0020 0322 1021"
-];
+]);

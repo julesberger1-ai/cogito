@@ -8,7 +8,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 - **Sauvegarde** : Réglages → Exporter / Importer la progression dans un fichier (`Cogito.backup()` / `Cogito.restore()`).
 - **Séries et statistiques** : jours consécutifs avec au moins une grille du jour résolue le jour même, parties, temps moyens et meilleurs temps par niveau.
 - **Trois modes, identiques dans tous les jeux** : onglets « Du jour · Niveaux · Libre » juste sous le titre (✓ sur « Du jour » quand la grille du jour est faite). En Niveaux, une barre unique « ‹ Niveau n/1000 · taille · étoiles › » au même endroit ; en Du jour et Libre, les difficultés. Toucher « Libre » déjà actif pendant une partie demande un second toucher avant d'en lancer une nouvelle.
-- **Mode Niveaux** : dans chaque jeu, 1000 niveaux fixes (les mêmes pour tous) de difficulté croissante, générés à l'avance et vérifiés. Ils sont rangés par paquets de 100 (`<jeu>/levels.js` pour 1 à 100, `<jeu>/lv/2.js` à `lv/10.js` pour la suite) jamais téléchargés à l'ouverture : une fois la page chargée, le service worker récupère en fond les paquets qui lui manquent (cache `cogito-lv1`, conservé d'une version à l'autre ; changer ce nom si on régénère des paquets), si bien que les 1000 niveaux de chaque jeu sont jouables hors ligne. Un paquet manquant est aussi chargé à la demande. Le niveau suivant s'ouvre quand le précédent est réussi, 1 à 3 étoiles par niveau, sélecteur par centaines puis par blocs de 10, progression affichée sur l'accueil (API `Cogito.levels`).
+- **Mode Niveaux** : dans chaque jeu, 1000 niveaux fixes (100 pour Sudoku, Ponts et Tubes pour l'instant) (les mêmes pour tous) de difficulté croissante, générés à l'avance et vérifiés. Ils sont rangés par paquets de 100 (`<jeu>/levels.js` pour 1 à 100, `<jeu>/lv/2.js` à `lv/10.js` pour la suite) jamais téléchargés à l'ouverture : une fois la page chargée, le service worker récupère en fond les paquets qui lui manquent (cache `cogito-lv1`, conservé d'une version à l'autre ; changer ce nom si on régénère des paquets), si bien que les 1000 niveaux de chaque jeu sont jouables hors ligne. Un paquet manquant est aussi chargé à la demande. Le niveau suivant s'ouvre quand le précédent est réussi, 1 à 3 étoiles par niveau, sélecteur par centaines puis par blocs de 10, progression affichée sur l'accueil (API `Cogito.levels`).
 - **Archives** : calendrier pour rejouer les grilles du jour passées (`?d=AAAAMMJJ` sur la page d'un jeu).
 - **Réglages** : thème automatique, sombre ou clair ; sons ; vibrations.
 - **Tutoriel interactif** à la première ouverture de chaque jeu (petits exercices guidés à résoudre), à revoir avec « Comment jouer ? ».
@@ -19,38 +19,44 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Mode 1 roi : Difficile 12×12, Expert 13×13, Maître 14×14, Légendaire 15×15
   - Mode 2 rois : Difficile 9×9, Expert 10×10, Légendaire 11×11 (raisonnement par l'absurde parfois nécessaire, toujours sans deviner)
   - Grilles générées à solution unique, grille du jour, indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, chronomètre et records
+  - Mode Niveaux : 1000 grilles, 1 roi jusqu'à 15×15 et 2 rois jusqu'à 11×11 (part de grilles à 2 rois croissante), niveau de raisonnement puis nombre d'étapes croissants
 - **Blocs** : poser des pièces sur un plateau 8×8 pour compléter lignes et colonnes (glisser-déposer).
   - Trois pièces à la fois, combos, bonus plateau vidé, record et partie sauvegardés automatiquement
   - Défi du jour : la même suite de pièces pour tout le monde, meilleur score du jour
+  - Mode Niveaux : 1000 défis (objectif de points, pièces plus grosses, cases pré-remplies), chacun atteignable par un joueur automatique
 
 - **Cube** : faire sortir toutes les flèches dessinées sur les faces d'un cube en 3D, sans qu'elles se bloquent.
   - Glisser pour tourner le cube, pincer (ou + / −) pour zoomer, toucher une flèche pour la lancer ; indice
   - Cube du jour : 10×10, 4 vies, le même pour tout le monde
-  - Mode Niveaux : 100 niveaux de 3×3 à 12×12 par face, 3 vies
+  - Mode Niveaux : 1000 niveaux de 3×3 à 24×24 par face, 3 vies (difficulté = flèches bloquées au départ, toujours croissante)
   - Difficultés chronométrées avec record : Difficile 9×9 (3 vies), Expert 12×12 (4), Maître 15×15 (5), Légendaire 20×20 (5), Titan 25×25 (6)
   - Cubes toujours solubles (construits pour qu'un ordre de sortie existe)
   - Sur les grands cubes (9×9 et plus), environ un tiers des flèches passent d'une face à l'autre
 - **Duo** : remplir la grille de ronds et de carrés, autant de chaque par ligne et par colonne, jamais trois identiques côte à côte ; les signes = et × relient des cases identiques ou opposées.
   - Facile 6×6, Difficile 6×6, Expert 8×8, Maître 10×10
   - Solution unique trouvable sans deviner, grille du jour, indices expliqués, erreurs signalées en direct, chronomètre et records
+  - Mode Niveaux : 1000 grilles, 10×10 à partir du 100, déductions de plus en plus longues
 - **Fil** : tracer un seul chemin qui relie les numéros dans l'ordre et passe par toutes les cases.
   - Facile 6×6, Moyen 7×7, Difficile 8×8 (murs), Expert 9×9 (une dizaine de numéros, davantage de murs)
   - Solution unique, grille du jour, indices, chronomètre et records
+  - Mode Niveaux : 1000 niveaux de 5×5 à 11×11, moins de numéros et plus de murs au fil des niveaux
 - **Pixels** : nonogramme (Picross) — noircir les cases d'après les indices des lignes et colonnes pour révéler un dessin.
   - Facile 7×7, Moyen 10×10, Difficile 12×12, Expert 15×15 : difficulté calibrée par l'effort de résolution estimé (≈ ×2 d'un palier au suivant)
-  - Mode Niveaux : 100 grilles de 5×5 à 15×15 (une taille par palier), effort de résolution en hausse régulière d'un niveau à l'autre
+  - Mode Niveaux : 1000 grilles de 5×5 à 15×15 (une taille par palier, 15×15 à partir du 100), effort de résolution en hausse régulière d'un niveau à l'autre
   - Motifs variés (constellations, mosaïques, reflets, damiers…), tous vérifiés : solution unique trouvable ligne par ligne sans deviner
   - Marquage ×, grille du jour, indices, chronomètre et records
 - **Parking** : dans l'esprit de Rush Hour — faire glisser voitures et camions pour faire sortir la voiture rouge.
   - Facile, Moyen, Difficile, Expert (selon le nombre minimal de coups)
   - Note sur 3 étoiles (3 à l'optimum, 2 jusqu'à 50 % de coups en plus), nombre de coups optimal affiché, indice (prochain coup optimal), annulation, chronomètre et records
+  - Mode Niveaux : 1000 niveaux, 6×6 (1-100) puis 7×7 et 8×8, de 3 à 64 coups minimum
 - **Liens** : dans l'esprit de Flow — relier chaque paire de couleurs sans croiser les tubes, en remplissant toute la grille.
   - Facile 6×6, Moyen 7×7, Difficile 8×8, Expert 10×10
   - Solution unique, grille du jour, indices, chronomètre et records
+  - Mode Niveaux : 1000 niveaux de 5×5 à 11×11
 - **Sorties** : dans l’esprit de Block Out — faire glisser chaque bloc de couleur jusqu’à une porte de sa couleur sur le bord du plateau ; les blocs ne pivotent pas et une porte trop étroite ne laisse pas passer un bloc trop large.
   - Facile 6×6, Moyen 6×6, Difficile 7×7, Expert 7×7 (selon le nombre de blocs à écarter avant de pouvoir tout sortir), murs à partir de Moyen
   - Grilles générées et résolues hors ligne (`sorties/grilles.js`), grille du jour, toucher un bloc libre le fait sortir
-  - Mode Niveaux : 100 niveaux du 4×4 au 7×7
+  - Mode Niveaux : 1000 niveaux du 4×4 au 7×7 (7×7 à partir du 101, jusqu'à 13 blocs et 4 murs)
   - Note sur 3 étoiles (3 à l’optimum, 2 jusqu’à +25 % de coups), indice (prochain coup optimal), annulation, chronomètre et records
 - **Sudoku** : le classique — remplir la grille pour que chaque ligne, chaque colonne et chaque bloc contienne chaque chiffre une seule fois.
   - Du jour / Libre : 9×9 en Facile (chiffres uniques), Moyen (+ candidat unique), Difficile (+ pointage, paires) et Expert (+ paires/triplets cachés, triplets nus, X-Wing) ; donnés à symétrie centrale, jamais besoin de deviner
