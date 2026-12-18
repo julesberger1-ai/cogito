@@ -45,9 +45,10 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <main>
 <a id="back" href="../">‹ Cogito</a>
 <header><div><h1>Rois</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
 <div class="mode" id="kSel"><button data-k="1" aria-pressed="true">1 roi</button><button data-k="2" aria-pressed="false">2 rois</button></div>
 <div class="lv" id="lv"></div>
-<div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button><button id="mLv" aria-pressed="false">Niveaux</button></div>
 
 <style>
 #wrap{position:relative}
@@ -491,7 +492,10 @@ $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.datase
 $('kSel').onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.k===K)return;K=+b.dataset.k;store.set('rois.k',K);renderLv();load()};
 function setMode(d){lvMode=false;store.set('rois.lvmode',false);applyMode();daily=d;store.set('rois.daily',d);$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
 if(!daily){$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',true)}
-$('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>newGrid();
+$('mDaily').onclick=()=>{if(!lvMode&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{
+  if(lvMode||daily||done||armed){clearTimeout(armed);armed=0;return newGrid()}
+  tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TXT0)},3000)};
 
 // Générateur : cache local + file d'attente dans un worker, sans doublon
 const flight={},WK=[null,null],RQ=[{},{}];let rid=0;
@@ -528,10 +532,10 @@ function lvLabel(n){const i=lvInfo(n);return `Niveau ${n}/${LN} · ${i.n}×${i.n
 function applyMode(){
   $('kSel').style.display=$('lv').style.display=lvMode?'none':'';
   $('mDaily').setAttribute('aria-pressed',!lvMode&&daily);$('mNew').setAttribute('aria-pressed',!lvMode&&!daily);$('mLv').setAttribute('aria-pressed',lvMode);
-  const d=$('date');d.classList.toggle('lk',lvMode);if(!lvMode){d.textContent=Cogito.dateLabel();d.removeAttribute('role')}else d.setAttribute('role','button');
+  $('cgLv').hidden=!lvMode;
   if(!lvMode){$('rule1').textContent=K>1?'Deux rois par ligne et par colonne.':'Un seul roi par ligne et par colonne.';$('rule2').textContent=K>1?'Deux rois par zone de couleur.':'Un seul roi par zone de couleur.'}}
 function withLv(cb){if(window.LEVELS)return cb();const s=document.createElement('script');s.src='levels.js';s.onload=cb;s.onerror=()=>tip('<b>Niveaux indisponibles</b> (hors ligne ?).');document.head.appendChild(s)}
-function pickLv(){Cogito.levels.pick('rois',{title:'Niveaux · Rois',cur:ln,
+function pickLv(){Cogito.levels.pick('rois',{cur:ln,
   section:n=>n>90?'9×9 et 10×10 · 2 rois':`${5+((n-1)/10|0)}×${5+((n-1)/10|0)}`,
   onPick:n=>{ln=n;lvMode=true;store.set('rois.lvmode',true);load()}})}
 function enterLv(){withLv(()=>{lvMode=true;store.set('rois.lvmode',true);ln=Cogito.levels.cur('rois');load()})}
@@ -544,10 +548,9 @@ function loadLv(){
   const sv=(x=>x&&x.done?null:x)(store.get(key(),null));
   st=sv?sv.st:new Array(n*n).fill(0);elapsed=sv?sv.el:0;hints=sv?sv.h||0:0;errs=sv?sv.e||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
   $('rule1').textContent=k>1?'Deux rois par ligne et par colonne.':'Un seul roi par ligne et par colonne.';$('rule2').textContent=k>1?'Deux rois par zone de couleur.':'Un seul roi par zone de couleur.';
-  $('date').textContent=lvLabel(ln);applyMode();
-  tip(done?'<b>Niveau déjà réussi.</b> Touchez le libellé du niveau pour en choisir un autre.':TXT0);
+  applyMode();Cogito.levels.bar('rois',$('cgLv'),ln,{info:`${n}×${n}${k>1?' · 2 rois':''}`,onPick:()=>withLv(pickLv),onGo:x=>{ln=x;load()}});
+  tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TXT0);
   build();draw();startTimer()}
-$('date').onclick=()=>{if(lvMode)withLv(pickLv)};
 $('mLv').onclick=()=>{if(lvMode)withLv(pickLv);else enterLv()};
 function key(){if(P.ln)return 'rois.L.'+P.ln;return (P.K>1?'rois2.':'rois.')+'p.'+P.n+'.'+P.seed}
 function load(){
@@ -612,7 +615,7 @@ function check(){
   if(Q.length===P.n*P.K&&!bad.size){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
     if(P.ln){const c=hints+errs,s=c===0?3:c<=2?2:1,first=Cogito.levels.done('rois',P.ln,s);
       Cogito.win('rois',{l:'Niveau '+P.ln,t:elapsed,h:hints});
-      $('wH').textContent=P.ln<LN?'Niveau '+P.ln+' réussi':'Niveau '+LN+' réussi !';$('wStars').textContent='★'.repeat(s)+'☆'.repeat(3-s);
+      $('wH').textContent=P.ln<LN?'Niveau '+P.ln+' réussi':'Niveau '+LN+' réussi !';$('wStars').innerHTML=Cogito.stars(s);
       $('wTxt').textContent=`${P.n}×${P.n}${P.K>1?' (2 rois)':''} résolu en ${fmt(elapsed)}`+(c?` · ${c} aide${c>1?'s':''}.`:', sans aide.')+(P.ln>=LN?' Félicitations, vous avez terminé les 100 niveaux !':'');
       $('wNext').style.display=P.ln>=LN?'none':'';$('wNext').textContent='Niveau suivant';$('wClose').textContent='Niveaux';$('win').style.display='grid';return}
     $('wH').textContent='Bravo !';$('wStars').textContent='';$('wNext').style.display='';$('wNext').textContent='Nouvelle grille';$('wClose').textContent='Admirer la grille';

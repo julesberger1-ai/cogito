@@ -28,6 +28,7 @@ a.card:active{transform:scale(.985)}
 .card h2{font-size:22px;line-height:1.05;margin:0 0 4px}
 .card p{margin:0;color:var(--mute);font-size:16px}
 .card .rec{margin-top:6px;color:var(--ink);font-size:15px}
+.card .pg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.card .pg span{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.card .pg i{display:block;height:100%;background:var(--acc)}
 .card h2 .bd{font-size:14px;font-weight:600;vertical-align:middle;margin-left:8px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--mute);white-space:nowrap}
 .card h2 .bd.ok{background:var(--ok);color:var(--bg)}
 .today{background:var(--panel);border-radius:18px;padding:14px 16px;margin:0 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
@@ -135,7 +136,7 @@ const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah"
    [P[0],P[P.length-1]].forEach(([c,r])=>s+=`<circle cx="${c+.5}" cy="${r+.5}" r=".3" fill="${f}"/>`)});
   return s+'</svg>'})()};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('list').innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels?Cogito.levels.count(id):0,r=[g.rec(),nl?`Niveaux : ${nl}/100`:''].filter(Boolean).join(' · '),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}</div></a>`}).join('');
+document.getElementById('list').innerHTML=GAMES.map(g=>{const id=g.href.replace('/',''),nl=Cogito.levels?Cogito.levels.count(id):0,r=g.rec(),dn=(Cogito.doneOn(Cogito.realToday())[id]||[]).length;return `<a class="card" href="${g.href}">${ART[g.art]}<div><h2>${esc(g.name)}<span class="bd${dn?' ok':''}">${dn?'✓ du jour':'Du jour'}</span></h2><p>${esc(g.desc)}</p>${r?`<div class="rec">${esc(r)}</div>`:''}<div class="pg" aria-label="Niveaux : ${nl} sur 100"><span><i style="width:${nl}%"></i></span>Niveaux ${nl}/100</div></div></a>`}).join('');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
 </script>

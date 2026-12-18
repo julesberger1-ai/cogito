@@ -35,14 +35,10 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .fl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-weight:600;font-size:26px;text-shadow:0 1px 3px rgba(0,0,0,.5);white-space:nowrap;animation:rise .95s ease-out forwards;z-index:5;text-align:center;line-height:1.05}
 .fl small{display:block;font-size:17px;color:var(--acc)}
 @keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
-.mode{display:flex;gap:6px;margin:0 0 10px}
-.mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
-.mode button[aria-pressed=true]{border-color:var(--ink)}
 .bar{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
 .bar button{background:var(--panel);border-radius:16px;min-height:52px;color:var(--mute)}
-#lvbar{margin:0 0 10px}
-.lvt{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#lvpick{background:var(--panel);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
+#lvprog{margin:-2px 0 10px}
+.lvt{display:flex;justify-content:flex-end}
 #lvtr{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
 .lvp{position:relative;height:10px;border-radius:6px;background:var(--panel2);margin:9px 0 5px}
 .lvp i{display:block;height:100%;border-radius:6px;background:var(--acc);width:0;transition:width .3s}
@@ -69,8 +65,9 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
  <div><h1>Blocs</h1><div id="best">Record : 0</div></div>
  <div><div id="score">0</div><div id="combo"></div></div>
 </header>
-<div class="mode"><button id="mFree" aria-pressed="true">Partie libre</button><button id="mDaily" aria-pressed="false">Défi du jour</button><button id="mLv" aria-pressed="false">Niveaux</button></div>
-<div id="lvbar" style="display:none"><div class="lvt"><button id="lvpick">Niveau 1/100 ▾</button><span id="lvtr"></span></div><div class="lvp"><i id="lvfill"></i><b id="lvm1"></b><b id="lvm2"></b></div><div id="lvtx"></div></div>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="false">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mFree" data-cg="free" aria-pressed="true">Libre</button></div>
+<div id="cgLv" hidden></div>
+<div id="lvprog" style="display:none"><div class="lvt"><span id="lvtr"></span></div><div class="lvp"><i id="lvfill"></i><b id="lvm1"></b><b id="lvm2"></b></div><div id="lvtx"></div></div>
 <div id="wrap"><canvas id="board" aria-label="Plateau 8×8"></canvas></div>
 <div id="tray"><canvas data-i="0"></canvas><canvas data-i="1"></canvas><canvas data-i="2"></canvas></div>
 <div class="bar"><button id="valid">Valider</button><button id="newg">Nouvelle partie</button></div>
@@ -79,7 +76,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li>Une ligne ou une colonne complète disparaît. Plusieurs d’un coup rapportent beaucoup plus.</li>
 <li>Enchaîne les éliminations pour monter le combo : il retombe après 3 pièces posées sans rien effacer.</li>
 <li>Vider entièrement le plateau donne un bonus de 300 points.</li>
-<li>Défi du jour : la même suite de pièces pour tout le monde, pour comparer les scores. On peut le rejouer autant de fois qu’on veut, le meilleur score du jour est gardé.</li>
+<li>Du jour : la même suite de pièces pour tout le monde, pour comparer les scores. On peut le rejouer autant de fois qu’on veut, le meilleur score du jour est gardé.</li>
 <li>Niveaux : 100 défis fixes (même suite de pièces, plateau de départ parfois encombré) à difficulté croissante. Atteins l’objectif de points avant d’être bloqué ou, dès le niveau 13, avant la fin des plateaux. 1★ : objectif atteint ; 2★ et 3★ : paliers de score au-dessus. Le niveau suivant s’ouvre dès l’objectif atteint.</li>
 <li>Trois nouvelles pièces arrivent quand les trois sont posées. La partie s’arrête quand aucune ne rentre plus.</li>
 </ul></details>
@@ -87,6 +84,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <canvas id="drag"></canvas>
 <div id="over" role="dialog" aria-modal="true"><div>
  <h2 id="oT">Plus de place</h2>
+ <div id="oSt"></div>
  <div class="big" id="oS">0</div>
  <p id="oB"></p>
  <button id="next" style="display:none">Niveau suivant</button>
@@ -180,7 +178,7 @@ function tick(){if(raf)return;raf=requestAnimationFrame(function f(now){raf=0;co
  $('score').textContent=shown.toLocaleString('fr-FR');if(live||shown!==S.score)raf=requestAnimationFrame(f)})}
 const lvS2=L=>Math.round((L[4]+L[5])/2),lvStars=()=>{const L=LV[S.n-1];return S.score>=L[5]?3:S.score>=lvS2(L)?2:S.ok||S.score>=L[4]?1:0},fm=v=>v.toLocaleString('fr-FR');
 function hud(){if(lvl){const L=LV[LN-1],st=lvStars(),pc=Math.min(100,S.score/L[5]*100);$('best').textContent='Meilleur : '+fm(best);$('combo').textContent=S.combo>1?'Combo ×'+S.combo:'';
-  $('lvpick').textContent='Niveau '+LN+'/'+Cogito.levels.N+' ▾';$('lvtr').textContent=L[3]?'Plateau '+Math.min(S.k+1,L[3])+'/'+L[3]:'Plateau '+(S.k+1);
+  Cogito.levels.bar(GM,$('cgLv'),LN,{info:'objectif '+fm(L[4])+' pts',onPick:openPick,onGo:loadLv});$('lvtr').textContent=L[3]?'Plateau '+Math.min(S.k+1,L[3])+'/'+L[3]:'Plateau '+(S.k+1);
   $('lvfill').style.width=pc+'%';$('lvm1').style.left=L[4]/L[5]*100+'%';$('lvm2').style.left=lvS2(L)/L[5]*100+'%';
   $('lvtx').textContent=st>=3?'★★★ atteintes':st?'Objectif atteint ✓ · prochain palier '+'★'.repeat(st+1)+' : '+fm(st<2?lvS2(L):L[5]):'Objectif : '+fm(S.score)+' / '+fm(L[4])+' points';
   $('valid').style.display=S.ok&&!S.over?'block':'none';if(S.ok&&!S.over)$('valid').textContent='Terminer avec '+'★'.repeat(Math.max(1,st))+' ('+fm(S.score)+' pts)';return}
@@ -228,20 +226,20 @@ function place(i,r,c){const p=S.tray[i],g=S.g;p.cells.forEach(([a,b])=>g[(r+a)*N
 function showLvOver(){const L=LV[S.n-1],st=S.ok||S.score>=L[4]?lvStars()||1:0,last=S.n>=Cogito.levels.N;$('oS').textContent=fm(S.score);
  $('next').style.display=st&&!last?'block':'none';$('lvs').style.display='block';$('again').className=st&&!last?'sec':'';
  if(st){Cogito.levels.done(GM,S.n,st);if(!S.logged){S.logged=1;Cogito.win(GM,{l:'Niveau '+S.n,t:S.sec,s:S.score});save()}
-  $('oT').textContent='Niveau '+S.n+' réussi';$('oB').innerHTML='<span style="color:var(--acc);font-size:34px;letter-spacing:4px">'+'★'.repeat(st)+'<span style="color:var(--mute)">'+'☆'.repeat(3-st)+'</span></span><br>'+(last?'Félicitations, tu as terminé les 100 niveaux !':'Objectif : '+fm(L[4])+(st<3?' · prochain palier : '+fm(st<2?lvS2(L):L[5]):''));$('again').textContent='Rejouer'}
- else{$('oT').textContent='Objectif manqué';$('oB').textContent='Il fallait '+fm(L[4])+' points, tu en as '+fm(S.score)+(L[3]&&S.k+1>=L[3]&&S.tray.every(x=>!x)?' : les plateaux sont épuisés.':' : plus de place.');$('again').textContent='Réessayer'}
+  $('oT').textContent='Niveau '+S.n+' réussi';$('oSt').innerHTML=Cogito.stars(st);$('oB').innerHTML=(last?'Félicitations, tu as terminé les 100 niveaux !':'Objectif : '+fm(L[4])+(st<3?' · prochain palier : '+fm(st<2?lvS2(L):L[5]):''));$('again').textContent='Rejouer'}
+ else{$('oSt').innerHTML='';$('oT').textContent='Objectif manqué';$('oB').textContent='Il fallait '+fm(L[4])+' points, tu en as '+fm(S.score)+(L[3]&&S.k+1>=L[3]&&S.tray.every(x=>!x)?' : les plateaux sont épuisés.':' : plus de place.');$('again').textContent='Réessayer'}
  $('over').style.display='grid'}
-function showOver(){$('next').style.display=$('lvs').style.display='none';$('again').textContent='Rejouer';$('again').className='';if(S.n)return showLvOver();$('oS').textContent=S.score.toLocaleString('fr-FR');const rec=S.score>0&&S.score>=best;
+function showOver(){$('oSt').innerHTML='';$('next').style.display=$('lvs').style.display='none';$('again').textContent='Rejouer';$('again').className='';if(S.n)return showLvOver();$('oS').textContent=S.score.toLocaleString('fr-FR');const rec=S.score>0&&S.score>=best;
  $('oT').textContent=rec?'Nouveau record !':'Plus de place';$('oB').textContent=(rec?'Bravo.':(daily?'Meilleur du jour : ':'Record : ')+best.toLocaleString('fr-FR'))+(daily?' Même suite de pièces pour tous : rejoue pour améliorer ton score.':'');$('over').style.display='grid'}
 function restart(){fresh();shown=0;anims=[];save();hud();drawAll();$('over').style.display='none'}
 $('again').onclick=restart;
 function setMode(m){if(drag)return;daily=m==='d';lvl=m==='l'&&LV.length>0;if(lvl)LN=Cogito.levels.cur(GM);try{localStorage.setItem('blocs.mode',m)}catch(e){}
  syncMode();loadState();anims=[];save();hud();drawAll();$('over').style.display=S.over?'grid':'none';if(S.over)showOver()}
-function syncMode(){$('mFree').setAttribute('aria-pressed',!daily&&!lvl);$('mDaily').setAttribute('aria-pressed',daily);$('mLv').setAttribute('aria-pressed',lvl);$('lvbar').style.display=lvl?'':'none';$('newg').textContent=lvl?'Recommencer le niveau':'Nouvelle partie'}
-$('mFree').onclick=()=>setMode('f');$('mDaily').onclick=()=>setMode('d');$('mLv').onclick=()=>setMode('l');syncMode();
+function syncMode(){$('mFree').setAttribute('aria-pressed',!daily&&!lvl);$('mDaily').setAttribute('aria-pressed',daily);$('mLv').setAttribute('aria-pressed',lvl);$('lvprog').style.display=lvl?'':'none';$('cgLv').hidden=!lvl;$('newg').textContent=lvl?'Recommencer le niveau':'Nouvelle partie'}
+$('mFree').onclick=()=>{if(daily||lvl)return setMode('f');$('newg').onclick()};$('mDaily').onclick=()=>{if(daily)return;setMode('d')};$('mLv').onclick=()=>{if(lvl)openPick();else setMode('l')};syncMode();
 function loadLv(){if(drag)return;LN=Cogito.levels.cur(GM);loadState();anims=[];save();hud();drawAll();$('over').style.display=S.over?'grid':'none';if(S.over)showOver()}
-function openPick(){if(drag)return;Cogito.levels.pick(GM,{title:'Blocs · Niveaux',cur:LN,section:a=>'objectif '+fm(LV[a-1][4])+'+',onPick:loadLv})}
-$('lvpick').onclick=openPick;$('lvs').onclick=openPick;
+function openPick(){if(drag)return;Cogito.levels.pick(GM,{cur:LN,section:a=>'objectif '+fm(LV[a-1][4])+'+',onPick:loadLv})}
+$('lvs').onclick=openPick;
 $('next').onclick=()=>{Cogito.levels.setCur(GM,S.n+1);loadLv()};
 $('valid').onclick=()=>{if(!S.ok||S.over)return;S.over=true;save();hud();drawAll();showOver()};
 let armed=0;$('newg').onclick=()=>{if(S.over||S.score===0||armed){clearTimeout(armed);armed=0;$('newg').textContent=lvl?'Recommencer le niveau':'Nouvelle partie';restart();return}

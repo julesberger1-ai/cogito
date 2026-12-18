@@ -58,7 +58,24 @@ html[data-theme=light] .lv button[aria-pressed=true] small{color:#c3c9d3}
 html[data-theme=light] #modes button[aria-pressed="true"]{color:var(--bg)}
 html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .cg-arch{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1.5px solid var(--acc);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:16px}
-.cg-arch a{color:var(--ink);font-weight:600;white-space:nowrap;min-height:36px;display:flex;align-items:center}`;
+.cg-arch a{color:var(--ink);font-weight:600;white-space:nowrap;min-height:36px;display:flex;align-items:center}
+.cg-modes{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--panel);border-radius:13px;padding:3px;margin:0 0 8px!important}
+.cg-modes button{background:transparent!important;border:0!important;border-radius:10px!important;min-height:40px!important;color:var(--mute)!important;font-weight:600!important;font-size:16px!important;padding:0 4px!important;position:relative}
+.cg-modes button[aria-pressed=true]{background:var(--acc)!important;color:var(--on-acc)!important}
+.cg-modes button.cg-ok::after{content:'✓';margin-left:5px;color:var(--ok);font-weight:700}
+.cg-modes button.cg-ok[aria-pressed=true]::after{color:var(--on-acc)}
+.cg-lvbar{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;margin:0 0 8px}
+.cg-lvbar[hidden]{display:none!important}
+.cg-lvbar button{background:var(--panel);border:0;border-radius:12px;min-height:52px;color:var(--ink);cursor:pointer;font:inherit}
+.cg-lvbar .pv,.cg-lvbar .nx{font-size:26px;line-height:1}
+.cg-lvbar button:disabled{opacity:.3;cursor:default}
+.cg-lvbar .pk{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.15;padding:4px 8px}
+.cg-lvbar .pk b{font-size:17px;white-space:nowrap}.cg-lvbar .pk b span{color:var(--mute);font-weight:400}
+.cg-lvbar .pk small{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg-lvbar .pk i{font-style:normal;color:var(--acc);letter-spacing:1px;font-size:14px}
+.cg-lvbar .pk em{font-style:normal;color:var(--mute);font-size:13px}
+.lv button{padding-left:2px!important;padding-right:2px!important;white-space:nowrap;font-size:15px}
+.cg-stars{font-size:34px;letter-spacing:4px;color:var(--acc);line-height:1.2;margin:0 0 4px}.cg-stars span{color:var(--mute)}`;
   if (!document.querySelector('link[data-cg-font]')) {
     const lf = document.createElement('link'); lf.rel = 'stylesheet'; lf.dataset.cgFont = '1';
     lf.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
@@ -114,6 +131,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     LS.set('cogito.log', log);
     if (!LS.get('cogito.since', null)) LS.set('cogito.since', realToday());
     sfx(o.end ? 'end' : 'win');
+    try { dispatchEvent(new CustomEvent('cogito:win', { detail: e })) } catch (x) { }
   }
   const log = () => LS.get('cogito.log', []);
 
@@ -194,8 +212,22 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     fmt: s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'),
     // Teinte sombre d'une couleur (fond de zone sur le thème ardoise) : mélange avec la couleur des cases
     tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') },
-    levels: Levels()
+    levels: Levels(),
+    NAMES: { rois: 'Rois', blocs: 'Blocs', cube: 'Cube', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens' },
+    // Étoiles d'un niveau réussi, même présentation dans tous les jeux (écran de victoire)
+    stars: s => `<div class="cg-stars" aria-label="${s} étoile${s > 1 ? 's' : ''} sur 3">${'★'.repeat(s)}<span>${'☆'.repeat(3 - s)}</span></div>`
   };
+
+  /* ---------- Onglets de mode communs : « Du jour · Niveaux · Libre », juste sous le titre ----------
+     Chaque jeu écrit <div class="cg-modes"> avec trois boutons data-cg="day|lv|free" (dans cet ordre) et gère
+     aria-pressed lui-même. Ici : coche ✓ sur « Du jour » quand la grille du jour est faite. */
+  const GID = (location.pathname.match(/\/(\w+)\/(?:index\.html)?$/) || [])[1];
+  function markDaily() {
+    const b = document.querySelector('.cg-modes [data-cg=day]'); if (!b || !GID) return;
+    b.classList.toggle('cg-ok', !!doneOn(day())[GID]);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markDaily); else markDaily();
+  addEventListener('cogito:win', markDaily);
 
   /* ---------- Mode Niveaux : 100 niveaux fixes par jeu, difficulté croissante ----------
      Progression : localStorage 'cogito.lv.<jeu>' = { d: { "n": étoiles (1 à 3) }, c: dernier niveau ouvert }.
@@ -246,7 +278,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
         }
         h += '</div>';
       }
-      w.innerHTML = `<div><header><div><b>${o.title || 'Niveaux'}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb}%"></i></div><div class="sc">${h}</div></div>`;
+      w.innerHTML = `<div><header><div><b>Niveaux · ${(window.Cogito && Cogito.NAMES[g]) || g}</b> <span>${nb}/${N} réussis</span></div><button class="x" aria-label="Fermer">✕</button></header><div class="bar"><i style="width:${nb}%"></i></div><div class="sc">${h}</div></div>`;
       const close = () => { document.removeEventListener('keydown', onKey); w.remove(); o.onClose && o.onClose() };
       const onKey = e => { if (e.key === 'Escape') close() };
       document.addEventListener('keydown', onKey);
@@ -258,7 +290,19 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       document.body.appendChild(w);
       const t = w.querySelector(`button[data-n="${Math.min(c, u)}"]`); if (t) t.scrollIntoView({ block: 'center' });
     }
-    return { N, get, stars, count, unlocked, cur, setCur, done, pick };
+    /* Barre de niveau commune, sous les onglets : ‹ [Niveau 12/100 · 6×6 · ★★] › — même place et même aspect partout.
+       el : conteneur (vidé et rempli) ; o : { info (texte court : taille, coups…), onPick() (ouvre le sélecteur), onGo(n) } */
+    function bar(g, el, n, o) {
+      if (!el) return; o = o || {}; el.classList.add('cg-lvbar'); el.hidden = false;
+      const s = stars(g, n), u = unlocked(g);
+      el.innerHTML = `<button class="pv" aria-label="Niveau précédent"${n <= 1 ? ' disabled' : ''}>‹</button>` +
+        `<button class="pk" aria-label="Choisir un niveau"><b>Niveau ${n}<span>/${N}</span></b>${o.info ? `<small>${o.info}</small>` : ''}${s ? `<i>${'★'.repeat(s)}</i>` : ''}<em>▾</em></button>` +
+        `<button class="nx" aria-label="Niveau suivant"${n >= u || n >= N ? ' disabled' : ''}>›</button>`;
+      el.querySelector('.pv').onclick = () => { if (n > 1) { setCur(g, n - 1); o.onGo && o.onGo(n - 1) } };
+      el.querySelector('.nx').onclick = () => { if (n < u && n < N) { setCur(g, n + 1); o.onGo && o.onGo(n + 1) } };
+      el.querySelector('.pk').onclick = () => o.onPick ? o.onPick() : pick(g, { cur: n, onPick: o.onGo });
+    }
+    return { N, get, stars, count, unlocked, cur, setCur, done, pick, bar };
   }
 })();
 

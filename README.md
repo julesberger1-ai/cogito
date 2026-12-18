@@ -5,6 +5,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 ## Pour toute l'app
 - **Défis du jour** : chaque jeu a sa grille du jour (même grille pour tout le monde) ; l'accueil indique ceux qui sont faits.
 - **Séries et statistiques** : jours consécutifs avec au moins une grille du jour résolue le jour même, parties, temps moyens et meilleurs temps par niveau.
+- **Trois modes, identiques dans tous les jeux** : onglets « Du jour · Niveaux · Libre » juste sous le titre (✓ sur « Du jour » quand la grille du jour est faite). En Niveaux, une barre unique « ‹ Niveau n/100 · taille · étoiles › » au même endroit ; en Du jour et Libre, les difficultés. Toucher « Libre » déjà actif pendant une partie demande un second toucher avant d'en lancer une nouvelle.
 - **Mode Niveaux** : dans chaque jeu, 100 niveaux fixes (les mêmes pour tous) de difficulté croissante, générés à l'avance et vérifiés (`<jeu>/levels.js`). Le niveau suivant s'ouvre quand le précédent est réussi, 1 à 3 étoiles par niveau, sélecteur par blocs de 10, progression affichée sur l'accueil (API `Cogito.levels`).
 - **Archives** : calendrier pour rejouer les grilles du jour passées (`?d=AAAAMMJJ` sur la page d'un jeu).
 - **Réglages** : thème automatique, sombre ou clair ; sons ; vibrations.
@@ -53,5 +54,5 @@ Ouvrir https://julesberger1-ai.github.io/cogito/ puis :
 1. Créer un dossier (ex. `sudoku/`) avec son `index.html`.
 2. Ajouter une ligne dans `GAMES` de `index.html` (menu).
 3. Charger `../cogito.js` dans son `<head>`, appeler `Cogito.win(...)` à la victoire et utiliser `Cogito.day()` pour la grille du jour ; ajouter ses étapes de tutoriel dans `cogito.js`.
-4. Ajouter ses 100 niveaux dans `levels.js` et le mode Niveaux via `Cogito.levels`.
+4. Ajouter ses 100 niveaux dans `levels.js` et le mode Niveaux via `Cogito.levels` : onglets `<div class="cg-modes">` (boutons `data-cg="day|lv|free"`, dans cet ordre) juste après le header, barre `Cogito.levels.bar(jeu, #cgLv, n, {info, onPick, onGo})`, étoiles de victoire `Cogito.stars(s)`.
 5. Ajouter ses fichiers à la liste `F` de `sw.js` et changer le numéro de version du cache.

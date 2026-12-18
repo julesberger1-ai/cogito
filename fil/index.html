@@ -36,17 +36,14 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 .lv button small{color:var(--mute);font-size:13px}
 .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lv button[aria-pressed=true] small{color:var(--panel2)}
-.mode{display:flex;gap:6px;margin-bottom:12px}
-.mode button{flex:1;background:transparent;border:1.5px solid var(--panel2);border-radius:12px;min-height:44px}
-.mode button[aria-pressed=true]{border-color:var(--ink)}
-.lv button#lvPick{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:7px 16px;font-weight:600}
-.lv button#lvPick small{font-size:14px}
+#wStars{margin:0 0 2px}
 </style>
 <main>
 <a id="back" href="../">‹ Cogito</a>
 <header><div><h1>Fil</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
 <div class="lv" id="lv"></div>
-<div class="mode"><button id="mDaily" aria-pressed="true">Grille du jour</button><button id="mNew" aria-pressed="false">Nouvelle grille</button><button id="mLv" aria-pressed="false">Niveaux</button></div>
 
 <style>
 #wrap{position:relative}
@@ -61,7 +58,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
 #win{position:fixed;inset:0;display:none;place-items:center;background:rgba(28,33,39,.8);z-index:9;padding:20px}
-#win div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
 #win h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 #win p{margin:4px 0 16px;color:var(--mute)}
 #win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
@@ -87,7 +84,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <p>Chaque grille a une solution unique. Moins il y a de numéros, plus c’est difficile.</p>
 </details>
 </main>
-<div id="win"><div><h2>Bravo&nbsp;!</h2><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLv" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
+<div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLv" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
 
 <script type="text/plain" id="core">
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -236,7 +233,8 @@ let lvl=store.get('fil.lvl',false)===true,LN=1,errs=0,lvl_ready=false,lv=Math.mi
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();
 const CUR=()=>LV[lv];
-function renderLv(){if(lvl){$('lv').innerHTML=`<button id="lvPick">Niveau ${LN}/100<small>${LS_N(LN)}×${LS_N(LN)} · Choisir ›</small></button>`;$('lvPick').onclick=pickLv;return}
+function renderLv(){$('cgLv').hidden=!lvl;$('lv').style.display=lvl?'none':'';
+  if(lvl){const z=LS_N(LN);Cogito.levels.bar('fil',$('cgLv'),LN,{info:z+'×'+z+(z>=8?' · murs':''),onPick:()=>withLevels(pickLv),onGo:x=>{LN=x;load()}});return}
   $('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('')}
 renderLv();
 $('lv').onclick=e=>{if(lvl)return;const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('fil.lv',lv);
@@ -244,15 +242,18 @@ $('lv').onclick=e=>{if(lvl)return;const b=e.target.closest('button');if(!b)retur
 function btns(){$('mDaily').setAttribute('aria-pressed',!lvl&&daily);$('mNew').setAttribute('aria-pressed',!lvl&&!daily);$('mLv').setAttribute('aria-pressed',lvl)}
 function setMode(d){lvl=false;store.set('fil.lvl',false);daily=d;store.set('fil.daily',d);btns();renderLv();load()}
 btns();
-$('mDaily').onclick=()=>setMode(true);$('mNew').onclick=()=>{if(lvl){lvl=false;store.set('fil.lvl',false);btns();renderLv();return setMode(false)}newGrid()};
-$('mLv').onclick=()=>{if(lvl)return;lvl=true;store.set('fil.lvl',true);btns();LN=Cogito.levels.cur('fil');renderLv();load()};
+$('mDaily').onclick=()=>{if(!lvl&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{if(lvl){lvl=false;store.set('fil.lvl',false);btns();renderLv();return setMode(false)}
+  if(daily||done||armed){clearTimeout(armed);armed=0;return newGrid()}
+  tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;if(!done)progress()},3000)};
+$('mLv').onclick=()=>{if(lvl)return withLevels(pickLv);lvl=true;store.set('fil.lvl',true);btns();LN=Cogito.levels.cur('fil');renderLv();load()};
 // ===== Mode Niveaux =====
 function LS_N(n){return n<=10?5:n<=25?6:n<=45?7:n<=70?8:n<=90?9:10}
 function withLevels(cb){if(window.LEVELS)return cb();const s=document.createElement('script');s.src='levels.js';s.onload=cb;s.onerror=()=>tip('Impossible de charger les niveaux.');document.head.appendChild(s)}
 function decode(n){const[sz,nu,wa,so]=window.LEVELS[n-1].split('|'),z=+sz,N=z*z,rd=t=>{const r=[];for(let i=0;i<t.length;i+=2)r.push(parseInt(t.substr(i,2),36));return r},ps=rd(nu),w=rd(wa),nums=new Array(N).fill(0);
   ps.forEach((c,i)=>nums[c]=i+1);const walls=[];for(let i=0;i<w.length;i+=2)walls.push([w[i],w[i+1]]);
   return{n:z,nums,k:ps.length,walls,sol:rd(so),seed:'L'+n}}
-function pickLv(){Cogito.levels.pick('fil',{title:'Niveaux · Fil',cur:LN,section:a=>{const z=LS_N(a),y=LS_N(a+9),f=q=>q+'×'+q;return(z===y?f(z):f(z)+' → '+f(y))+(y>=8?' · murs':'')},onPick:n=>{LN=n;renderLv();load()}})}
+function pickLv(){Cogito.levels.pick('fil',{cur:LN,section:a=>{const z=LS_N(a),y=LS_N(a+9),f=q=>q+'×'+q;return(z===y?f(z):f(z)+' → '+f(y))+(y>=8?' · murs':'')},onPick:n=>{LN=n;renderLv();load()}})}
 
 
 // Génération : cache local + worker (repli local)
@@ -287,7 +288,7 @@ function loadLv(){
   withLevels(()=>{P=decode(LN);$('busy').style.display='none';
     const sv=(x=>x&&x.done?null:x)(store.get(key(),null));
     path=sv&&Array.isArray(sv.path)?sv.path:[];elapsed=sv?sv.el||0:0;hints=sv?sv.h||0:0;errs=sv?sv.e||0:0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
-    if(done)tip('<b>Niveau déjà réussi.</b> Ouvrez « Niveaux » pour choisir la suite.');else progress();
+    if(done)tip('<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.');else progress();
     fit();startTimer()})
 }
 function load(){
@@ -302,7 +303,7 @@ function load(){
     P=p;P.seed=seed;
     const sv=store.get(key(),null);
     path=sv&&Array.isArray(sv.path)?sv.path:[];elapsed=sv?sv.el||0:0;hints=sv?sv.h||0:0;errs=0;done=sv?!!sv.done:false;hist=[];hl=[];hl2=[];
-    if(done)tip('<b>Grille déjà résolue.</b> Choisissez « Nouvelle grille » pour en jouer une autre.');else progress();
+    if(done)tip('<b>Grille déjà résolue.</b> Touchez « Libre » pour en jouer une autre.');else progress();
     fit();startTimer();pregen();
   });
 }
@@ -354,10 +355,11 @@ function check(){
     Cogito.win('fil',{l:'Niveau '+LN,t:elapsed,h:hints});
     try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
     $('win').querySelector('h2').textContent='Niveau '+LN+' réussi';
-    $('wTxt').innerHTML=`<span style="color:var(--acc);font-size:30px;letter-spacing:4px">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span><br>${P.n}×${P.n} en ${fmt(elapsed)}`+(LN>=100?'<br><b>Félicitations, vous avez terminé les 100 niveaux\u00a0!</b>':'');
+    $('wStars').innerHTML=Cogito.stars(st);renderLv();
+    $('wTxt').innerHTML=`${P.n}×${P.n} en ${fmt(elapsed)}`+(LN>=100?'<br><b>Félicitations, vous avez terminé les 100 niveaux\u00a0!</b>':'');
     $('wNext').textContent='Niveau suivant';$('wNext').style.display=LN>=100?'none':'';$('wLv').style.display='';
     tip('<b>Résolu !</b>');$('win').style.display='grid';draw();return}
-  $('win').querySelector('h2').textContent='Bravo\u00a0!';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wLv').style.display='none';
+  $('win').querySelector('h2').textContent='Bravo\u00a0!';$('wStars').textContent='';$('wNext').textContent='Nouvelle grille';$('wNext').style.display='';$('wLv').style.display='none';
   const bk='fil.best.'+P.n,best=store.get(bk,null),rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
   $('wTxt').textContent=`${CUR().name} ${P.n}×${P.n} résolu en ${fmt(elapsed)}`+(hints?` avec ${hints} indice${hints>1?'s':''} (le record ne compte que les grilles sans indice).`:', sans indice.')+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
   Cogito.win('fil',{daily,l:CUR().name+' '+P.n+'×'+P.n,t:elapsed,h:hints});
@@ -462,9 +464,9 @@ $('bHint').onclick=()=>{
   pushHist(old);hl2=P.sol.slice(L,to);draw();save();check();
   if(!done)tip(L?'<b>Voici quelques cases de plus.</b> Elles suivent la solution, vers le prochain numéro.':'<b>Le chemin démarre ici.</b> Prolongez-le vers le <b>2</b>.');
 };
-$('wNext').onclick=()=>{$('win').style.display='none';if(lvl){LN=Math.min(100,LN+1);Cogito.levels.setCur('fil',LN);renderLv();load()}else newGrid()};
+$('wNext').onclick=()=>{$('win').style.display='none';if(lvl){LN=Math.min(100,LN+1);Cogito.levels.setCur('fil',LN);load()}else newGrid()};
 $('wLv').onclick=()=>{$('win').style.display='none';pickLv()};
-$('wClose').onclick=()=>{$('win').style.display='none';tip(lvl?'<b>Résolu !</b> Ouvrez « Niveaux » pour la suite.':'<b>Résolu !</b> Choisissez un niveau ou « Nouvelle grille » pour rejouer.')};
+$('wClose').onclick=()=>{$('win').style.display='none';tip(lvl?'<b>Résolu !</b> Touchez › pour le niveau suivant.':'<b>Résolu !</b> Choisissez un niveau ou « Libre » pour rejouer.')};
 window.addEventListener('pagehide',()=>{if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}});
 {const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)} // chrono en pause (onglet caché ou tuto ouvert)
 
