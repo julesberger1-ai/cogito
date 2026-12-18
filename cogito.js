@@ -69,10 +69,10 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .cg-lvbar button{background:var(--panel);border:0;border-radius:12px;min-height:52px;color:var(--ink);cursor:pointer;font:inherit}
 .cg-lvbar .pv,.cg-lvbar .nx{font-size:26px;line-height:1}
 .cg-lvbar button:disabled{opacity:.3;cursor:default}
-.cg-lvbar .pk{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.15;padding:4px 8px}
-.cg-lvbar .pk b{font-size:17px;white-space:nowrap}.cg-lvbar .pk b span{color:var(--mute);font-weight:400}
-.cg-lvbar .pk small{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cg-lvbar .pk i{font-style:normal;color:var(--acc);letter-spacing:1px;font-size:14px}
+.cg-lvbar .pk{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.15;padding:4px 8px;min-width:0;overflow:hidden}
+.cg-lvbar .pk b{font-size:17px;white-space:nowrap;flex:none}.cg-lvbar .pk b span{color:var(--mute);font-weight:400}
+.cg-lvbar .pk small{color:var(--mute);font-size:14px;white-space:nowrap;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.cg-lvbar .pk i,.cg-lvbar .pk em{flex:none}.cg-lvbar .pk i{font-style:normal;color:var(--acc);letter-spacing:1px;font-size:14px}
 .cg-lvbar .pk em{font-style:normal;color:var(--mute);font-size:13px}
 .lv button{padding-left:2px!important;padding-right:2px!important;white-space:nowrap;font-size:15px}
 .cg-stars{font-size:34px;letter-spacing:4px;color:var(--acc);line-height:1.2;margin:0 0 4px}.cg-stars span{color:var(--mute)}`;
