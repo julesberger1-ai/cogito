@@ -343,7 +343,7 @@ sh.addEventListener('click',e=>{if(e.target===sh)sh.close()});
 sh.addEventListener('close',()=>{summary();renderGames();teaser()});
 
 /* ---------- Classement entre joueurs (Supabase) : course du jour, de la semaine, records ----------
-   Points : chaque défi du jour réussi sans indice rapporte (1 + 1 par joueur battu) points, multipliés par la difficulté (×1 Facile, ×2 Moyen, ×3 Difficile, ×4 Expert, ×5 Maître, ×6 Légendaire, ×2 pour les grilles uniques)
+   Points : chaque défi du jour réussi sans indice rapporte les points de sa difficulté (1 Facile, 2 Moyen, 3 Difficile, 4 Expert, 5 Maître, 6 Légendaire, 2 pour les grilles uniques), plus 1 point par joueur battu
    (vues rangs et points_jour). Les joueurs sont désignés par leur identifiant public (pid) ; ME est le mien. */
 const BD={tab:'day',day:null,wk:0,game:null,lv:{},run:0,mem:new Map()};let ME='';
 const iso=n=>`${Math.floor(n/10000)}-${String(Math.floor(n/100)%100).padStart(2,'0')}-${String(n%100).padStart(2,'0')}`;
@@ -380,8 +380,8 @@ function meCard(rows,unit,o){const i=rows.findIndex(r=>r.pid===ME);
  if(i<0)return `<div class="mec"><div class="tx"><b>${o.none}</b>${o.noneSub?`<span>${o.noneSub}</span>`:''}</div>${o.cta||''}</div>`;
  const r=rows[i],solo=rows.length===1;return `<div class="mec">${rb(r.rank)}<div class="tx"><b>${solo?'Seul en course':ord(r.rank)+' sur '+rows.length}</b><span>${solo?'Chaque joueur battu fait gagner des points.':cap(gapTxt(rows,i,unit))}</span></div>${solo?'<button class="cta inv">Inviter</button>':o.cta||''}</div>`}
 const join=()=>`<form class="join" id="bdJ"><b>Entre dans la course</b><span>Choisis un pseudo : tes résultats sans indice seront classés avec ceux des autres joueurs.</span><div><input id="bdJn" maxlength="20" placeholder="Ton pseudo" autocomplete="nickname" aria-label="Pseudo"><button>Valider</button></div></form>`;
-const RULE={day:'Un défi du jour réussi sans indice rapporte 1 point, plus 1 par joueur battu sur cette grille, multipliés par la difficulté : ×1 Facile, ×2 Moyen, ×3 Difficile, ×4 Expert, jusqu’à ×6 pour Légendaire (×2 pour le Cube et le Défi Blocs). Seule ta première réussite du jour compte (ton meilleur score pour Blocs).',
- week:'La semaine additionne les points de chaque jour, du lundi au dimanche : chaque défi du jour réussi sans indice rapporte 1 point plus 1 par joueur battu, multipliés par la difficulté (×1 Facile à ×4 Expert).',
+const RULE={day:'Un défi du jour réussi sans indice rapporte des points selon sa difficulté (1 Facile, 2 Moyen, 3 Difficile, 4 Expert, jusqu’à 6 pour Légendaire ; 2 pour le Cube et le Défi Blocs), plus 1 point par joueur battu sur cette grille. Seule ta première réussite du jour compte (ton meilleur score pour Blocs).',
+ week:'La semaine additionne les points de chaque jour, du lundi au dimanche : chaque défi du jour réussi sans indice rapporte les points de sa difficulté (1 Facile à 4 Expert), plus 1 par joueur battu.',
  rec:'Records établis sans indice. Les niveaux sont les mêmes pour tous ; en partie libre, chacun joue ses propres grilles.'};
 const foot=()=>{const p=C.board.pseudo(),n=C.board.pending();return `<p class="rule">${RULE[BD.tab]}</p><button class="inv wide">Inviter un joueur</button><p class="who" id="bdMsg" role="status"></p>`+
  (p?`<p class="who">Tu joues sous le pseudo <b>${esc(p)}</b>. <button id="bdP">Changer</button>${n?`<br>${pl(n,'résultat')} en attente d’envoi.`:''}</p>`:'')};
