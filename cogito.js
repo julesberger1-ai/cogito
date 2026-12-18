@@ -269,8 +269,10 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     } finally { sending = false }
   }
   function setPseudo(s) { const n = cleanName(s); if (n.length < 2) return false; LS.set('cogito.pseudo', n); flush(); return true }
-  async function board(q) {
-    const res = await fetch(SB + 'classement?select=game,level,day,device,player,best&' + q, { headers: { apikey: SBK } });
+  // Lecture d'une vue publique : 'classement' (meilleur résultat par jeu, niveau, jour et appareil)
+  // ou 'progression' (mode Niveaux : nombre de niveaux réussis et plus haut niveau, par jeu et appareil)
+  async function board(q, view) {
+    const res = await fetch(SB + (view || 'classement') + '?' + q, { headers: { apikey: SBK } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   }
