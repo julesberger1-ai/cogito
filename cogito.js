@@ -259,6 +259,14 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       const k = Math.ceil(n / CH);
       chunk(k, ok => { if (ok && n % CH > CH - 15 && k < N / CH) idle(() => chunk(k + 1)); cb && cb(ok) });
     }
+    const get = g => { const v = LS.get(K(g), null); return v && v.d ? v : { d: {}, c: 1 } };
+    const stars = (g, n) => get(g).d[n] || 0;
+    const count = g => Object.keys(get(g).d).length;
+    const unlocked = g => { const d = get(g).d; let u = 1; while (u < N && d[u]) u++; return u };
+    const cur = g => Math.max(1, Math.min(get(g).c || 1, unlocked(g)));
+    const setCur = (g, n) => { const v = get(g); v.c = n; LS.set(K(g), v) };
+    // Niveau réussi : garde le meilleur nombre d'étoiles ; renvoie true si c'est la première réussite
+    const done = (g, n, s) => { const v = get(g), first = !v.d[n]; v.d[n] = Math.max(v.d[n] || 0, Math.min(3, s || 1)); LS.set(K(g), v); return first };
     let cssOn = false;
     function css() {
       if (cssOn) return; cssOn = true;
