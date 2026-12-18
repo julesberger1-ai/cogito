@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<meta name="claude:search" content="Jeu de logique Sorties, dans l’esprit de Block Out : faites glisser des blocs de couleur jusqu’à la porte de leur couleur, sur le bord du plateau, sans rotation ; une porte trop étroite ne laisse pas passer un bloc trop large. Quatre niveaux (Facile, Moyen, Difficile, Expert) classés par nombre de déplacements nécessaires, grille du jour, 100 niveaux, indice, annulation, chronomètre et records. Thème sombre, pensé pour le tactile.">
+<meta name="claude:search" content="Jeu de logique Sorties, dans l’esprit de Block Out : faites glisser des blocs de couleur jusqu’à la porte de leur couleur, sur le bord du plateau, sans rotation ; une porte trop étroite ne laisse pas passer un bloc trop large. Quatre niveaux (Facile, Moyen, Difficile, Expert) classés par nombre de déplacements nécessaires, grille du jour, 1000 niveaux, indice, annulation, chronomètre et records. Thème sombre, pensé pour le tactile.">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -99,7 +99,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <li>Un bloc ne passe que si la porte est <b>assez large</b> : un bloc de 3 cases de large ne sort pas par une porte de 2. Toute la largeur du bloc doit faire face à la porte, et le chemin jusqu’au bord doit être libre.</li>
 <li>Toucher un bloc qui peut sortir le fait sortir directement. Chaque symbole rappelle une couleur.</li>
 <li>Un <b>coup</b> est un glissement d’un bloc, aussi loin qu’on veut (une sortie compte pour un coup). L’« Optimum » est le minimum, calculé par le programme : il faut au moins un coup par bloc, plus les blocs à écarter.</li>
-<li>Mode <b>Niveaux</b> : 100 niveaux fixes, du 4×4 au 7×7, de plus en plus de blocs à écarter. Étoiles : 3 à l’optimum, 2 jusqu’à 25 % de coups en plus ; un indice plafonne à 2 étoiles, plusieurs à 1.</li>
+<li>Mode <b>Niveaux</b> : 1000 niveaux fixes, du 4×4 au 7×7, de plus en plus de blocs à écarter. Étoiles : 3 à l’optimum, 2 jusqu’à 25 % de coups en plus ; un indice plafonne à 2 étoiles, plusieurs à 1.</li>
 </ul>
 <p>Difficulté (blocs à écarter avant de pouvoir tout sortir) : Facile 6×6 (1 à 2), Moyen 6×6 (3 à 4), Difficile 7×7 (5 à 6), Expert 7×7 (7 et plus).</p>
 <p>« Indice » montre le prochain coup d’une solution la plus courte depuis la position actuelle.</p>
@@ -214,14 +214,14 @@ let armed=0;$('mNew').onclick=()=>{
   if(lvm||daily||done||!hist.length||armed){clearTimeout(armed);armed=0;return lvm?setMode(false):newGrid()}
   tip('<b>Nouvelle grille ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
 
-// ===== Mode Niveaux (100 niveaux fixes, window.LEVELS = ['optimum|grille', …]) =====
+// ===== Mode Niveaux (1000 niveaux fixes, par paquets de 100, window.LEVELS = ['optimum|grille', …]) =====
 const LG='sorties';
 function lvParse(n){const q=(window.LEVELS||[])[n-1];if(!q)return null;const k=q.indexOf('|'),p=parse(q.slice(k+1));p.src=q.slice(k+1);p.opt=+q.slice(0,k);p.lvl='L';p.idx=n;return p}
 const lvSec=n=>{const a=lvParse(n),b=lvParse(n+9);return a&&b?(a.n===b.n?a.n+'×'+a.n:a.n+'×'+a.n+' à '+b.n+'×'+b.n):''};
 function lvBar(){Cogito.levels.bar(LG,$('cgLv'),lvn,{info:P?P.n+'×'+P.n+' · '+P.opt+' coups':'',onPick:openPick,onGo:goLv})}
 function setLvm(){lvm=true;daily=false;lvn=Cogito.levels.cur(LG);$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',false);$('mLev').setAttribute('aria-pressed',true);$('lv').style.display='none';$('cgLv').hidden=false;load()}
 function goLv(n){lvn=n;Cogito.levels.setCur(LG,n);load()}
-function openPick(){if(!window.LEVELS)return;if(tick){elapsed=Math.floor((Date.now()-t0)/1000);save()}Cogito.levels.pick(LG,{cur:lvn,section:lvSec,onPick:goLv,onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
+function openPick(){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);save()}Cogito.levels.pick(LG,{cur:lvn,section:lvSec,onPick:goLv,onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
 $('mLev').onclick=()=>{if(lvm)openPick();else setLvm()};
 $('wLev').onclick=()=>{$('win').style.display='none';openPick()};
 
@@ -243,10 +243,17 @@ function restore(){const sv=store.get(key(),null);
   hist=sv&&Array.isArray(sv.hist)?sv.hist:[];elapsed=sv?sv.el||0:0;done=sv?!!sv.done:false;hn=sv&&sv.hn||0}
 function load(){
   clearTimeout(winT);clearInterval(tick);$('win').style.display='none';
-  if(!window.POOL||!window.LEVELS||!pool(lv).length){$('busy').style.display='grid';return setTimeout(load,60)}
+  if(!window.POOL||!pool(lv).length){$('busy').textContent='Chargement…';$('busy').style.display='grid';return setTimeout(load,60)}
   $('busy').style.display='none';
-  if(lvm){const p=lvParse(lvn);if(!p)return;P=p;restore();build();
-    tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TIP0);stats();startTimer();lvBar();return}
+  if(lvm){const n=lvn;
+    const go=()=>{const p=lvParse(n);if(!p)return;$('busy').style.display='none';P=p;restore();build();
+      tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TIP0);stats();startTimer();lvBar()};
+    if(Cogito.levels.has(n))return go();
+    $('busy').textContent='Chargement…';$('busy').style.display='grid';
+    Cogito.levels.need(n,ok=>{if(!lvm||lvn!==n)return;
+      if(ok)return go();
+      $('busy').textContent='Niveaux indisponibles (hors ligne ?)';$('busy').style.display='grid';lvBar()});
+    return}
   const l=lv;let i;
   if(daily)i=dIdx(l);
   else{const ck='sorties.cur.'+l,s=store.get(ck,null);i=s!=null&&s<pool(l).length?s:pick(l);store.set(ck,i)}
@@ -354,7 +361,7 @@ function win(){
   if(lvm){const cap=hn===0?3:hn===1?2:1,stars=Math.min(starsOf(m,P.opt),cap),n=lvn,last=n>=Cogito.levels.N;
     Cogito.levels.done(LG,n,stars);Cogito.win('sorties',{l:'Niveau '+n,t:elapsed});lvBar();
     $('win').querySelector('h2').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(stars);
-    $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 100 niveaux\u00a0!':'');
+    $('wTxt').textContent=`${m} coup${m>1?'s':''} pour ${P.opt} au mieux`+(hn?`, ${hn} indice${hn>1?'s':''}`:'')+`. Temps\u00a0: ${fmt(elapsed)}.`+(last?' Félicitations, vous avez terminé les 1000 niveaux\u00a0!':'');
     $('wNext').style.display=last?'none':'';$('wNext').textContent='Niveau suivant';$('wLev').style.display=''}
   else{
     $('wLev').style.display='none';$('win').querySelector('h2').textContent='Bravo\u00a0!';$('wNext').style.display='';$('wNext').textContent='Nouvelle grille';
