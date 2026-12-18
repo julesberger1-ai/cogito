@@ -54,7 +54,7 @@ a.tile:active{transform:scale(.98)}
 @media (max-width:359px){main{padding-left:12px!important;padding-right:12px!important}a.tile{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px}.tile svg{width:44px;height:44px}.tile .dj{left:38px;top:3px}.tile h2{font-size:16px}.tile .pg{font-size:12px}.nav button{font-size:14px}.today{padding:12px}.today b{font-size:20px}.today span{font-size:13px}.go a{padding:6px 10px}}
 html[data-theme=light] a.tile{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .sh .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
 .nav button,.sh button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:46px;cursor:pointer}
 dialog.sh{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;font:16px/1.5 var(--font)}
 dialog.sh::backdrop{background:rgba(10,12,15,.6)}
@@ -82,6 +82,7 @@ dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 .cal button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--ok)}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
 .mnav button{width:48px}
+.sh table.bd{margin:2px 0 4px}.sh table.bd td{padding:6px 4px;border-bottom:1px solid var(--line)}.sh table.bd td:first-child{width:34px;color:var(--mute)}.sh table.bd td:last-child{text-align:right;white-space:nowrap}.sh table.bd tr.me td{color:var(--acc);font-weight:600}.sh .bdl{margin:8px 0 0;font-size:14px}.sh h4.bdh{font-size:16px;margin:14px 0 2px}.bdsel{width:100%;min-height:46px;font:inherit;color:var(--ink);background:var(--panel2);border:0;border-radius:14px;padding:0 12px;margin:6px 0 4px}
 .dl a{display:flex;justify-content:space-between;align-items:center;min-height:46px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -92,7 +93,7 @@ dialog.sh::backdrop{background:rgba(10,12,15,.6)}
 <p class="sub">Casse-tête logiques et jeux de réflexion.</p>
 <div class="today" id="today"></div>
 <div class="go" id="go"></div>
-<div class="nav"><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
+<div class="nav"><button data-s="board">Classement</button><button data-s="stats">Statistiques</button><button data-s="arch">Archives</button><button data-s="set">Réglages</button></div>
 <div class="g" id="list"></div>
 </main>
 <dialog class="sh" id="sheet"><div class="in" id="shIn"></div></dialog>
@@ -217,6 +218,40 @@ function open(title,html,after){inn.innerHTML=`<div class="top"><h3>${title}</h3
 sh.addEventListener('click',e=>{if(e.target===sh)sh.close()});
 sh.addEventListener('close',()=>{summary();renderGames()});
 
+/* Classement partagé : grilles du jour et records (Supabase) */
+let bdTab='day',bdGame=null,bdDay=null;
+function board(){const B=C.board,me=B.device(),T=C.realToday();if(!bdDay)bdDay=T;
+ const iso=n=>`${Math.floor(n/10000)}-${String(Math.floor(n/100)%100).padStart(2,'0')}-${String(n%100).padStart(2,'0')}`;
+ const val=(g,v)=>g==='blocs'?v.toLocaleString('fr-FR')+' pts':C.fmt(v);
+ const lvKey=l=>{const m=/^Niveau (\d+)$/.exec(l);return m?[1,+m[1]]:[0,l]};
+ const lvSort=(a,b)=>{const x=lvKey(a),y=lvKey(b);return x[0]-y[0]||(x[0]?x[1]-y[1]:String(x[1]).localeCompare(String(y[1]),'fr',{numeric:true}))};
+ const table=(g,rows,top)=>{rows.sort((a,b)=>g==='blocs'?b.best-a.best:a.best-b.best);
+  let mine=rows.findIndex(r=>r.device===me),shown=rows.slice(0,top);
+  let h='<table class="bd">'+shown.map((r,i)=>`<tr${r.device===me?' class="me"':''}><td>${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td>${esc(r.player)}</td><td>${val(g,r.best)}</td></tr>`).join('');
+  if(mine>=top)h+=`<tr class="me"><td>${mine+1}</td><td>${esc(rows[mine].player)}</td><td>${val(g,rows[mine].best)}</td></tr>`;
+  return h+'</table>'};
+ const p=B.pseudo(),pend=B.pending();
+ const head=`<div class="row" style="padding-top:0"><span>Pseudo<br><span class="mute">${p?esc(p):'Pas encore choisi'}${pend&&p?' · '+pend+' score'+(pend>1?'s':'')+' en attente d’envoi':''}</span></span><button id="bdP" style="padding:0 14px">${p?'Modifier':'Choisir'}</button></div>
+<div class="seg" id="bdT"><button data-t="day" aria-pressed="${bdTab==='day'}">Du jour</button><button data-t="rec" aria-pressed="${bdTab==='rec'}">Records</button></div>`;
+ let sub='';
+ if(bdTab==='day')sub=`<div class="mnav"><button id="bdPrev" aria-label="Jour précédent">‹</button><b>${bdDay===T?'Aujourd’hui':C.label(bdDay)}</b><button id="bdNext" aria-label="Jour suivant"${bdDay>=T?' disabled':''}>›</button></div>`;
+ else{if(!bdGame)bdGame=G[0][0];sub=`<select id="bdG" class="bdsel">${G.map(([id,n])=>`<option value="${id}"${id===bdGame?' selected':''}>${n}</option>`).join('')}</select>`}
+ open('Classement',head+sub+'<div id="bdL"><p class="mute">Chargement…</p></div><p class="mute" style="margin-top:14px">Seules les parties gagnées sans indice comptent, et les grilles du jour seulement le jour même. Temps pour tous les jeux, score pour Blocs.</p>',()=>{
+  $('bdP').onclick=()=>{const n=prompt('Ton pseudo (2 à 20 caractères) :',p||'');if(n==null)return;if(!B.setPseudo(n))alert('Le pseudo doit faire 2 à 20 caractères.');board()};
+  $('bdT').onclick=e=>{const b=e.target.closest('button');if(!b)return;bdTab=b.dataset.t;board()};
+  if($('bdPrev')){$('bdPrev').onclick=()=>{bdDay=C.shift(bdDay,-1);board()};$('bdNext').onclick=()=>{if(bdDay<T){bdDay=C.shift(bdDay,1);board()}}}
+  if($('bdG'))$('bdG').onchange=e=>{bdGame=e.target.value;board()};
+  const L=$('bdL'),q=bdTab==='day'?'day=eq.'+iso(bdDay):'day=is.null&game=eq.'+bdGame,key=bdTab+bdDay+bdGame;
+  B.get(q+'&limit=5000').then(rows=>{if(!L.isConnected||L.dataset.k)return;L.dataset.k=key;
+   if(!rows.length){L.innerHTML=`<p class="mute">${bdTab==='day'?'Aucun temps publié pour ce jour.':'Aucun record publié pour '+esc(C.NAMES[bdGame])+'.'}</p>`;return}
+   let h='';
+   if(bdTab==='day')G.forEach(([id,name])=>{const R=rows.filter(r=>r.game===id||(id==='rois'&&r.game==='rois2'));if(!R.length)return;
+    const lv=[...new Set(R.map(r=>r.level))].sort(lvSort);
+    h+=`<h4>${name}</h4>`+lv.map(l=>(lv.length>1?`<p class="mute bdl">${esc(l)}</p>`:`<p class="mute bdl">${esc(l)}</p>`)+table(id,R.filter(r=>r.level===l),10)).join('')});
+   else{const lv=[...new Set(rows.map(r=>r.level))].sort(lvSort);
+    h=lv.map(l=>`<h4 class="bdh">${esc(l)}</h4>`+table(bdGame,rows.filter(r=>r.level===l),5)).join('')}
+   L.innerHTML=h||'<p class="mute">Rien à afficher.</p>'}).catch(()=>{if(L.isConnected)L.innerHTML='<p class="mute">Classement indisponible : vérifie ta connexion.</p>'})})}
+
 /* Statistiques */
 function stats(){const s=C.streaks(),L=C.log();let since=null;try{since=JSON.parse(localStorage.getItem('cogito.since'))}catch(e){}
  const nl=G.reduce((a,[id])=>a+C.levels.count(id),0);
@@ -271,7 +306,7 @@ function sets(){const s=C.settings(),T=[['auto','Automatique'],['dark','Sombre']
   inn.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';C.setSetting(b.dataset.k,v);b.setAttribute('aria-checked',v);
    if(b.dataset.k==='sound'&&v)C.sfx('win',1);if(b.dataset.k==='vib'&&v)try{navigator.vibrate(20)}catch(e){}})})}
 
-document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({stats,arch,set:sets})[b.dataset.s]()};
+document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;({board,stats,arch,set:sets})[b.dataset.s]()};
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 </script>

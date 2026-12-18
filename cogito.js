@@ -229,6 +229,81 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     } catch (e) { return 0 }
     return E.length;
   }
+  /* ---------- Classement partagé (Supabase) ----------
+     Chaque partie gagnée sans indice (grille du jour du jour même, grille libre ou niveau) est envoyée avec le pseudo
+     du joueur : temps en secondes, ou score pour Blocs. File d'attente locale 'cogito.sendq' : rien n'est perdu hors ligne,
+     l'envoi reprend au prochain lancement. Identité = pseudo + identifiant aléatoire de l'appareil ('cogito.device').
+     La clé ci-dessous est la clé publique du projet (lecture du classement et ajout de scores seulement). */
+  const SB = 'https://xmtpbqousvezkalebciv.supabase.co/rest/v1/', SBK = 'sb_publishable_5RD3KP3v66TtoXeWIZ6rVA_gE7ZJIrE';
+  const iso = n => String(Math.floor(n / 10000)) + '-' + String(Math.floor(n / 100) % 100).padStart(2, '0') + '-' + String(n % 100).padStart(2, '0');
+  function device() {
+    let d = LS.get('cogito.device', null);
+    if (!d || !/^[0-9a-f-]{36}$/.test(d)) {
+      try { d = crypto.randomUUID() } catch (e) {
+        d = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16) });
+      }
+      LS.set('cogito.device', d);
+    }
+    return d;
+  }
+  const pseudo = () => LS.get('cogito.pseudo', '');
+  const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  let sending = false;
+  async function flush() {
+    const p = pseudo(), q = LS.get('cogito.sendq', []);
+    if (sending || !p || !q.length || navigator.onLine === false) return;
+    sending = true;
+    try {
+      while (true) {
+        const Q = LS.get('cogito.sendq', []); if (!Q.length) break;
+        const r = Q[0];
+        let st = 0;
+        try {
+          const res = await fetch(SB + 'scores', { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            body: JSON.stringify(Object.assign({}, r, { player: p, device: device() })) });
+          st = res.status;
+        } catch (e) { break } // hors ligne : on réessaiera
+        if (st >= 500 || st === 429) break;
+        LS.set('cogito.sendq', LS.get('cogito.sendq', []).slice(1)); // envoyé, ou refusé pour de bon (ex. grille du jour trop ancienne)
+      }
+    } finally { sending = false }
+  }
+  function setPseudo(s) { const n = cleanName(s); if (n.length < 2) return false; LS.set('cogito.pseudo', n); flush(); return true }
+  async function board(q) {
+    const res = await fetch(SB + 'classement?select=game,level,day,device,player,best&' + q, { headers: { apikey: SBK } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+  // Partie gagnée : mise en file du score (sans indice ; grille du jour seulement le jour même, pas les archives)
+  addEventListener('cogito:win', ev => {
+    const e = ev.detail; if (!e || e.h || !/^[a-z0-9]{2,12}$/.test(e.g || '')) return;
+    if (e.pd && e.pd !== realToday()) return;
+    const v = e.g === 'blocs' ? e.s : e.t;
+    if (v == null || !(v >= 0)) return;
+    const row = { game: e.g, level: String(e.l || '—').slice(0, 40), day: e.pd ? iso(e.pd) : null, value: Math.max(1, Math.round(v)) };
+    const q = LS.get('cogito.sendq', []); q.push(row); while (q.length > 200) q.shift(); LS.set('cogito.sendq', q);
+    if (pseudo()) { flush(); return }
+    askPseudo();
+  });
+  // Premier score : on propose de choisir un pseudo, dans l'écran de victoire
+  function askPseudo() {
+    const box = document.querySelector('#win>div'); if (!box || box.querySelector('.cg-bd')) return;
+    if (!document.getElementById('cgBdCss')) {
+      const s = document.createElement('style'); s.id = 'cgBdCss';
+      s.textContent = '.cg-bd{margin:10px 0 2px;padding-top:10px;border-top:1px solid var(--line);text-align:left}.cg-bd b{display:block;font-size:15px;margin-bottom:2px}.cg-bd small{display:block;color:var(--mute);font-size:13px;margin-bottom:6px}.cg-bd span{display:flex;gap:6px}.cg-bd input{flex:1;min-width:0;font:16px var(--font);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:0 10px;min-height:44px}.cg-bd input:focus{outline:none;border-color:var(--acc)}.cg-bd span{align-items:stretch}#win .cg-bd button{width:auto!important;margin:0!important;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--acc);color:var(--on-acc);font:600 15px var(--font)}';
+      document.head.appendChild(s);
+    }
+    const f = document.createElement('form'); f.className = 'cg-bd';
+    f.innerHTML = '<b>Classement entre joueurs</b><small>Choisis un pseudo pour publier tes temps et scores (2 à 20 caractères).</small><span><input maxlength="20" placeholder="Ton pseudo" autocomplete="nickname" aria-label="Pseudo"><button>Publier</button></span>';
+    f.onsubmit = ev => { ev.preventDefault(); const i = f.querySelector('input');
+      if (setPseudo(i.value)) f.innerHTML = '<small>✓ Publié sous le pseudo « ' + pseudo().replace(/</g, '&lt;') + ' ». Classement sur l’accueil.</small>';
+      else { i.focus(); i.style.borderColor = 'var(--bad)' } };
+    box.appendChild(f);
+  }
+  addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('#win button') && !ev.target.closest('.cg-bd')) document.querySelectorAll('.cg-bd').forEach(x => x.remove()) }, true);
+  addEventListener('online', flush);
+  addEventListener('load', () => setTimeout(flush, 1500));
+
   // Demande au navigateur de ne pas effacer les données de l'app quand le téléphone manque de place
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }) } catch (e) { }
 
@@ -246,6 +321,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     tint: (hex, a = .78, base = '#242b34') => { const h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16)), p = h(hex), q = h(base); return '#' + p.map((v, i) => Math.round(q[i] + (v - q[i]) * a).toString(16).padStart(2, '0')).join('') },
     levels: Levels(),
     NAMES, backup, restore,
+    board: { pseudo, setPseudo, device, get: board, flush, pending: () => LS.get('cogito.sendq', []).length },
     // Étoiles d'un niveau réussi, même présentation dans tous les jeux (écran de victoire)
     stars: s => `<div class="cg-stars" aria-label="${s} étoile${s > 1 ? 's' : ''} sur 3">${'★'.repeat(s)}<span>${'☆'.repeat(3 - s)}</span></div>`
   };
@@ -279,7 +355,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     box.appendChild(a);
   });
   // le lien ne doit pas rester sur l'écran de victoire d'une autre partie (niveau, grille libre)
-  addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('#win button')) document.querySelectorAll('.cg-next').forEach(x => x.remove()) }, true);
+  addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('#win button') && !ev.target.closest('.cg-bd')) document.querySelectorAll('.cg-next').forEach(x => x.remove()) }, true);
 
   /* ---------- Mode Niveaux : 1000 niveaux fixes par jeu, difficulté croissante ----------
      Progression : localStorage 'cogito.lv.<jeu>' = { d: { "n": étoiles (1 à 3) }, c: dernier niveau ouvert }.
