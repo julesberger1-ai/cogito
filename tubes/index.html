@@ -70,12 +70,12 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .help{margin-top:22px;color:var(--mute);font-size:16px}
 .help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 .help li{margin:4px 0}
-#win{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
-#win>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
-#win h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
-#win p{margin:4px 0 16px;color:var(--mute)}
-#win button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
-#win button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+#win,#stuck{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div,#stuck>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2,#stuck h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
+#win p,#stuck p{margin:4px 0 16px;color:var(--mute)}
+#win button,#stuck button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s2,#stuck button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -106,6 +106,8 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 </details>
 </main>
 <div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle partie</button><button class="s2" id="wClose">Admirer le plateau</button></div></div>
+
+<div id="stuck" role="dialog" aria-modal="true" aria-labelledby="sTitle"><div><h2 id="sTitle">Niveau bloqué</h2><p>Plus aucun coup n’est possible depuis cette position.</p><button id="sRestart">Recommencer</button><button class="s2" id="sUndo">Annuler le dernier coup</button></div></div>
 
 <script type="text/plain" id="core">
 // Noyau : règles, solveur (A* borné, recherche en faisceau) et explication des coups. Tubes = chaînes, du fond vers le sommet.
@@ -211,7 +213,7 @@ function pick(l){const L=pool(l),seen=new Set(store.get('tubes.seen.'+l,[])),di=
   return c[Math.floor(Math.random()*c.length)]}
 function pauseSave(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}}
 let ld=0; // jeton de chargement : une réponse tardive d’un paquet n’écrase pas un changement de niveau ou de mode
-function load(){pauseSave();clearTimeout(winT);clearInterval(tick);tick=null;$('win').style.display='none';const tok=++ld;
+function load(){pauseSave();clearTimeout(winT);clearTimeout(stuckT);$('stuck').style.display='none';clearInterval(tick);tick=null;$('win').style.display='none';const tok=++ld;
   if(!window.LEVELS||!window.POOL||!pool(lv).length){$('busy').textContent='Préparation…';$('busy').style.display='grid';return setTimeout(()=>{if(tok===ld)load()},60)}
   if(LM){const n=Cogito.levels.cur(G);
     if(!Cogito.levels.has(n)){ // paquet de 100 niveaux à charger
@@ -274,7 +276,12 @@ function tap(i){if(done||!P)return;
     sel=S[i]&&!full(S[i])?i:-1;draw();return}
   hist.push([sel,i,k]);S=doMove(S,sel,i,k);anim={j:i,k};if(full(S[i])&&!isWon(S))fin=i;sel=-1;hint=null;draw();vib();afterMove()}
 function afterMove(){stats();save();tip(TIP0);if(isWon(S))return win();blocked()}
-function blocked(){if(!done&&!canMove(S))tip('<b>Plus aucun coup possible.</b> Touchez « Annuler » pour revenir en arrière.')}
+let stuckT=0;
+function blocked(){clearTimeout(stuckT);$('stuck').style.display='none';if(done||!P||canMove(S))return;
+  tip('<b>Plus aucun coup possible.</b> Touchez « Recommencer » ou « Annuler » pour revenir en arrière.');
+  const pw=P;stuckT=setTimeout(()=>{if(P===pw&&!done&&!canMove(S))$('stuck').style.display='grid'},450)}
+$('sRestart').onclick=()=>{$('stuck').style.display='none';$('bClear').click()};
+$('sUndo').onclick=()=>{$('stuck').style.display='none';$('bUndo').click()};
 let downI=-1;
 $('board').addEventListener('pointerdown',e=>{const t=e.target.closest('.tube');downI=t?+t.dataset.i:-1});
 $('board').addEventListener('pointerup',e=>{const t=e.target.closest('.tube'),i=t?+t.dataset.i:-1;if(i<0||i!==downI)return;downI=-1;tap(i)});
@@ -284,7 +291,7 @@ $('bUndo').onclick=()=>{if(done)return;sel=-1;hint=null;
   else if(bak){S=bak.S;hist=bak.hist;bak=null;draw();stats();save();tip(TIP0)}else draw()};
 $('bClear').onclick=()=>{
   if(done&&LM&&P){clearTimeout(winT);$('win').style.display='none';done=false;bak=null;S=P.T.slice();hist=[];hints=0;elapsed=0;sel=-1;hint=null;draw();stats();save();startTimer();tip('Niveau relancé. Vos étoiles déjà gagnées sont conservées.');return}
-  if(done||!hist.length)return;bak={S,hist};S=P.T.slice();hist=[];sel=-1;hint=null;draw();stats();save();tip('Plateau remis au départ. « Annuler » le rétablit.')};
+  if(done||!hist.length)return;bak={S,hist};S=P.T.slice();hist=[];sel=-1;hint=null;draw();stats();save();tip('Plateau remis au départ. « Annuler » le rétablit.');clearTimeout(stuckT);$('stuck').style.display='none'};
 
 // ---- Indice : meilleur coup trouvé depuis la position actuelle, avec une phrase d’explication ----
 function findMove(T){if(!canMove(T))return{dead:true};
