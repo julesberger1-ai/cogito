@@ -221,6 +221,7 @@ const E=new Function(document.getElementById('core').textContent+';return{rng,ge
 const LVS=[{name:'Facile'},{name:'Moyen'},{name:'Difficile'},{name:'Expert'}],G='sudoku',$=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let lv=Math.min(store.get('sudoku.lv',0),3),daily=store.get('sudoku.daily',true)!==false,LM=store.get('sudoku.lm',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 let P=null,st=[],nt=[],hist=[],hints=0,t0=0,elapsed=0,tick=null,done=false,sel=-1,notes=false,lockD=0,hl=[],hl2=[],hdl=[],lastHint=null,hintSig=null,vk=[],ck=[],popI=-1;
 const DATE=Cogito.dateLabel(),TIP0='Touchez une case, puis un chiffre. Appui long sur un chiffre : il reste actif.';
 $('date').textContent=DATE;

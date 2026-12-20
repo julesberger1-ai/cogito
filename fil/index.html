@@ -231,6 +231,7 @@ const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)
 const TIP0='Tracez un chemin depuis le <b>1</b> : passez par les numéros dans l’ordre et remplissez toute la grille.';
 
 let lvl=store.get('fil.lvl',false)===true,LN=1,errs=0,lvl_ready=false,lv=Math.min(Math.max(store.get('fil.lv',0),0),LV.length-1),daily=store.get('fil.daily',true)!==false,P=null,hints=0,path=[],hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],drag=false,snap=null;
+if(daily&&!lvl)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();

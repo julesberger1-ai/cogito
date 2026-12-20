@@ -209,6 +209,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o
 const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 
 let lvm=false,hn=0,lvn=1,lv=Math.min(Math.max(store.get('sorties.lv',0),0),LV.length-1),daily=true,P=null,pos=[],hist=[],elapsed=0,t0=0,tick=null,done=false,drag=null,els=[],winT=0;
+if(daily&&!lvm)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 
 $('date').textContent=Cogito.dateLabel();
 function renderLv(){$('lv').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.r}</small></button>`).join('')}

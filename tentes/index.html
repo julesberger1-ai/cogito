@@ -198,6 +198,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const G='tentes',TIP0='Touchez une case : herbe, puis tente. Glissez pour poser de l’herbe.',FAIL='Ces niveaux n’ont pas pu être chargés : vérifiez la connexion, puis réessayez.';
 let lv=Math.min(Math.max(store.get('tentes.lv',0),0),3),daily=store.get('tentes.daily',true)!==false,LM=store.get('tentes.lm',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 // V : une valeur par case (0 inconnue, 1 herbe, 2 tente, 3 arbre) ; hl : mise en évidence d’un indice {ring, zone, x} ; chk : cases fausses signalées par « Vérifier »
 let hints=0,P=null,V=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl={ring:[],zone:[],x:[]},chk=new Set(),lid=0,winT=0,shown=[],dr=null;
 $('date').textContent=Cogito.dateLabel();

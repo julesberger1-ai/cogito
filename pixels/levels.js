@@ -1,4 +1,4 @@
-/* 1000 niveaux fixes de Pixels [taille, nom, solution], par paquets de 100 (levels.js = 1–100, lv/2.js … lv/10.js = 101–1000, chargés à la demande). Difficulté croissante régulière : effort de résolution estimé (étapes de logique des lignes pondérées par leur difficulté) en progression géométrique de 12 à 440 sur 1–100 (une taille par palier de 5×5 à 15×15), puis de 440 à 650 sur 101–1000 en 15×15 (maximum du mode Libre). Tous à solution unique, résolubles ligne par ligne. */
+/* 1000 niveaux fixes de Pixels [taille, nom, solution], par paquets de 100 (levels.js = 1–100, lv/2.js … lv/10.js = 101–1000, chargés à la demande). Difficulté croissante régulière : effort de résolution estimé (étapes de logique des lignes pondérées par leur difficulté) en progression géométrique de 12 à 440 sur 1–100 (une taille par palier de 5×5 à 15×15), puis de 440 à 800 sur 101–1000 (grilles de 17×17 à 20×20, 20×20 en fin de parcours ; 35 familles de motifs, générées par tools/pixels/gen.mjs). Tous à solution unique, résolubles ligne par ligne. */
 Cogito.levels.add(1,[
 [5,"un sablier","#####.###...#...###.#####"],
 [5,"un kaléidoscope","#.#.#.#.#.##.##.#.#.#.#.#"],

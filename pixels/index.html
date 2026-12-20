@@ -87,7 +87,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 <p><b>Indice</b> : il choisit une ligne ou une colonne, la surligne, entoure une case forcée et explique la déduction en une phrase ; la case est posée pour vous (pleine, ou vide avec une croix). Si une case posée est fausse, l’indice vous la signale d’abord. <b>Vérifier</b> entoure en rouge les cases fausses sans rien corriger.</p>
 <p>Grandes grilles : <b>Loupe</b> agrandit la grille ; écartez ou pincez deux doigts pour zoomer, glissez à deux doigts pour vous déplacer. Les nombres restent visibles sur les bords.</p>
 <p>Chaque grille cache un motif (mosaïque, vagues, damier, spirale…) et a une solution unique, trouvable par la logique seule, sans deviner : examinez une ligne à la fois et déduisez les cases forcées.</p>
-<p><b>Niveaux</b> : 1000 grilles fixes, de plus en plus difficiles (de 5×5 à 15×15) : dessins et motifs variés. Réussissez un niveau pour ouvrir le suivant. Étoiles : ★★★ sans indice ni erreur signalée, ★★ avec 1 ou 2 aides (indice ou vérification qui révèle une erreur), ★ au-delà.</p>
+<p><b>Niveaux</b> : 1000 grilles fixes, de plus en plus difficiles et de plus en plus grandes (de 5×5 à 20×20) : dessins et motifs variés (villes, fleurs, rosaces, labyrinthes, spirales…). Réussissez un niveau pour ouvrir le suivant. Étoiles : ★★★ sans indice ni erreur signalée, ★★ avec 1 ou 2 aides (indice ou vérification qui révèle une erreur), ★ au-delà.</p>
 </details>
 </main>
 <div id="win"><div><h2>Bravo&nbsp;!</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle grille</button><button class="s" id="wLv" style="display:none">Niveaux</button><button class="s" id="wClose">Admirer la grille</button></div></div>
@@ -234,6 +234,7 @@ const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)
 const TIP0='Touchez pour <b>remplir</b>, glissez pour peindre une ligne. <b>Vide (croix)</b> ou appui long : bloquer une case vide.';
 
 let lv=Math.min(Math.max(store.get('pixels.lv',0),0),LV.length-1),daily=true,lvm=false,lvl=1,aid=0,P=null,st=[],hist=[],elapsed=0,t0=0,tick=null,done=false;
+if(daily&&!lvm)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 let xmode=false,cur=-1,hl=-1,hlLine=null,hs=new Set(),bad=new Set(),G=null,V={z:1,ox:0,oy:0};
 const pop=new Map(),flash=new Map();let lastSat=null,winT=0,raf=0;
 const motionOK=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);

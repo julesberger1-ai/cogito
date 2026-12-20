@@ -178,6 +178,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 let lv=Math.min(Math.max(store.get('soleils.lv',0),0),LVS.length-1),daily=store.get('soleils.daily',true)!==false,LM=store.get('soleils.lm',false)===true,hints=0,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],hl2=[],shown=[];
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 function today(){return Cogito.day()}
 const DATE=Cogito.dateLabel(),G='soleils',TIP0='Touchez une case : un rond, puis un carré, puis vide.';
 $('date').textContent=DATE;

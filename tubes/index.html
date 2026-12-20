@@ -177,6 +177,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const G='tubes',TIP0='Touchez un tube, puis un autre pour y verser les doses du dessus. Chaque tube doit finir vide ou d’une seule couleur.';
 let lv=Math.min(store.get('tubes.lv',0),LVS.length-1),daily=store.get('tubes.daily',true)!==false,LM=store.get('tubes.lm',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 let fin=-1,P=null,S=[],hist=[],bak=null,hints=0,t0=0,elapsed=0,tick=null,done=false,sel=-1,hint=null,winT=0,anim=null;
 $('date').textContent=Cogito.dateLabel();
 function tip(h){$('tip').innerHTML=h}

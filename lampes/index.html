@@ -175,6 +175,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const G='lampes',TIP0='Touchez une case : ampoule, puis croix, puis vide.',BAD='Ces niveaux n’ont pas pu être chargés : vérifiez la connexion, puis réessayez.';
 let lv=Math.min(store.get('lampes.lv',0),3),daily=store.get('lampes.daily',true)!==false,LM=store.get('lampes.lm',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 let hints=0,P=null,V=null,hist=[],t0=0,elapsed=0,tick=null,done=false,hl=null,chk=new Set(),drag=null,LT=0,Lc=null;
 $('date').textContent=Cogito.dateLabel();
 $('nLv').textContent=String(Cogito.levels.N).replace(/(\d)(?=(\d{3})+$)/g,'$1\u202f');

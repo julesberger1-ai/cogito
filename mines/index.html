@@ -196,6 +196,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const G='mines',TIP0='Touchez une case pour la révéler. Un chiffre compte les mines qui touchent la case, diagonales comprises.',PEN=30;
 let lv=Math.min(store.get('mines.lv',0),3),daily=store.get('mines.daily',true)!==false,LM=store.get('mines.lm',false)===true,flagMode=store.get('mines.flag',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 // P : partie en cours {g,n,M,O,key,…} ; S : état des cases (0 cachée, 1 découverte, 2 drapeau, 3 mine révélée par erreur)
 let P=null,S=null,hints=0,err=0,hist=[],t0=0,elapsed=0,tick=null,done=false,hl={c:[],z:[],s:[],m:[],w:[]},drag=null,loadTok=0,winT=0;
 $('date').textContent=Cogito.dateLabel();

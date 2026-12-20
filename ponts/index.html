@@ -205,6 +205,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const G='ponts',TIP0='Glissez d’une île vers sa voisine pour tracer un pont.';
 let lv=Math.min(store.get('ponts.lv',0),3),daily=store.get('ponts.daily',true)!==false,LM=store.get('ponts.lm',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 let hints=0,P=null,V=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl={isl:[],ed:[],no:[]},chk=new Set(),flash=new Set(),sel=-1,drag=null;
 $('date').textContent=Cogito.dateLabel();
 const tip=h=>{$('tip').innerHTML=h};

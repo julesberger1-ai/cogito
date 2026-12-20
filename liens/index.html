@@ -241,6 +241,7 @@ const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)
 const TIP0='Reliez chaque point à son jumeau, sans croiser les liens, et remplissez toutes les cases.';
 
 let lv=Math.min(Math.max(store.get('liens.lv',0),0),LV.length-1),daily=store.get('liens.daily',true)!==false,lvl=store.get('liens.lvl',false)===true,errs=0,P=null,hints=0,paths=[],dotC=null,hist=[],elapsed=0,t0=0,tick=null,done=false,hl=[],hl2=[],hl3=[],drag=false,snap=null,cur=-1;
+if(daily&&!lvl)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();

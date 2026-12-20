@@ -233,6 +233,7 @@ const E=new Function(document.getElementById('core').textContent+';return{rng,so
 const LVS=[{name:'Facile',n:6},{name:'Moyen',n:7},{name:'Difficile',n:9},{name:'Expert',n:10}],G='sommes',$=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let lv=Math.min(store.get('sommes.lv',0),3),daily=store.get('sommes.daily',true)!==false,LM=store.get('sommes.lm',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
 let P=null,st=[],nt=[],hist=[],hints=0,t0=0,elapsed=0,tick=null,done=false,sel=-1,notes=false,hl=[],hl2=[],hk=[],lastHint=null,vk=[],ck=[],popI=-1,seq=0;
 const DATE=Cogito.dateLabel(),TIP0='Touchez une case blanche, puis un chiffre. Les combinaisons possibles s’affichent ici.';
 $('date').textContent=DATE;

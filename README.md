@@ -52,7 +52,7 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
   - Mode Niveaux : 1000 niveaux de 5×5 à 11×11, moins de numéros et plus de murs au fil des niveaux
 - **Pixels** : nonogramme (Picross) — noircir les cases d'après les indices des lignes et colonnes pour révéler un dessin.
   - Facile 7×7, Moyen 10×10, Difficile 12×12, Expert 15×15 : difficulté calibrée par l'effort de résolution estimé (≈ ×2 d'un palier au suivant)
-  - Mode Niveaux : 1000 grilles de 5×5 à 15×15 (une taille par palier, 15×15 à partir du 100), effort de résolution en hausse régulière d'un niveau à l'autre
+  - Mode Niveaux : 1000 grilles de 5×5 à 20×20 (une taille par palier jusqu'au 100, puis 17×17 à 20×20, 35 familles de motifs : `tools/pixels/gen.mjs`), effort de résolution en hausse régulière d'un niveau à l'autre
   - Motifs variés (constellations, mosaïques, reflets, damiers…), tous vérifiés : solution unique trouvable ligne par ligne sans deviner
   - Marquage ×, grille du jour, indices, chronomètre et records
 - **Parking** : dans l'esprit de Rush Hour — faire glisser voitures et camions pour faire sortir la voiture rouge.

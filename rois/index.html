@@ -499,14 +499,15 @@ $('date').textContent=Cogito.dateLabel();
 
 const PF=()=>K>1?'rois2.':'rois.';
 const CUR=()=>LVS[K][lv];
-function renderLv(){lv=Math.min(Math.max(store.get(PF()+'lv',0),0),LVS[K].length-1);
+let lv2=daily&&!lvMode; // le défi du jour s'ouvre toujours sur la deuxième difficulté (tant qu'on n'en choisit pas une autre)
+function renderLv(){lv=lv2&&daily&&!lvMode?Math.min(1,LVS[K].length-1):Math.min(Math.max(store.get(PF()+'lv',0),0),LVS[K].length-1);
   $('lv').style.gridTemplateColumns=`repeat(${LVS[K].length},minmax(0,1fr))`;
   $('lv').innerHTML=LVS[K].map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('');
   [...$('kSel').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===K));
   $('rule1').textContent=K>1?'Deux rois par ligne et par colonne.':'Un seul roi par ligne et par colonne.';
   $('rule2').textContent=K>1?'Deux rois par zone de couleur.':'Un seul roi par zone de couleur.'}
 renderLv();
-$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set(PF()+'lv',lv);
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv2=false;lv=+b.dataset.i;store.set(PF()+'lv',lv);
   [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
 $('kSel').onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.k===K)return;K=+b.dataset.k;store.set('rois.k',K);renderLv();load()};
 function setMode(d){lvMode=false;store.set('rois.lvmode',false);applyMode();daily=d;store.set('rois.daily',d);$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
