@@ -208,11 +208,11 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   }
 
   // Jeux, dans l'ordre de l'accueil
-  const NAMES = { rois: 'Rois', cube: 'Cube', blocs: 'Blocs', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties', sudoku: 'Sudoku', ponts: 'Ponts', tubes: 'Tubes', lampes: 'Lampes', tentes: 'Tentes', mines: 'Mines', sommes: 'Sommes', caisses: 'Caisses' };
+  const NAMES = { rois: 'Rois', rois2: 'Deux rois', cube: 'Cube', blocs: 'Blocs', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties', sudoku: 'Sudoku', ponts: 'Ponts', tubes: 'Tubes', lampes: 'Lampes', tentes: 'Tentes', mines: 'Mines', sommes: 'Sommes', caisses: 'Caisses' };
 
   /* ---------- Sauvegarde de la progression (fichier) ----------
      Toutes les clés de l'app : « cogito.* » et « <jeu>.* » (les autres clés du même site ne sont pas touchées). */
-  const OWN = new RegExp('^(cogito|rois2|' + Object.keys(NAMES).join('|') + ')\\.');
+  const OWN = new RegExp('^(cogito|' + Object.keys(NAMES).join('|') + ')\\.');
   function backup() {
     const d = {};
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (OWN.test(k)) d[k] = localStorage.getItem(k) } } catch (e) { }
@@ -655,6 +655,12 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['Raisonner par zone', 'Le roi bleu bloque sa ligne, sa colonne et les cases qui le touchent. Du coup, la zone violette n’a plus qu’une case possible. Touchez-la.',
         { g: ['1120', 'b220', '1230', '3330'], L: ROIS_L, tg: [[0, 2]], put: { f: ZC[2], x: '♛' }, no: 'Pas dans la zone violette, ou bloquée par le roi bleu.', ok: 'C’est ça : quand une zone n’a plus qu’une place, le roi y va.' }],
       ['Dans le jeu', 'Un toucher pose un point (case exclue), un deuxième un roi : les cases qu’il bloque se marquent seules. Glissez pour poser plusieurs points. « Indice » explique la prochaine déduction, mais il est compté dans votre résultat.']
+    ],
+    rois2: [
+      ['Le principe', 'Placez deux rois par ligne, deux par colonne et deux par zone de couleur. Deux rois ne se touchent jamais, même en diagonale.'],
+      ['À vous', 'Cette ligne a déjà un roi. Le deuxième ne peut pas aller juste à côté de lui : il ne reste qu’une case. Touchez-la.',
+        { g: ['1a12'], L: ROIS_L, tg: [[0, 3]], put: { f: ZC[2], x: '♛' }, no: 'Non : cette case touche le roi déjà posé.', ok: 'Bravo : deux rois dans la ligne, et ils ne se touchent pas.' }],
+      ['Dans le jeu', 'Un toucher pose un point (case exclue), un deuxième un roi. Une ligne, une colonne ou une zone qui a ses deux rois se ferme seule. « Indice » explique la prochaine déduction, mais il est compté dans votre résultat. Les derniers niveaux demandent parfois de raisonner par l’absurde.']
     ],
     soleils: [
       ['Le principe', 'Remplissez la grille de ronds et de carrés : autant de chaque dans chaque ligne et chaque colonne, et jamais trois identiques côte à côte.'],

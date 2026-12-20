@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cogito">
-<meta name="claude:search" content="Jeu de logique Rois : placer un roi par ligne, par colonne et par zone de couleur, sans que deux rois se touchent, même en diagonale. Grilles générées à solution unique de 12×12 à 15×15 en quatre niveaux, plus un mode 2 rois (deux par ligne, colonne et zone) de 9×9 à 11×11, avec grille du jour, indices expliqués, annulation et chronomètre. Thème sombre et zones pastel, proche des puzzles Queens.">
+<meta name="claude:search" content="Jeu de logique Rois : placer un roi par ligne, par colonne et par zone de couleur, sans que deux rois se touchent, même en diagonale. Grilles générées à solution unique de 12×12 à 15×15 en quatre niveaux, 1000 niveaux de difficulté croissante, grille du jour, indices expliqués, annulation et chronomètre. Thème sombre et zones pastel, proche des puzzles Queens.">
 <style>
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -48,7 +48,6 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <header><div><h1>Rois</h1><div id="date"></div></div><div id="timer">0:00</div></header>
 <div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
 <div id="cgLv" hidden></div>
-<div class="mode" id="kSel"><button data-k="1" aria-pressed="true">1 roi</button><button data-k="2" aria-pressed="false">2 rois</button></div>
 <div class="lv" id="lv"></div>
 
 <style>
@@ -113,9 +112,9 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <li id="rule2">Un seul roi par zone de couleur.</li>
 <li>Deux rois ne peuvent pas se toucher, même en diagonale.</li>
 <li>« Indice » explique la prochaine déduction et entoure les cases concernées (les lignes, colonnes ou zones en cause sont en pointillés). Il compte comme une aide.</li>
-<li>Mode Niveaux : 1000 grilles fixes à difficulté croissante (de 5×5 à 15×15, avec des niveaux à 2 rois jusqu’à 11×11). Chaque niveau réussi ouvre le suivant. Étoiles : 3★ sans indice ni erreur signalée par « Vérifier », 2★ avec 1 ou 2 aides, 1★ au-delà.</li>
+<li>Mode Niveaux : 1000 grilles fixes à difficulté croissante (de 5×5 à 15×15). Chaque niveau réussi ouvre le suivant. Étoiles : 3★ sans indice ni erreur signalée par « Vérifier », 2★ avec 1 ou 2 aides, 1★ au-delà.</li>
 </ul>
-<p>En mode 2 rois, chaque ligne, colonne et zone en contient exactement deux, toujours sans contact. Au niveau Légendaire 11×11, il faut parfois raisonner par l’absurde : supposer un roi et constater l’impasse.</p>
+<p>Pour deux rois par ligne, colonne et zone, voir le jeu « Deux rois » sur l’accueil.</p>
 <p>Chaque grille a une solution unique, trouvable par la logique. Plus le niveau monte, plus la grille est grande et plus les déductions demandées sont avancées : au niveau Légendaire, il faut repérer des groupes de trois ou quatre zones enfermées dans autant de lignes ou de colonnes.</p>
 </details>
 </main>
@@ -492,7 +491,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);if(!v)return d;const o=JSON.parse(v);return d!=null&&(typeof o!==typeof d||Array.isArray(o)!==Array.isArray(d))?d:o}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const sget=(k,f)=>{const v=store.get(k,null);return v&&typeof v==='object'&&f(v)?v:null};
 
-let lvMode=store.get('rois.lvmode',false)===true,ln=1,errs=0,hints=0,hl2=[],K=store.get('rois.k',1)===2?2:1,shown=[],lv=0,daily=store.get('rois.daily',true)!==false,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],worker=null;
+let lvMode=store.get('rois.lvmode',false)===true,ln=1,errs=0,hints=0,hl2=[],K=1,shown=[],lv=0,daily=store.get('rois.daily',true)!==false,P=null,st=[],hist=[],t0=0,elapsed=0,tick=null,done=false,hl=[],worker=null;
 
 function today(){return Cogito.day()}
 $('date').textContent=Cogito.dateLabel();
@@ -503,13 +502,11 @@ let lv2=daily&&!lvMode; // le défi du jour s'ouvre toujours sur la deuxième di
 function renderLv(){lv=lv2&&daily&&!lvMode?Math.min(1,LVS[K].length-1):Math.min(Math.max(store.get(PF()+'lv',0),0),LVS[K].length-1);
   $('lv').style.gridTemplateColumns=`repeat(${LVS[K].length},minmax(0,1fr))`;
   $('lv').innerHTML=LVS[K].map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.n}×${l.n}</small></button>`).join('');
-  [...$('kSel').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===K));
   $('rule1').textContent=K>1?'Deux rois par ligne et par colonne.':'Un seul roi par ligne et par colonne.';
   $('rule2').textContent=K>1?'Deux rois par zone de couleur.':'Un seul roi par zone de couleur.'}
 renderLv();
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv2=false;lv=+b.dataset.i;store.set(PF()+'lv',lv);
   [...$('lv').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===lv));load()};
-$('kSel').onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.k===K)return;K=+b.dataset.k;store.set('rois.k',K);renderLv();load()};
 function setMode(d){lvMode=false;store.set('rois.lvmode',false);applyMode();daily=d;store.set('rois.daily',d);$('mDaily').setAttribute('aria-pressed',d);$('mNew').setAttribute('aria-pressed',!d);load()}
 if(!daily){$('mDaily').setAttribute('aria-pressed',false);$('mNew').setAttribute('aria-pressed',true)}
 $('mDaily').onclick=()=>{if(!lvMode&&daily)return;setMode(true)};
@@ -541,7 +538,7 @@ function gen(L,seed,cb,kk=K,bg=0,onProg){
   }catch(e){WK[bg]=false;local()}
 }
 const dseed=(L,k)=>today()*100+L.n+(k-1)*50;let warmed=false;
-function pregen(){if(!warmed){warmed=true;[1,2].forEach(k=>LVS[k].forEach(L=>gen(L,dseed(L,k),()=>{},k,1)))}
+function pregen(){if(!warmed){warmed=true;[K].forEach(k=>LVS[k].forEach(L=>gen(L,dseed(L,k),()=>{},k,1)))}
   const L=CUR(),nk=PF()+'next.'+L.n;let s=store.get(nk,null);
   if(!s){s=(Math.random()*1e9)|0;store.set(nk,s)}gen(L,s,()=>{},K,1)}
 
@@ -550,7 +547,7 @@ const LN=Cogito.levels.N,TXT0='Touchez une case : un point, puis un roi (les cas
 function lvInfo(n){const L=window.LEVELS[n-1];return{K:L[0],n:L[1]}}
 function lvLabel(n){const i=lvInfo(n);return `Niveau ${n}/${LN} · ${i.n}×${i.n}${i.K>1?' · 2 rois':''}`}
 function applyMode(){
-  $('kSel').style.display=$('lv').style.display=lvMode?'none':'';
+  $('lv').style.display=lvMode?'none':'';
   $('mDaily').setAttribute('aria-pressed',!lvMode&&daily);$('mNew').setAttribute('aria-pressed',!lvMode&&!daily);$('mLv').setAttribute('aria-pressed',lvMode);
   $('cgLv').hidden=!lvMode;
   if(!lvMode){$('rule1').textContent=K>1?'Deux rois par ligne et par colonne.':'Un seul roi par ligne et par colonne.';$('rule2').textContent=K>1?'Deux rois par zone de couleur.':'Un seul roi par zone de couleur.'}}
@@ -575,7 +572,7 @@ function loadLv(){
   tip(done?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant.':TXT0);
   build();draw();startTimer()}
 $('mLv').onclick=()=>{if(lvMode)withLv(pickLv);else enterLv()};
-function key(){if(P.ln)return 'rois.L.'+P.ln;return (P.K>1?'rois2.':'rois.')+'p.'+P.n+'.'+P.seed}
+function key(){if(P.ln)return 'rois.N.'+P.ln;return (P.K>1?'rois2.':'rois.')+'p.'+P.n+'.'+P.seed}
 function load(){
   if(lvMode)return loadLv();
   if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()} // garde le temps de la grille quittée

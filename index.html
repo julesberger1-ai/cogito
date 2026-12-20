@@ -183,9 +183,10 @@ div.gs .play{margin-right:24px}
 {
 // Pour ajouter un casse-tête : un dossier (ex. « sudoku/index.html ») et une ligne ici.
 const GAMES=[
- {href:'rois/',name:'Rois',desc:'Un roi par ligne, colonne et zone, sans contact. Modes 1 roi et 2 rois.',art:'rois',rec:()=>{
-   const b=[];try{for(const[p,l]of[['rois.','1 roi'],['rois2.','2 rois']])for(const n of[9,10,11,12,13,14,15]){const v=localStorage.getItem(p+'best.'+n);if(v)b.push({l,n,s:+v})}}catch(e){}
-   if(!b.length)return '';const m=b.sort((a,c)=>c.n-a.n)[0];return `Record ${m.n}×${m.n} (${m.l}) : ${Math.floor(m.s/60)}:${String(m.s%60).padStart(2,'0')}`}},
+ {href:'rois/',name:'Rois',desc:'Un roi par ligne, colonne et zone, sans contact.',art:'rois',rec:()=>{
+   try{for(const n of[15,14,13,12,11,10,9]){const v=+(localStorage.getItem('rois.best.'+n)||0);if(v)return `Record ${n}×${n} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
+ {href:'rois2/',name:'Deux rois',desc:'Deux rois par ligne, colonne et zone, toujours sans contact.',art:'rois2',rec:()=>{
+   try{for(const n of[11,10,9]){const v=+(localStorage.getItem('rois2.best.'+n)||0);if(v)return `Record ${n}×${n} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}},
  {href:'cube/',name:'Cube',desc:'Tourne le cube et fais sortir toutes les flèches, sans qu’elles se bloquent. Jusqu’à 25×25 par face.',art:'cube',rec:()=>{
    const r=[];try{
     for(const n of[25,20,15,12,9]){const t=+(localStorage.getItem(`cube.m${n}.best`)||0);if(t){r.push(`${n}×${n} en ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`);break}}}catch(e){}
@@ -221,7 +222,12 @@ const GAMES=[
  {href:'caisses/',name:'Caisses',desc:'Pousse les caisses sur les cibles, mais sans jamais pouvoir les tirer : un faux pas et c’est bloqué.',art:'caisses',rec:()=>{
    const L=['Facile','Moyen','Difficile','Expert'];try{for(let i=3;i>=0;i--){const v=+(localStorage.getItem('caisses.best.'+i)||0);if(v)return `Record ${L[i]} : ${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`}}catch(e){}return ''}}
 ];
-const ART={cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0 0 4 2 0 4z" fill="#e0a458"/></marker></defs><rect width="5" height="5" rx=".5" fill="#161a1f"/><path d="M2.5.55 4.3 1.55 2.5 2.55.7 1.55z" fill="#4a5563"/><path d="M.7 1.55 2.5 2.55V4.55L.7 3.55z" fill="#2c343e"/><path d="M2.5 2.55 4.3 1.55V3.55L2.5 4.55z" fill="#38414c"/><g fill="none" stroke="#e0a458" stroke-width=".2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"><path d="M1.75 1.85 3.05 1.15"/><path d="M1.15 2.25V3.3"/><path d="M1.95 4V3.05L1.5 2.8"/><path d="M2.95 4.05 3.85 3.55V2.7"/></g><path d="M2.5.55 4.3 1.55V3.55L2.5 4.55.7 3.55V1.55z M2.5 2.55V4.55M.7 1.55 2.5 2.55 4.3 1.55" fill="none" stroke="#161a1f" stroke-width=".08" stroke-linejoin="round"/></svg>',rois:(()=>{const C=['#b1a58e','#8494a7','#a18fa8','#8ca08e','#8aa2a4'],R=[[0,0,1,1,1],[0,2,2,1,1],[0,2,3,3,4],[0,0,3,4,4],[0,3,3,4,4]],K=[[0,1],[1,3],[2,0],[3,2],[4,4]];
+const ART={rois2:(()=>{const C=['#b1a58e','#8494a7','#a18fa8','#8ca08e','#8aa2a4','#b39486','#a8a07f','#9a93b3'],R=[[2,0,0,5,5,1,1,1],[2,0,0,0,5,3,1,1],[2,2,2,0,5,3,1,1],[7,2,2,5,5,3,1,4],[7,2,2,2,5,1,1,4],[7,6,6,2,5,1,1,4],[7,6,6,6,5,1,4,4],[6,6,6,6,6,1,4,4]],K=[[0,1],[0,3],[1,5],[1,7],[2,1],[2,3],[3,5],[3,7],[4,0],[4,2],[5,4],[5,6],[6,0],[6,2],[7,4],[7,6]];
+  let s='<svg viewBox="0 0 8 8" aria-hidden="true"><defs><clipPath id="r2"><rect width="8" height="8" rx=".7"/></clipPath></defs><g clip-path="url(#r2)">';
+  R.forEach((row,r)=>row.forEach((g,c)=>s+=`<rect x="${c}" y="${r}" width="1" height="1" fill="${C[g]}"/>`));
+  K.forEach(([r,c])=>s+=`<path transform="translate(${c+.14},${r+.16}) scale(.03)" d="M3 7.5 7.3 11 12 4l4.7 7L21 7.5 19.5 18a2.5 2.5 0 0 1-2.5 2H7a2.5 2.5 0 0 1-2.5-2z" fill="#161a1f"/>`);
+  return s+'</g><rect width="8" height="8" rx=".7" fill="none" stroke="#000" stroke-width=".18"/></svg>'})(),
+cube:'<svg viewBox="0 0 5 5" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0 0 4 2 0 4z" fill="#e0a458"/></marker></defs><rect width="5" height="5" rx=".5" fill="#161a1f"/><path d="M2.5.55 4.3 1.55 2.5 2.55.7 1.55z" fill="#4a5563"/><path d="M.7 1.55 2.5 2.55V4.55L.7 3.55z" fill="#2c343e"/><path d="M2.5 2.55 4.3 1.55V3.55L2.5 4.55z" fill="#38414c"/><g fill="none" stroke="#e0a458" stroke-width=".2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"><path d="M1.75 1.85 3.05 1.15"/><path d="M1.15 2.25V3.3"/><path d="M1.95 4V3.05L1.5 2.8"/><path d="M2.95 4.05 3.85 3.55V2.7"/></g><path d="M2.5.55 4.3 1.55V3.55L2.5 4.55.7 3.55V1.55z M2.5 2.55V4.55M.7 1.55 2.5 2.55 4.3 1.55" fill="none" stroke="#161a1f" stroke-width=".08" stroke-linejoin="round"/></svg>',rois:(()=>{const C=['#b1a58e','#8494a7','#a18fa8','#8ca08e','#8aa2a4'],R=[[0,0,1,1,1],[0,2,2,1,1],[0,2,3,3,4],[0,0,3,4,4],[0,3,3,4,4]],K=[[0,1],[1,3],[2,0],[3,2],[4,4]];
   let s='<svg viewBox="0 0 5 5" aria-hidden="true"><defs><clipPath id="r"><rect width="5" height="5" rx=".45"/></clipPath></defs><g clip-path="url(#r)">';
   R.forEach((row,r)=>row.forEach((g,c)=>s+=`<rect x="${c}" y="${r}" width="1" height="1" fill="${C[g]}"/>`));
   K.forEach(([r,c])=>s+=`<path transform="translate(${c+.18},${r+.2}) scale(.027)" d="M3 7.5 7.3 11 12 4l4.7 7L21 7.5 19.5 18a2.5 2.5 0 0 1-2.5 2H7a2.5 2.5 0 0 1-2.5-2z" fill="#161a1f"/>`);

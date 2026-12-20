@@ -27,10 +27,13 @@ Collection de casse-tête logiques, jouable dans le navigateur et installable su
 
 ## Casse-tête
 - **Rois** : un roi par ligne, par colonne et par zone de couleur, sans que deux rois se touchent (même en diagonale).
-  - Mode 1 roi : Difficile 12×12, Expert 13×13, Maître 14×14, Légendaire 15×15
-  - Mode 2 rois : Difficile 9×9, Expert 10×10, Légendaire 11×11 (raisonnement par l'absurde parfois nécessaire, toujours sans deviner)
+  - Difficile 12×12, Expert 13×13, Maître 14×14, Légendaire 15×15
   - Grilles générées à solution unique, grille du jour, indices expliqués (comptés dans le résultat ; le record ne retient que les grilles sans indice), vérification, chronomètre et records
-  - Mode Niveaux : 1000 grilles, 1 roi jusqu'à 15×15 et 2 rois jusqu'à 11×11 (part de grilles à 2 rois croissante), niveau de raisonnement puis nombre d'étapes croissants
+  - Mode Niveaux : 1000 grilles de 5×5 à 15×15 ; niveaux 1 à 62 inchangés, 63 à 1000 régénérés (taille croissante, et dans chaque taille difficulté mesurée croissante)
+- **Deux rois** : la même règle avec deux rois par ligne, par colonne et par zone (dossier `rois2/`, clés `rois2.*`).
+  - Difficile 9×9, Expert 10×10, Légendaire 11×11 (raisonnement par l'absurde parfois nécessaire, toujours sans deviner)
+  - Mode Niveaux : 1000 grilles de 8×8 à 11×11 ; pas de raisonnement par l'absurde avant le niveau 561, puis de plus en plus d'hypothèses à faire
+  - Difficulté mesurée par le solveur logique du jeu : étapes avancées pondérées (groupes de zones, hypothèses), chaque niveau vérifié à solution unique
 - **Blocs** : poser des pièces sur un plateau 8×8 pour compléter lignes et colonnes (glisser-déposer).
   - Trois pièces à la fois, combos, bonus plateau vidé, record et partie sauvegardés automatiquement
   - Défi du jour : la même suite de pièces pour tout le monde, meilleur score du jour
