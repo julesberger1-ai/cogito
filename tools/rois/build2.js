@@ -8,12 +8,14 @@ function build(blocks){const out=[];
   sel.sort((x,y)=>x.d-y.d);out.push(...sel)}
  return out}
 const lin=(a,b,x0,x1)=>i=>x0+(x1-x0)*(i-a)/(b-a);
-const RT=i=>20+32*(i-63)/(1000-63);
-const rois=build([[load('r11.jsonl'),63,120,i=>RT(i)],[load('r12.jsonl'),121,260,i=>RT(i)-3],[load('r13.jsonl'),261,460,i=>RT(i)-6],[load('r14.jsonl'),461,720,i=>RT(i)-9],[load('r15.jsonl'),721,1000,i=>RT(i)-12]]);
+const H=n=>{let P=load('r'+n+'.jsonl');if(fs.existsSync('h'+n+'.jsonl'))P=P.concat(load('h'+n+'.jsonl'));const S=new Set();return P.filter(o=>{const k=o.reg.join('');if(S.has(k))return false;S.add(k);return true})};
+const P15=H(15).sort((x,y)=>x.d-y.d).slice(-120);
+const blocks=[build([[H(11),63,120,lin(63,120,20,25)],[H(12),121,300,lin(121,300,23,32)],[H(13),301,600,lin(301,600,30,38)],[H(14),601,880,lin(601,880,33,41)]]),P15];
+const rois=[].concat(...blocks);
 const le5=f=>load(f).filter(o=>o.lvl<=5),l6=f=>load(f).filter(o=>o.lvl===6);
 const DT=i=>3+34*(i-1)/559;
 const top=(p,k)=>p.slice().sort((x,y)=>x.d-y.d).slice(-k), low=(p,k)=>p.slice().sort((x,y)=>x.d-y.d).slice(0,k);
-const deux=[].concat(build([[le5('d8.jsonl'),1,160,i=>DT(i)],[le5('d9.jsonl'),161,460,i=>DT(i)-4]]),top(le5('d10.jsonl'),100),low(l6('d10.jsonl'),180),pick(l6('d11.jsonl'),260,.35,1));
+const deux=[].concat(build([[le5('d8.jsonl'),1,160,i=>DT(i)],[le5('d9.jsonl'),161,460,i=>DT(i)-4]]),top(le5('d10.jsonl'),100),build([[l6('d10.jsonl'),561,740,lin(561,740,25,250)],[l6('d11.jsonl').concat(l6('d11b.jsonl')),741,1000,lin(741,1000,230,520)]]));
 const R1=old.slice(0,62).concat(rois.map(enc)),R2=deux.map(enc);
 console.log(R1.length,R2.length,new Set(R1.map(x=>x[2])).size,new Set(R2.map(x=>x[2])).size);
 function write(dir,L,name){fs.mkdirSync(R+dir+'/lv',{recursive:true});
