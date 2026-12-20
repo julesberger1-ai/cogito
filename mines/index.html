@@ -310,7 +310,7 @@ function open(list){const n=P.n,nb=E.NB(n),ch=[];let hit=0,st=list.slice();
     ch.push([x,0]);S[x]=1;if(!NUM[x])for(const j of nb[x])if(S[j]===0)st.push(j)}
   return{ch,hit}}
 function boom(r){if(!r.ch.length)return;
-  if(r.hit){err+=r.hit;$('bd').classList.remove('shk');void $('bd').getBoundingClientRect();$('bd').classList.add('shk');buzz([30,40,30]);
+  if(r.hit){if(LM&&Cogito.levels.fail(G))return;err+=r.hit;$('bd').classList.remove('shk');void $('bd').getBoundingClientRect();$('bd').classList.add('shk');buzz([30,40,30]);
     tip(`<b>Boum !</b> ${r.hit>1?'Ces cases étaient minées':'Cette case était minée'} : ${PEN*r.hit} secondes de pénalité et une étoile en moins. Cherchez une déduction sûre, ou touchez « Indice ».`);showTime()}
   else{hist.push(r.ch);buzz(8);tip(TIP0)}
   save();draw();check()}

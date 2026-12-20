@@ -68,6 +68,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
 .cg-lvbar[hidden]{display:none!important}
 .cg-lvbar button{background:var(--panel);border:0;border-radius:12px;min-height:52px;color:var(--ink);cursor:pointer;font:inherit}
 .cg-lvbar .pv,.cg-lvbar .nx{font-size:26px;line-height:1}
+.cg-lvbar .nx.sk{font-size:17px;font-weight:700;color:var(--acc)}.cg-lvbar .nx.x{font-size:20px}.cg-lvbar .pk small.sk{color:var(--acc)}
 .cg-lvbar button:disabled{opacity:.3;cursor:default}
 .cg-lvbar .pk{display:flex;align-items:center;justify-content:center;column-gap:8px;row-gap:1px;flex-wrap:wrap;line-height:1.15;padding:4px 8px;min-width:0;overflow:hidden}
 .cg-lvbar .pk b{font-size:17px;white-space:nowrap;flex:none}.cg-lvbar .pk b span{color:var(--mute);font-weight:400}
@@ -497,13 +498,34 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       p.catch(() => { }); return p;
     }
     const get = g => { const v = LS.get(K(g), null); return v && v.d ? v : { d: {}, c: 1 } };
+    /* Saut de 10 niveaux (« +10 », proposé sur le prochain niveau à faire) : on tente directement le premier niveau
+       de la dizaine suivante (23 → 31). v.t = { from, to } pendant la tentative. Réussi : les niveaux sautés sont
+       marqués « passés » (v.s, sans étoiles, non comptés comme réussis) et le parcours reprend après. Échoué (partie
+       perdue) ou abandonné (autre niveau choisi, ✕) : retour au niveau de départ. */
+    const front = g => { const v = get(g), d = v.d, s = v.s || {}, N = total(g); let u = 1; while (u < N && (d[u] || s[u])) u++; return u };
+    const trial = g => { const t = get(g).t; return t && t.to > front(g) ? t : null };
+    const skipTo = n => Math.floor((n - 1) / 10) * 10 + 11;
     const stars = (g, n) => get(g).d[n] || 0;
     const count = g => Object.keys(get(g).d).length;
-    const unlocked = g => { const d = get(g).d, N = total(g); let u = 1; while (u < N && d[u]) u++; return u };
+    const unlocked = g => { const t = trial(g); return t ? t.to : front(g) };
     const cur = g => Math.max(1, Math.min(Math.floor(+get(g).c) || 1, unlocked(g)));
-    const setCur = (g, n) => { const v = get(g); v.c = n; LS.set(K(g), v) };
+    const setCur = (g, n) => { const v = get(g); v.c = n; if (v.t && v.t.to !== n) delete v.t; LS.set(K(g), v) };
+    const startSkip = (g, n) => { const v = get(g), to = skipTo(n); if (to > total(g)) return 0; v.t = { from: n, to }; v.c = to; LS.set(K(g), v); return to };
+    // Partie perdue (mine, plus de place, plus de vies) : pendant un saut, retour au niveau de départ.
+    function fail(g) {
+      const t = trial(g), v = get(g); if (!t || +v.c !== t.to) return false;
+      delete v.t; v.c = t.from; LS.set(K(g), v);
+      const m = document.createElement('div'); m.className = 'cg-skipmsg'; m.setAttribute('role', 'status');
+      m.textContent = 'Saut raté : retour au niveau ' + t.from;
+      m.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:90;background:var(--acc);color:var(--on-acc);font:600 16px var(--font);padding:12px 18px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap';
+      document.body.appendChild(m); setTimeout(() => location.reload(), 2200);
+      return true;
+    }
     // Niveau réussi : garde le meilleur nombre d'étoiles ; renvoie true si c'est la première réussite
-    const done = (g, n, s) => { const v = get(g), first = !v.d[n]; v.d[n] = Math.max(v.d[n] || 0, Math.min(3, s || 1)); LS.set(K(g), v); return first };
+    const done = (g, n, s) => {
+      const v = get(g), first = !v.d[n]; v.d[n] = Math.max(v.d[n] || 0, Math.min(3, s || 1));
+      if (v.t && v.t.to === n) { v.s = v.s || {}; for (let k = v.t.from; k < n; k++) if (!v.d[k]) v.s[k] = 1; delete v.t }
+      LS.set(K(g), v); return first };
     let cssOn = false;
     function css() {
       if (cssOn) return; cssOn = true;
@@ -531,18 +553,18 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     /* Sélecteur de niveau. o : { title, cur (niveau en cours), onPick(n), section(n) → libellé du bloc de 10 niveaux commençant à n (ex. « 6×6 ») } */
     function pick(g, o) {
       o = o || {}; css();
-      const N = total(g), v = get(g), u = unlocked(g), c = o.cur || cur(g), nb = count(g);
+      const N = total(g), v = get(g), u = front(g), tr = trial(g), c = o.cur || cur(g), nb = count(g), sk = v.s || {};
       const w = document.createElement('div'); w.className = 'cg-lvp'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
       let H = Math.ceil(Math.min(c, u) / CH); // centaine affichée
-      const tabs = () => { let t = ''; for (let h = 1; h <= N / CH; h++) { const a = (h - 1) * CH + 1, lk = a > u; let ok = 0; for (let n = a; n < a + CH; n++)if (v.d[n]) ok++; t += `<button data-h="${h}" class="${h === H ? 'on' : ''}${ok === CH ? ' full' : ''}"${lk ? ' disabled' : ''}>${a}–${a + CH - 1}</button>` } return t };
+      const tabs = () => { let t = ''; for (let h = 1; h <= N / CH; h++) { const a = (h - 1) * CH + 1, lk = a > Math.max(u, tr ? tr.to : 0); let ok = 0; for (let n = a; n < a + CH; n++)if (v.d[n]) ok++; t += `<button data-h="${h}" class="${h === H ? 'on' : ''}${ok === CH ? ' full' : ''}"${lk ? ' disabled' : ''}>${a}–${a + CH - 1}</button>` } return t };
       function grid() {
         let h = ''; const A = (H - 1) * CH + 1;
         for (let a = A; a < A + CH; a += 10) {
           const lab = o.section && has(a) && has(a + 9) ? o.section(a) : '';
           h += `<h4>Niveaux ${a} à ${a + 9}${lab ? ' · ' + lab : ''}</h4><div class="g">`;
           for (let n = a; n < a + 10; n++) {
-            const s = v.d[n] || 0, locked = n > u;
-            h += `<button data-n="${n}" class="${s ? 'ok' : n === u ? 'nx' : ''}${n === c ? ' cur' : ''}" ${locked ? 'disabled aria-label="Niveau ' + n + ' verrouillé"' : 'aria-label="Niveau ' + n + (s ? ', réussi' : '') + '"'}>${n}${s ? `<small>${'★'.repeat(s)}</small>` : ''}</button>`;
+            const s = v.d[n] || 0, p = !s && sk[n], locked = n > u && !(tr && n === tr.to);
+            h += `<button data-n="${n}" class="${s || p ? 'ok' : n === u || (tr && n === tr.to) ? 'nx' : ''}${n === c ? ' cur' : ''}" ${locked ? 'disabled aria-label="Niveau ' + n + ' verrouillé"' : 'aria-label="Niveau ' + n + (s ? ', réussi' : p ? ', sauté' : '') + '"'}>${n}${s ? `<small>${'★'.repeat(s)}</small>` : p ? '<small>»</small>' : ''}</button>`;
           }
           h += '</div>';
         }
@@ -574,15 +596,23 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
     function bar(g, el, n, o) {
       const N = total(g);
       if (!el) return; o = o || {}; el.classList.add('cg-lvbar'); el.hidden = false;
-      const s = stars(g, n), u = unlocked(g);
-      el.innerHTML = `<button class="pv" aria-label="Niveau précédent"${n <= 1 ? ' disabled' : ''}>‹</button>` +
-        `<button class="pk" aria-label="Choisir un niveau"><b>Niveau ${n}<span>/${N}</span></b>${o.info ? `<small>${o.info}</small>` : ''}${s ? `<i>${'★'.repeat(s)}</i>` : ''}<em>▾</em></button>` +
-        `<button class="nx" aria-label="Niveau suivant"${n >= u || n >= N ? ' disabled' : ''}>›</button>`;
-      el.querySelector('.pv').onclick = () => { if (n > 1) { setCur(g, n - 1); o.onGo && o.onGo(n - 1) } };
-      el.querySelector('.nx').onclick = () => { if (n < u && n < N) { setCur(g, n + 1); o.onGo && o.onGo(n + 1) } };
+      const s = stars(g, n), u = unlocked(g), t = trial(g), inT = t && t.to === n, to = skipTo(n);
+      // sur le prochain niveau à faire, « › » devient « +10 » (saut) ; pendant un saut, « ✕ » l'annule
+      const canSkip = !t && !s && n === front(g) && to <= N;
+      el.innerHTML = `<button class="pv" aria-label="${inT ? 'Annuler le saut' : 'Niveau précédent'}"${n <= 1 ? ' disabled' : ''}>‹</button>` +
+        `<button class="pk" aria-label="Choisir un niveau"><b>Niveau ${n}<span>/${N}</span></b>${inT ? `<small class="sk">Saut depuis le ${t.from}</small>` : o.info ? `<small>${o.info}</small>` : ''}${s ? `<i>${'★'.repeat(s)}</i>` : ''}<em>▾</em></button>` +
+        (inT ? `<button class="nx x" aria-label="Annuler le saut, revenir au niveau ${t.from}">✕</button>`
+          : canSkip ? `<button class="nx sk" aria-label="Trop facile : sauter au niveau ${to}">+10</button>`
+          : `<button class="nx" aria-label="Niveau suivant"${n >= u || n >= N ? ' disabled' : ''}>›</button>`);
+      const back = () => { setCur(g, t.from); o.onGo && o.onGo(t.from) };
+      el.querySelector('.pv').onclick = () => { if (inT) return back(); if (n > 1) { setCur(g, n - 1); o.onGo && o.onGo(n - 1) } };
+      el.querySelector('.nx').onclick = () => {
+        if (inT) return back();
+        if (canSkip) { const k = startSkip(g, n); if (k) o.onGo && o.onGo(k); return }
+        if (n < u && n < N) { setCur(g, n + 1); o.onGo && o.onGo(n + 1) } };
       el.querySelector('.pk').onclick = () => o.onPick ? o.onPick() : pick(g, { cur: n, onPick: o.onGo });
     }
-    return { get N() { return GID ? total(GID) : MAX }, MAX, CH, total, get, stars, count, unlocked, cur, setCur, done, pick, bar, add, has, need };
+    return { get N() { return GID ? total(GID) : MAX }, MAX, CH, total, get, stars, count, unlocked, cur, setCur, done, fail, trial, pick, bar, add, has, need };
   }
 })();
 
