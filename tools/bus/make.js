@@ -68,4 +68,12 @@ function exact(L,lim){const M=new Map;let n=0;const{keyS}=X;
 const lg=p=>-Math.log10(Math.max(p,1e-4));
 // note de difficulté : surtout le joueur glouton (pièges), un peu le hasard (nombre de choix)
 const score=e=>lg(e.pg)+.5*lg(e.pr);
-module.exports={X,clearable,layout,order,queue,measure,make,exact,score,lg};
+// Mesure par tirages (grands parkings) : N parties d'un joueur glouton (prend un véhicule de la couleur de tête s'il y en a un de libre)
+// et N d'un joueur au hasard ; prog = part moyenne des véhicules sortis par le glouton avant de bloquer.
+// D = -log10(réussite glouton) + ½·(-log10(réussite hasard)) + 2·(1 - prog)
+function mc(L,N,R){let og=0,orr=0,prog=0;const tot=L.V.length;
+  for(let t=0;t<N;t++)for(const gr of [1,0]){let s=init(L),k=0;
+    for(;;){if(isWon(L,s)){gr?og++:orr++;break}if(freeSlot(s)<0)break;const f=freeList(L,s),c=L.Q[s.qi],g=f.filter(i=>L.V[i].c===c),G=gr&&g.length?g:f;s=tapV(L,s,G[R()*G.length|0]).s;k++}
+    if(gr)prog+=k/tot}
+  const l=x=>-Math.log10((x+.5)/(N+1));return{pg:og/N,pr:orr/N,prog:prog/N,D:l(og)+.5*l(orr)+2*(1-prog/N)}}
+module.exports={X,clearable,layout,order,queue,measure,make,exact,score,lg,mc};

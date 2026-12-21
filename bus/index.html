@@ -38,7 +38,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 .stat b{color:var(--ink);font-variant-numeric:tabular-nums}
 #wrap{position:relative}
 /* Plateau carré : file de passagers, gare, parking (positions calculées par draw) */
-#board{position:relative;aspect-ratio:1/1.12;background:var(--board);border-radius:16px;overflow:hidden;touch-action:manipulation}
+#board{position:relative;height:var(--bh,100vw);background:var(--board);border-radius:16px;overflow:hidden;touch-action:manipulation}
 #board>*{position:absolute}
 .pq{width:var(--pd);height:var(--pd);border-radius:50%;background:var(--c);display:grid;place-items:center}
 .pq svg{width:62%;height:62%;display:block}
@@ -86,7 +86,6 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 #win p,#stuck p{margin:4px 0 16px;color:var(--mute)}
 #win button,#stuck button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
 #win button.s2,#stuck button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
-@media (orientation:landscape) and (max-height:600px){#board{aspect-ratio:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -97,7 +96,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
 <div id="cgLv" hidden></div>
 <div class="lv" id="lv"></div>
-<div class="stat"><span>Passagers : <b id="pa">–</b></span><span>Véhicules : <b id="ve">–</b></span></div>
+<div class="stat"><span>Passagers : <b id="pa">–</b></span><span>Au parking : <b id="ve">–</b></span></div>
 <div id="wrap"><div id="board" aria-label="Parking et gare"></div><div id="busy">Préparation…</div></div>
 <div id="tip"></div>
 <div class="tools">
@@ -108,12 +107,12 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <details class="help"><summary>Règles et niveaux</summary>
 <ul>
 <li>Touchez un véhicule du parking : il sort tout droit dans le sens de sa flèche, si rien ne lui barre la route jusqu’au bord, et va se garer à la gare.</li>
-<li>La gare n’a que 4 places (3 en Expert et dans les derniers niveaux).</li>
+<li>La gare n’a que 4 places.</li>
 <li>Les passagers montent dans l’ordre de la file : celui qui est en tête (cerclé) monte dans le premier véhicule de sa couleur, de gauche à droite, qui a de la place. S’il n’y en a pas, toute la file attend.</li>
 <li>Un véhicule plein part et libère sa place : 4 passagers pour une voiture (2 cases), 6 pour un minibus (3 cases), 8 pour un bus (4 cases).</li>
 <li>But : faire monter tout le monde. Si la gare est pleine et que le passager de tête ne peut monter nulle part, la partie est bloquée.</li>
 </ul>
-<p><b>Niveaux</b> : 1\u00a0000 parkings fixes, de plus en plus difficiles (du 4×4 au 8×7, de 2 à 7 couleurs, 3 places à la gare à partir du niveau 801). Chaque niveau a été résolu par l’ordinateur. Étoiles : 3★ sans annuler ni indice, 2★ avec un ou deux retours (annulation, recommencement ou indice), 1★ au-delà.</p>
+<p><b>Niveaux</b> : 1\u00a0000 parkings fixes, de plus en plus grands et difficiles (du 5×5 avec 4 véhicules au 10×12 avec plus de 40 véhicules, de 2 à 7 couleurs). Chaque niveau a été résolu par l’ordinateur. Étoiles : 3★ sans annuler ni indice, 2★ avec un ou deux retours (annulation, recommencement ou indice), 1★ au-delà.</p>
 </details>
 </main>
 <div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle partie</button><button class="s2" id="wClose">Admirer le plateau</button></div></div>
@@ -123,18 +122,18 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <script type="text/plain" id="core">
 // Noyau de Bus : règles, embarquement et solveur. Copié tel quel dans bus/index.html (bloc <script type="text/plain" id="core">).
 // Niveau = { w, h (parking), S (places à la gare), V (véhicules {x,y,l,d,c}), Q (file de passagers, couleurs) }
-// Codage texte : "whS|xyLDc…|file" — x,y en base 36, L longueur 2-4, D sens u r d l, c couleur a-h ; file en séries « a4b2c ».
+// Codage texte : "whS|xyLDc…|file" — w,h,x,y en base 36, L longueur 2-4, D sens u r d l, c couleur a-h ; file en séries « a4b2c ».
 const CAPS=[0,0,4,6,8];             // places assises selon la longueur du véhicule
 const DX=[0,1,0,-1],DY=[-1,0,1,0];  // u r d l
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,R){for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function parseL(str){const[hd,vs,qs]=str.split('|'),L={w:+hd[0],h:+hd[1],S:+hd[2],V:[],Q:[]};
+function parseL(str){const[hd,vs,qs]=str.split('|'),L={w:parseInt(hd[0],36),h:parseInt(hd[1],36),S:+hd[2],V:[],Q:[]};
   for(let i=0;i+4<vs.length;i+=5)L.V.push({x:parseInt(vs[i],36),y:parseInt(vs[i+1],36),l:+vs[i+2],d:'urdl'.indexOf(vs[i+3]),c:vs.charCodeAt(i+4)-97});
   for(let i=0;i<qs.length;){const c=qs.charCodeAt(i++)-97;let n='';while(i<qs.length&&qs[i]>='0'&&qs[i]<='9')n+=qs[i++];for(let k=0;k<(n?+n:1);k++)L.Q.push(c)}
   return L}
 function fmtL(L){let vs='',q='';for(const v of L.V)vs+=v.x.toString(36)+v.y.toString(36)+v.l+'urdl'[v.d]+String.fromCharCode(97+v.c);
   for(let i=0;i<L.Q.length;){let j=i;while(j<L.Q.length&&L.Q[j]===L.Q[i])j++;q+=String.fromCharCode(97+L.Q[i])+(j-i>1?j-i:'');i=j}
-  return ''+L.w+L.h+L.S+'|'+vs+'|'+q}
+  return L.w.toString(36)+L.h.toString(36)+L.S+'|'+vs+'|'+q}
 const horiz=v=>v.d===1||v.d===3;
 function cellsOf(v){const o=[];for(let k=0;k<v.l;k++)o.push(horiz(v)?[v.x+k,v.y]:[v.x,v.y+k]);return o}
 function occOf(L,out){const g=new Int16Array(L.w*L.h).fill(-1);L.V.forEach((v,i)=>{if(!out[i])for(const[x,y]of cellsOf(v))g[y*L.w+x]=i});return g}
@@ -172,7 +171,7 @@ function solve(L,s0,o){o=o||{};const dead=new Set,T0=Date.now(),ms=o.ms||0,max=o
 {
 const E=new Function(document.getElementById('core').textContent+';return{CAPS,DX,DY,rng,shuffle,parseL,horiz,cellsOf,occOf,blockerOf,init,tapV,isWon,isLost,freeList,freeSlot,replay,solve}')();
 const {CAPS,DX,DY,rng,shuffle,parseL,horiz,cellsOf,occOf,blockerOf,init,tapV,isWon,isLost,freeList,freeSlot,replay,solve}=E;
-const LVS=[{name:'Facile',c:3},{name:'Moyen',c:4},{name:'Difficile',c:6},{name:'Expert',c:7}];
+const LVS=[{name:'Facile',c:4},{name:'Moyen',c:5},{name:'Difficile',c:6},{name:'Expert',c:7}];
 const COL=Cogito.PAL;
 const NOM=['ambre','bleu','vert','rose','violet','turquoise','sable','corail'],NOMF=['ambre','bleue','verte','rose','violette','turquoise','sable','corail'];
 // « la voiture bleue », « le minibus bleu », « le bus bleu »
@@ -191,7 +190,7 @@ $('date').textContent=Cogito.dateLabel();
 function tip(h){$('tip').innerHTML=h}
 const pool=l=>(window.POOL||[])[l]||[];
 const nbCoul=s=>{const q=s.split('|')[1];const c=new Set;for(let i=4;i<q.length;i+=5)c.add(q[i]);return c.size};
-const dims=s=>s[0]+'×'+s[1];
+const dims=s=>parseInt(s[0],36)+'×'+parseInt(s[1],36);
 // Variété : couleurs permutées, parking retourné (gauche-droite, haut-bas) selon une graine
 function vary(L0,seed,flip){const R=rng(seed),pm=shuffle([...Array(8).keys()],R),fx=flip&&R()<.5,fy=flip&&R()<.5;
   const V=L0.V.map(v=>{const n={...v,c:pm[v.c]};if(fx){n.x=L0.w-n.x-(horiz(v)?v.l:1);if(horiz(v))n.d=4-v.d}if(fy){n.y=L0.h-n.y-(horiz(v)?1:v.l);if(!horiz(v))n.d=2-v.d}return n});
@@ -251,17 +250,22 @@ const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showTime(){$('timer').textContent=fmt(elapsed)}
 function save(){if(P)store.set(P.key,{H:hist,el:elapsed,done,h:hints,b:backs})}
 function stats(){if(!L){$('pa').textContent='–';$('ve').textContent='–';return}
-  $('pa').textContent=(L.Q.length-S.qi)+' / '+L.Q.length;$('ve').textContent=S.out.filter(x=>!x).length+' au parking'}
+  $('pa').textContent=L.Q.length-S.qi;$('ve').textContent=S.out.filter(x=>!x).length}
 
 // ---- Rendu ----
 // géométrie : file (3 rangées) en haut, gare, puis parking
 let geo=null;
-function layout(){const b=$('board'),W=b.clientWidth,H=b.clientHeight||W;if(W<=0||!L)return null;const pad=Math.max(8,Math.round(W*.03)),iw=W-2*pad;
-  const pg=3,pd=Math.max(10,Math.min(19,Math.floor(iw/21)-pg)),per=Math.floor((iw+pg)/(pd+pg)),qH=3*(pd+pg)-pg;
-  const sg=Math.max(5,Math.round(W*.018)),sw=Math.floor((iw-(L.S-1)*sg)/L.S),sh=Math.round(Math.min(sw*.62,W*.17));
-  const top=pad,sy=top+qH+Math.round(pad*1.1),ly=sy+sh+Math.round(pad*1.1),lh=H-ly-pad;
-  const cs=Math.floor(Math.min(iw/L.w,lh/L.h)),lw=cs*L.w,lhh=cs*L.h,lx=Math.round((W-lw)/2),lyy=ly+Math.round((lh-lhh)/2);
-  return geo={W,pad,iw,pd,pg,per,qH,top,sg,sw,sh,sy,cs,lx,ly:lyy,lw,lh:lhh}}
+// Hauteur du plateau : en portrait, aussi haut que le parking le demande sans dépasser l'écran ; carré en paysage (iPhone couché)
+const LAND=matchMedia('(orientation:landscape) and (max-height:600px)');
+function layout(){const b=$('board'),W=b.clientWidth;if(W<=0||!L)return null;const pad=Math.max(8,Math.round(W*.025)),iw=W-2*pad;
+  const pg=3,rows=2,pd=Math.max(10,Math.min(18,Math.floor(iw/24)-pg)),per=Math.floor((iw+pg)/(pd+pg)),qH=rows*(pd+pg)-pg;
+  const sg=Math.max(5,Math.round(W*.018)),sw=Math.floor((iw-(L.S-1)*sg)/L.S),sh=Math.round(Math.min(sw*.6,W*.15,62));
+  const top=pad,sy=top+qH+pad,ly=sy+sh+pad,fixed=ly+pad;
+  let H;if(LAND.matches)H=W;else{const r=b.getBoundingClientRect(),avail=window.innerHeight-(r.top+window.scrollY>0?Math.min(r.top+window.scrollY,330):0)-10;
+    H=Math.min(Math.max(W,avail),fixed+Math.min(iw/L.w,56)*L.h)}
+  const lh=H-fixed,cs=Math.floor(Math.min(iw/L.w,lh/L.h,56)),lw=cs*L.w,lhh=cs*L.h,lx=Math.round((W-lw)/2);
+  if(!LAND.matches)H=fixed+lhh;b.style.setProperty('--bh',H+'px');
+  return geo={W,pad,iw,pd,pg,per,rows,qH,top,sg,sw,sh,sy,cs,lx,ly,lw,lh:lhh}}
 // rectangle d’un véhicule du parking
 function vRect(v,g){const hz=horiz(v),m=Math.max(2,Math.round(g.cs*.07));return{x:g.lx+v.x*g.cs+m,y:g.ly+v.y*g.cs+m,w:(hz?v.l:1)*g.cs-2*m,h:(hz?1:v.l)*g.cs-2*m}}
 function vehHTML(i,g,extra){const v=L.V[i],r=vRect(v,g),hz=horiz(v),ah=Math.round(Math.min(g.cs*.42,22)),off=Math.round(g.cs*.09);
@@ -276,7 +280,7 @@ function slotVeh(i,fill,g,x,cls,newFrom,delay){const v=L.V[i],cap=CAPS[v.l],n=ca
   return `<div class="sv${cls||''}" style="--c:${COL[v.c]};--n:${n};--sd:${sd}px;left:${x+3}px;top:${g.sy+3}px;width:${g.sw-6}px;height:${g.sh-6}px${cls===' gone'?`;animation-delay:${delay+(cap-newFrom)*55+120}ms`:''}">${SVG[v.c]}<span class="seats">${seats}</span></div>`}
 function draw(ev){const g=layout();if(!g)return;let h='';
   // file : tête cerclée, dans l’ordre de lecture
-  const vis=g.per*3,rest=L.Q.length-S.qi,shown=Math.min(rest,rest>vis?vis-2:vis);
+  const vis=g.per*g.rows,rest=L.Q.length-S.qi,shown=Math.min(rest,rest>vis?vis-2:vis);
   for(let k=0;k<shown;k++){const c=L.Q[S.qi+k],r=Math.floor(k/g.per),cc=k%g.per;h+=`<div class="pq${k===0?' f':''}" style="--pd:${g.pd}px;--c:${COL[c]};left:${g.pad+cc*(g.pd+g.pg)}px;top:${g.top+r*(g.pd+g.pg)}px">${g.pd>=12?SVG[c]:''}</div>`}
   if(rest>shown){const k=shown,r=Math.floor(k/g.per),cc=k%g.per;h+=`<div class="more" style="--pd:${g.pd}px;left:${g.pad+cc*(g.pd+g.pg)}px;top:${g.top+r*(g.pd+g.pg)}px;width:${2*(g.pd+g.pg)}px">+${rest-shown}</div>`}
   if(!rest)h+=`<div class="lab" style="left:${g.pad}px;top:${g.top}px">Tout le monde est parti</div>`;
@@ -290,7 +294,7 @@ function draw(ev){const g=layout();if(!g)return;let h='';
   h+=`<div class="lot" style="--cs:${g.cs}px;left:${g.lx}px;top:${g.ly}px;width:${g.lw}px;height:${g.lh}px"></div>`;
   for(let i=0;i<L.V.length;i++)if(!S.out[i])h+=vehHTML(i,g,i===hint?' hs':'');
   $('board').innerHTML=h}
-window.addEventListener('resize',()=>{if(P)draw()});
+window.addEventListener('resize',()=>{if(P)draw()});LAND.addEventListener&&LAND.addEventListener('change',()=>{if(P)draw()});
 if(window.ResizeObserver)new ResizeObserver(()=>{if(P&&geo&&$('board').clientWidth!==geo.W)draw()}).observe($('board'));
 function vEl(i){return $('board').querySelector(`.veh[data-i="${i}"]`)}
 function shake(i){const el=vEl(i);if(el){el.classList.remove('no');void el.offsetWidth;el.classList.add('no')}}
@@ -336,7 +340,7 @@ function why(i){const v=L.V[i],c=L.Q[S.qi];
   if(p<=6)return 'ses passagers arrivent bientôt dans la file.';
   return 'c’est un coup qui garde assez de place à la gare pour la suite.'}
 $('bHint').onclick=()=>{if(done||!P)return;if(isLost(L,S))return blocked(true);
-  const p=solve(L,S,{ms:500});
+  const p=solve(L,S,{ms:1500});
   if(p===null){hint=-1;draw();return tip('<b>Cette position est perdue d’avance</b> : plus aucun ordre ne permet de faire monter tout le monde. Touchez « Annuler » pour revenir quelques coups en arrière.')}
   if(!p||!p.length){hint=-1;draw();return tip('Je ne trouve pas de suite rapide à cette position : essayez « Annuler » quelques coups.')}
   hints++;save();hint=p[0];draw();tip(`<b>Faites sortir ${nomV(L.V[hint])}</b> (en pointillé) : ${why(hint)}`)};
