@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bus · Cogito</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<meta name="theme-color" content="#1c2127">
+<script src="../cogito.js"></script>
+<script src="levels.js"></script>
+<script src="grilles.js"></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,.veh:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+#back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;font-size:17px;margin-bottom:-4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
+#date{color:var(--mute);font-size:16px}
+#timer{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.lv button{background:var(--panel);border-radius:12px;padding:7px 4px;min-height:52px;line-height:1.1;display:grid;place-items:center}
+.lv button small{color:var(--mute);font-size:14px}
+.lv .s{display:none}
+@media (max-width:359px){.lv .f{display:none}.lv .s{display:inline}}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lv button[aria-pressed=true] small{color:var(--panel2)}
+.stat{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--mute);font-size:16px}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+#wrap{position:relative}
+/* Plateau carré : file de passagers, gare, parking (positions calculées par draw) */
+#board{position:relative;aspect-ratio:1/1.12;background:var(--board);border-radius:16px;overflow:hidden;touch-action:manipulation}
+#board>*{position:absolute}
+.pq{width:var(--pd);height:var(--pd);border-radius:50%;background:var(--c);display:grid;place-items:center}
+.pq svg{width:62%;height:62%;display:block}
+.pq.f{box-shadow:0 0 0 2px var(--board),0 0 0 4px var(--ink)}
+.pq.out{animation:pout .25s ease-in forwards}
+@keyframes pout{to{transform:translateY(8px) scale(.4);opacity:0}}
+.more{color:var(--mute);font-size:13px;font-weight:600;display:grid;place-items:center;height:var(--pd);white-space:nowrap}
+.slot{border-radius:12px;background:var(--cell);border:1.5px dashed color-mix(in srgb,var(--mute) 45%,transparent)}
+.sv{border-radius:10px;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px}
+.sv .sy{width:14px;height:14px;display:block}
+.seats{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px}
+.seat{width:var(--sd);height:var(--sd);border-radius:50%;background:rgba(22,26,31,.38)}
+.seat.on{background:var(--ink);box-shadow:inset 0 0 0 2px rgba(22,26,31,.25)}
+.seat.in{animation:seat .22s ease-out both}
+@keyframes seat{0%{transform:scale(.2);background:rgba(22,26,31,.38)}60%{transform:scale(1.3)}100%{transform:none}}
+.sv.arr{animation:arr .28s ease-out both}
+@keyframes arr{0%{transform:translateY(14px) scale(.85);opacity:0}100%{transform:none;opacity:1}}
+.sv.gone{animation:gone .45s ease-in both}
+@keyframes gone{0%{transform:none;opacity:1}100%{transform:translateX(30%) scale(.9);opacity:0}}
+.lot{border-radius:10px;background-color:var(--cell);background-image:linear-gradient(color-mix(in srgb,var(--mute) 14%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--mute) 14%,transparent) 1px,transparent 1px);background-size:var(--cs) var(--cs);background-position:-1px -1px}
+.veh{position:absolute;border-radius:9px;background:var(--c);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(22,26,31,.22);transition:transform .12s}
+.veh::after{content:'';position:absolute;inset:-2px}
+.veh .ar{position:absolute;width:var(--ah);height:var(--ah);display:block}
+.veh .sy{width:min(42%,15px);height:min(42%,15px);display:block}
+.veh .ws{position:absolute;background:rgba(22,26,31,.3);border-radius:4px}
+.veh.no{animation:shake .26s}
+.veh.bk{outline:2.5px solid var(--bad);outline-offset:1px}
+.veh.hs{outline:2.5px dashed var(--acc);outline-offset:2px}
+.veh.exit{transition:transform .32s ease-in,opacity .32s ease-in;pointer-events:none;z-index:3}
+@keyframes shake{0%,100%{translate:0}25%{translate:-4px}75%{translate:4px}}
+.lab{color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+#busy{position:absolute;inset:0;display:none;place-items:center;text-align:center;z-index:5;background:rgba(28,33,39,.82);border-radius:16px;font-size:22px}
+#tip{min-height:52px;margin:12px 2px 4px;color:var(--mute);font-size:17px}
+#tip b{color:var(--ink)}
+.retry{background:var(--ink);color:var(--bg);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;margin-top:8px;display:block}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.tools button{background:var(--panel);border-radius:16px;min-height:64px;display:grid;place-items:center;gap:2px;font-size:14px;color:var(--mute);padding:8px 0}
+.tools svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.help{margin-top:22px;color:var(--mute);font-size:16px}
+.help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+.help li{margin:4px 0}
+#win,#stuck{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,26,31,.8);z-index:9;padding:20px}
+#win>div,#stuck>div{background:var(--panel);border-radius:20px;padding:26px 24px;text-align:center;max-width:340px;width:100%}
+#win h2,#stuck h2{font-weight:600;font-size:32px;margin:0 0 4px;line-height:1.05}
+#win p,#stuck p{margin:4px 0 16px;color:var(--mute)}
+#win button,#stuck button{background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;width:100%;font-weight:600;margin-top:6px}
+#win button.s2,#stuck button.s2{background:transparent;color:var(--ink);border:1.5px solid var(--panel2)}
+@media (orientation:landscape) and (max-height:600px){#board{aspect-ratio:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a id="back" href="../">‹ Cogito</a>
+<header><div><h1>Bus</h1><div id="date"></div></div><div id="timer">0:00</div></header>
+<div class="cg-modes" role="group" aria-label="Mode de jeu"><button id="mDaily" data-cg="day" aria-pressed="true">Du jour</button><button id="mLv" data-cg="lv" aria-pressed="false">Niveaux</button><button id="mNew" data-cg="free" aria-pressed="false">Libre</button></div>
+<div id="cgLv" hidden></div>
+<div class="lv" id="lv"></div>
+<div class="stat"><span>Passagers : <b id="pa">–</b></span><span>Véhicules : <b id="ve">–</b></span></div>
+<div id="wrap"><div id="board" aria-label="Parking et gare"></div><div id="busy">Préparation…</div></div>
+<div id="tip"></div>
+<div class="tools">
+ <button id="bClear" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>Recommencer</button>
+ <button id="bUndo" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+ <button id="bHint" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Indice</button>
+</div>
+<details class="help"><summary>Règles et niveaux</summary>
+<ul>
+<li>Touchez un véhicule du parking : il sort tout droit dans le sens de sa flèche, si rien ne lui barre la route jusqu’au bord, et va se garer à la gare.</li>
+<li>La gare n’a que 4 places (3 en Expert et dans les derniers niveaux).</li>
+<li>Les passagers montent dans l’ordre de la file : celui qui est en tête (cerclé) monte dans le premier véhicule de sa couleur, de gauche à droite, qui a de la place. S’il n’y en a pas, toute la file attend.</li>
+<li>Un véhicule plein part et libère sa place : 4 passagers pour une voiture (2 cases), 6 pour un minibus (3 cases), 8 pour un bus (4 cases).</li>
+<li>But : faire monter tout le monde. Si la gare est pleine et que le passager de tête ne peut monter nulle part, la partie est bloquée.</li>
+</ul>
+<p><b>Niveaux</b> : 1\u00a0000 parkings fixes, de plus en plus difficiles (du 4×4 au 8×7, de 2 à 7 couleurs, 3 places à la gare à partir du niveau 801). Chaque niveau a été résolu par l’ordinateur. Étoiles : 3★ sans annuler ni indice, 2★ avec un ou deux retours (annulation, recommencement ou indice), 1★ au-delà.</p>
+</details>
+</main>
+<div id="win"><div><h2 id="wTitle">Bravo !</h2><div id="wStars"></div><p id="wTxt"></p><button id="wNext">Nouvelle partie</button><button class="s2" id="wClose">Admirer le plateau</button></div></div>
+
+<div id="stuck" role="dialog" aria-modal="true" aria-labelledby="sTitle"><div><h2 id="sTitle">Gare pleine</h2><p id="sTxt">Plus aucune place à la gare, et le passager en tête ne peut monter dans aucun véhicule.</p><button id="sUndo">Annuler le dernier coup</button><button class="s2" id="sRestart">Recommencer</button></div></div>
+
+<script type="text/plain" id="core">
+// Noyau de Bus : règles, embarquement et solveur. Copié tel quel dans bus/index.html (bloc <script type="text/plain" id="core">).
+// Niveau = { w, h (parking), S (places à la gare), V (véhicules {x,y,l,d,c}), Q (file de passagers, couleurs) }
+// Codage texte : "whS|xyLDc…|file" — x,y en base 36, L longueur 2-4, D sens u r d l, c couleur a-h ; file en séries « a4b2c ».
+const CAPS=[0,0,4,6,8];             // places assises selon la longueur du véhicule
+const DX=[0,1,0,-1],DY=[-1,0,1,0];  // u r d l
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,R){for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function parseL(str){const[hd,vs,qs]=str.split('|'),L={w:+hd[0],h:+hd[1],S:+hd[2],V:[],Q:[]};
+  for(let i=0;i+4<vs.length;i+=5)L.V.push({x:parseInt(vs[i],36),y:parseInt(vs[i+1],36),l:+vs[i+2],d:'urdl'.indexOf(vs[i+3]),c:vs.charCodeAt(i+4)-97});
+  for(let i=0;i<qs.length;){const c=qs.charCodeAt(i++)-97;let n='';while(i<qs.length&&qs[i]>='0'&&qs[i]<='9')n+=qs[i++];for(let k=0;k<(n?+n:1);k++)L.Q.push(c)}
+  return L}
+function fmtL(L){let vs='',q='';for(const v of L.V)vs+=v.x.toString(36)+v.y.toString(36)+v.l+'urdl'[v.d]+String.fromCharCode(97+v.c);
+  for(let i=0;i<L.Q.length;){let j=i;while(j<L.Q.length&&L.Q[j]===L.Q[i])j++;q+=String.fromCharCode(97+L.Q[i])+(j-i>1?j-i:'');i=j}
+  return ''+L.w+L.h+L.S+'|'+vs+'|'+q}
+const horiz=v=>v.d===1||v.d===3;
+function cellsOf(v){const o=[];for(let k=0;k<v.l;k++)o.push(horiz(v)?[v.x+k,v.y]:[v.x,v.y+k]);return o}
+function occOf(L,out){const g=new Int16Array(L.w*L.h).fill(-1);L.V.forEach((v,i)=>{if(!out[i])for(const[x,y]of cellsOf(v))g[y*L.w+x]=i});return g}
+// premier véhicule sur le chemin de sortie (tout droit, dans le sens de la flèche), -1 si la voie est libre
+function blockerOf(L,g,i){const v=L.V[i];let x=v.d===1?v.x+v.l-1:v.x,y=v.d===2?v.y+v.l-1:v.y;
+  for(;;){x+=DX[v.d];y+=DY[v.d];if(x<0||y<0||x>=L.w||y>=L.h)return -1;const o=g[y*L.w+x];if(o>=0&&o!==i)return o}}
+function init(L){return{out:L.V.map(()=>0),sl:Array(L.S).fill(null),qi:0}}
+function clone(s){return{out:s.out.slice(),sl:s.sl.map(t=>t&&t.slice()),qi:s.qi}}
+// Embarquement : la tête de file monte dans le premier véhicule (de gauche à droite) de sa couleur qui a de la place ; un véhicule plein part.
+function board(L,s,ev){while(s.qi<L.Q.length){const c=L.Q[s.qi];let k=-1;
+    for(let j=0;j<s.sl.length;j++){const t=s.sl[j];if(t&&L.V[t[0]].c===c&&t[1]<CAPS[L.V[t[0]].l]){k=j;break}}
+    if(k<0)break;const t=s.sl[k];t[1]++;s.qi++;if(ev)ev.push(['m',k,t[0],t[1]]);if(t[1]===CAPS[L.V[t[0]].l]){s.sl[k]=null;if(ev)ev.push(['g',k,t[0]])}}
+  return s}
+const freeSlot=s=>s.sl.indexOf(null);
+// Toucher le véhicule i : {s: nouvel état, k: place prise} ou {err:'b', b: véhicule qui bloque} / {err:'s'} (gare pleine) / {err:'x'} (déjà sorti)
+function tapV(L,s,i,ev){if(s.out[i])return{err:'x'};const b=blockerOf(L,occOf(L,s.out),i);if(b>=0)return{err:'b',b};const k=freeSlot(s);if(k<0)return{err:'s'};
+  const n=clone(s);n.out[i]=1;n.sl[k]=[i,0];if(ev)ev.push(['p',k,i]);board(L,n,ev);return{s:n,k}}
+const isWon=(L,s)=>s.qi>=L.Q.length;
+const isLost=(L,s)=>!isWon(L,s)&&freeSlot(s)<0;
+function freeList(L,s){const g=occOf(L,s.out),r=[];for(let i=0;i<L.V.length;i++)if(!s.out[i]&&blockerOf(L,g,i)<0)r.push(i);return r}
+function replay(L,h){let s=init(L);for(const i of h){const r=tapV(L,s,i);if(!r.s)return null;s=r.s}return s}
+const keyS=s=>s.out.join('')+'/'+s.sl.map(t=>t?t[0]+':'+t[1]:'-').join(',');
+// Solveur : profondeur d'abord, positions perdantes mémorisées. Renvoie la suite de véhicules à toucher ([] si gagné), null si sans issue,
+// undefined si la limite (o.ms millisecondes, o.max positions) est atteinte.
+function solve(L,s0,o){o=o||{};const dead=new Set,T0=Date.now(),ms=o.ms||0,max=o.max||3e6;let cnt=0,abort=false;
+  const pos=(s,c)=>{for(let q=s.qi;q<L.Q.length;q++)if(L.Q[q]===c)return q-s.qi;return 1e9};
+  function rec(s){if(isWon(L,s))return[];if(freeSlot(s)<0)return null;const k=keyS(s);if(dead.has(k))return null;
+    if(++cnt>max||(ms&&(cnt&63)===0&&Date.now()-T0>ms)){abort=true;return null}
+    const fl=freeList(L,s).map(i=>[pos(s,L.V[i].c),i]).sort((a,b)=>a[0]-b[0]);
+    for(const[,i]of fl){const p=rec(tapV(L,s,i).s);if(abort)return null;if(p){p.unshift(i);return p}}
+    dead.add(k);return null}
+  const p=rec(s0);return abort?undefined:p}
+</script>
+<script>
+{
+const E=new Function(document.getElementById('core').textContent+';return{CAPS,DX,DY,rng,shuffle,parseL,horiz,cellsOf,occOf,blockerOf,init,tapV,isWon,isLost,freeList,freeSlot,replay,solve}')();
+const {CAPS,DX,DY,rng,shuffle,parseL,horiz,cellsOf,occOf,blockerOf,init,tapV,isWon,isLost,freeList,freeSlot,replay,solve}=E;
+const LVS=[{name:'Facile',c:3},{name:'Moyen',c:4},{name:'Difficile',c:6},{name:'Expert',c:7}];
+const COL=Cogito.PAL;
+const NOM=['ambre','bleu','vert','rose','violet','turquoise','sable','corail'],NOMF=['ambre','bleue','verte','rose','violette','turquoise','sable','corail'];
+// « la voiture bleue », « le minibus bleu », « le bus bleu »
+const nomV=v=>v.l===2?'la voiture '+NOMF[v.c]:(v.l===3?'le minibus ':'le bus ')+NOM[v.c];
+const star=(()=>{let d='';for(let k=0;k<10;k++){const r=k%2?.26:.66,a=(-90+k*36)*Math.PI/180;d+=(k?'L':'M')+(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)}return'<path d="'+d+'z"/>'})();
+const SYM=['<circle r=".5"/>','<path d="M0-.58.55.42H-.55z"/>','<rect x="-.45" y="-.45" width=".9" height=".9" rx=".08"/>','<path d="M0-.6.6 0 0 .6-.6 0z"/>','<path d="M-.18-.58h.36v.4h.4v.36h-.4v.4h-.36v-.4h-.4v-.36h.4z"/>',star,'<path d="M-.5-.5.5.5M.5-.5-.5.5" stroke-width=".26" fill="none"/>','<circle r=".46" fill="none" stroke-width=".24"/>'];
+const SVG=SYM.map(s=>`<svg class="sy" viewBox="-1 -1 2 2" aria-hidden="true"><g fill="rgba(22,26,31,.55)" stroke="rgba(22,26,31,.55)" stroke-width="0">${s}</g></svg>`);
+const ARW=['M-.5.3 0-.3.5.3','M-.3-.5.3 0-.3.5','M-.5-.3 0 .3.5-.3','M.3-.5-.3 0 .3.5'].map(d=>`<svg class="ar" viewBox="-1 -1 2 2" aria-hidden="true"><path d="${d}" fill="none" stroke="rgba(22,26,31,.6)" stroke-width=".28" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const G='bus',TIP0='Touchez un véhicule dont la route est libre : il va à la gare, et les passagers de sa couleur montent dans l’ordre de la file.';
+let lv=Math.min(store.get('bus.lv',0),LVS.length-1),daily=store.get('bus.daily',true)!==false,LM=store.get('bus.lm',false)===true;
+if(daily&&!LM)lv=1; // le défi du jour s'ouvre toujours sur la deuxième difficulté
+let P=null,L=null,S=null,hist=[],bak=null,hints=0,backs=0,t0=0,elapsed=0,tick=null,done=false,hint=-1,winT=0,stuckT=0,prevQi=0;
+$('date').textContent=Cogito.dateLabel();
+function tip(h){$('tip').innerHTML=h}
+const pool=l=>(window.POOL||[])[l]||[];
+const nbCoul=s=>{const q=s.split('|')[1];const c=new Set;for(let i=4;i<q.length;i+=5)c.add(q[i]);return c.size};
+const dims=s=>s[0]+'×'+s[1];
+// Variété : couleurs permutées, parking retourné (gauche-droite, haut-bas) selon une graine
+function vary(L0,seed,flip){const R=rng(seed),pm=shuffle([...Array(8).keys()],R),fx=flip&&R()<.5,fy=flip&&R()<.5;
+  const V=L0.V.map(v=>{const n={...v,c:pm[v.c]};if(fx){n.x=L0.w-n.x-(horiz(v)?v.l:1);if(horiz(v))n.d=4-v.d}if(fy){n.y=L0.h-n.y-(horiz(v)?1:v.l);if(!horiz(v))n.d=2-v.d}return n});
+  return{w:L0.w,h:L0.h,S:L0.S,V,Q:L0.Q.map(c=>pm[c])}}
+
+// ---- Choix de la difficulté et des modes ----
+function renderLv(){$('lv').innerHTML=LVS.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.c} <span class="f">couleurs</span><span class="s">coul.</span></small></button>`).join('')}
+renderLv();
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;store.set('bus.lv',lv);renderLv();load()};
+function syncMode(){$('mDaily').setAttribute('aria-pressed',!LM&&daily);$('mNew').setAttribute('aria-pressed',!LM&&!daily);$('mLv').setAttribute('aria-pressed',LM);$('lv').style.display=LM?'none':'';
+  $('cgLv').hidden=!LM;if(LM){const n=Cogito.levels.cur(G),has=Cogito.levels.has(n),s=has?window.LEVELS[n-1]:'';Cogito.levels.bar(G,$('cgLv'),n,{info:has?dims(s)+' · '+nbCoul(s)+' coul.':'',onPick:pickLv,onGo:()=>load()})}}
+function leaveLM(){if(LM){LM=false;store.set('bus.lm',false);syncMode()}}
+function setMode(d){leaveLM();daily=d;store.set('bus.daily',d);syncMode();load()}
+$('mDaily').onclick=()=>{if(!LM&&daily)return;setMode(true)};
+let armed=0;$('mNew').onclick=()=>{
+  if(LM||daily||done||!hist.length||armed){clearTimeout(armed);armed=0;return newGame()}
+  tip('<b>Nouvelle partie ?</b> Touchez encore « Libre » pour abandonner celle-ci.');armed=setTimeout(()=>{armed=0;tip(TIP0)},3000)};
+function pickLv(){pauseSave();Cogito.levels.pick(G,{cur:Cogito.levels.cur(G),section:n=>{if(!Cogito.levels.has(n+9))return'';const a=window.LEVELS[n-1],b=window.LEVELS[n+8],ca=nbCoul(a),cb=nbCoul(b);return dims(a)+' · '+(ca===cb?ca:ca+'-'+cb)+' couleurs'},
+  onPick:n=>{if(!LM){LM=true;store.set('bus.lm',true)}syncMode();load()},onClose:()=>{if(!done&&P&&!tick)startTimer()}})}
+$('mLv').onclick=()=>{if(LM)pickLv();else{LM=true;store.set('bus.lm',true);syncMode();load()}};
+
+// ---- Chargement d’une partie ----
+function dIdx(l){const R=rng(Cogito.day()*10+l+11);R();return Math.floor(R()*pool(l).length)}
+function pick(l){const Lp=pool(l),seen=new Set(store.get('bus.seen.'+l,[])),di=dIdx(l),c=[];
+  for(let i=0;i<Lp.length;i++)if(i!==di&&!seen.has(i))c.push(i);
+  if(!c.length){store.set('bus.seen.'+l,[]);for(let i=0;i<Lp.length;i++)if(i!==di)c.push(i)}
+  return c[Math.floor(Math.random()*c.length)]}
+function pauseSave(){if(P&&!done){if(tick)elapsed=Math.floor((Date.now()-t0)/1000);save()}}
+let ld=0;
+function load(){pauseSave();clearTimeout(winT);clearTimeout(stuckT);$('stuck').style.display='none';clearInterval(tick);tick=null;$('win').style.display='none';const tok=++ld;
+  if(!window.LEVELS||!window.POOL||!pool(lv).length){$('busy').textContent='Préparation…';$('busy').style.display='grid';return setTimeout(()=>{if(tok===ld)load()},60)}
+  if(LM){const n=Cogito.levels.cur(G);
+    if(!Cogito.levels.has(n)){
+      P=null;L=null;S=null;hist=[];hint=-1;done=false;$('board').innerHTML='';stats();syncMode();
+      $('busy').textContent='Chargement des niveaux…';$('busy').style.display='grid';tip('');
+      Cogito.levels.need(n).then(()=>{if(tok===ld)load()},()=>{if(tok!==ld)return;$('busy').style.display='none';
+        tip('Ces niveaux n’ont pas pu être chargés : vérifiez la connexion, puis réessayez. <button class="retry" id="bRetry">Réessayer</button>');$('bRetry').onclick=()=>load()});
+      return}
+    P={L:vary(parseL(window.LEVELS[n-1]),n*7919,false),key:'bus.p.L'+n,lvl:n}}
+  else if(daily){const i=dIdx(lv),seed=Cogito.day()*10+lv+3;P={L:vary(parseL(pool(lv)[i]),seed,true),key:'bus.p.'+lv+'.'+i+'.'+seed,idx:i,lvl:lv}}
+  else{const ck='bus.cur.'+lv;let c=store.get(ck,null);if(!c||!(c.i<pool(lv).length)){c={i:pick(lv),s:(Math.random()*1e9)|0};store.set(ck,c)}
+    P={L:vary(parseL(pool(lv)[c.i]),c.s,true),key:'bus.p.'+lv+'.'+c.i+'.'+c.s,idx:c.i,lvl:lv}}
+  $('busy').style.display='none';L=P.L;
+  const sv=store.get(P.key,null);
+  hist=sv&&Array.isArray(sv.H)?sv.H:[];S=replay(L,hist);if(!S){hist=[];S=init(L)}
+  elapsed=sv?sv.el||0:0;hints=sv&&sv.h||0;backs=sv&&sv.b||0;done=sv?!!sv.done:false;
+  bak=null;hint=-1;prevQi=S.qi;syncMode();
+  if(LM&&P.lvl%100>=90&&P.lvl<Cogito.levels.N)Cogito.levels.need(P.lvl+10).catch(()=>{});
+  tip(done?(LM?'<b>Niveau déjà réussi.</b> Touchez › pour passer au suivant, ou « Recommencer » pour le rejouer.':'<b>Partie déjà résolue.</b> Touchez « Libre » pour en jouer une autre.'):TIP0);
+  draw();stats();startTimer();blocked(true)}
+function newGame(){leaveLM();const s=store.get('bus.seen.'+lv,[]);if(!daily&&P&&P.lvl===lv&&P.idx!=null&&!s.includes(P.idx)){s.push(P.idx);store.set('bus.seen.'+lv,s)}
+  store.set('bus.cur.'+lv,{i:pick(lv),s:(Math.random()*1e9)|0});if(daily)setMode(false);else load()}
+
+// ---- Chrono et sauvegarde ----
+function startTimer(){t0=Date.now()-elapsed*1000;clearInterval(tick);tick=null;showTime();if(!done&&!Cogito.tutoOpen)tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);showTime()},500)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showTime(){$('timer').textContent=fmt(elapsed)}
+function save(){if(P)store.set(P.key,{H:hist,el:elapsed,done,h:hints,b:backs})}
+function stats(){if(!L){$('pa').textContent='–';$('ve').textContent='–';return}
+  $('pa').textContent=(L.Q.length-S.qi)+' / '+L.Q.length;$('ve').textContent=S.out.filter(x=>!x).length+' au parking'}
+
+// ---- Rendu ----
+// géométrie : file (3 rangées) en haut, gare, puis parking
+let geo=null;
+function layout(){const b=$('board'),W=b.clientWidth,H=b.clientHeight||W;if(W<=0||!L)return null;const pad=Math.max(8,Math.round(W*.03)),iw=W-2*pad;
+  const pg=3,pd=Math.max(10,Math.min(19,Math.floor(iw/21)-pg)),per=Math.floor((iw+pg)/(pd+pg)),qH=3*(pd+pg)-pg;
+  const sg=Math.max(5,Math.round(W*.018)),sw=Math.floor((iw-(L.S-1)*sg)/L.S),sh=Math.round(Math.min(sw*.62,W*.17));
+  const top=pad,sy=top+qH+Math.round(pad*1.1),ly=sy+sh+Math.round(pad*1.1),lh=H-ly-pad;
+  const cs=Math.floor(Math.min(iw/L.w,lh/L.h)),lw=cs*L.w,lhh=cs*L.h,lx=Math.round((W-lw)/2),lyy=ly+Math.round((lh-lhh)/2);
+  return geo={W,pad,iw,pd,pg,per,qH,top,sg,sw,sh,sy,cs,lx,ly:lyy,lw,lh:lhh}}
+// rectangle d’un véhicule du parking
+function vRect(v,g){const hz=horiz(v),m=Math.max(2,Math.round(g.cs*.07));return{x:g.lx+v.x*g.cs+m,y:g.ly+v.y*g.cs+m,w:(hz?v.l:1)*g.cs-2*m,h:(hz?1:v.l)*g.cs-2*m}}
+function vehHTML(i,g,extra){const v=L.V[i],r=vRect(v,g),hz=horiz(v),ah=Math.round(Math.min(g.cs*.42,22)),off=Math.round(g.cs*.09);
+  // pare-brise côté tête, flèche au milieu de la cabine
+  const ws=hz?`left:${v.d===1?r.w-off-Math.round(g.cs*.16):off}px;top:22%;width:${Math.round(g.cs*.16)}px;height:56%`:`top:${v.d===2?r.h-off-Math.round(g.cs*.16):off}px;left:22%;height:${Math.round(g.cs*.16)}px;width:56%`;
+  const ac=g.cs/2-2,ap=hz?`left:${v.d===1?r.w-ac-ah/2-off:ac-ah/2+off}px;top:${(r.h-ah)/2}px`:`top:${v.d===2?r.h-ac-ah/2-off:ac-ah/2+off}px;left:${(r.w-ah)/2}px`;
+  const sz=Math.min(Math.round(g.cs*.3),15),tc=g.cs*(v.l-.5)-2,sp=hz?`width:${sz}px;height:${sz}px;left:${(v.d===1?r.w-tc:tc)-sz/2}px;top:${(r.h-sz)/2}px`:`width:${sz}px;height:${sz}px;top:${(v.d===2?r.h-tc:tc)-sz/2}px;left:${(r.w-sz)/2}px`;
+  const ap2=hz?`left:${v.d===1?r.w-g.cs*1.15-ah/2:g.cs*1.15-ah/2}px;top:${(r.h-ah)/2}px`:`top:${v.d===2?r.h-g.cs*1.15-ah/2:g.cs*1.15-ah/2}px;left:${(r.w-ah)/2}px`;
+  return `<div class="veh${extra||''}" data-i="${i}" role="button" tabindex="0" aria-label="${v.l===2?'Voiture '+NOMF[v.c]:(v.l===3?'Minibus ':'Bus ')+NOM[v.c]}, vers ${['le haut','la droite','le bas','la gauche'][v.d]}" style="--c:${COL[v.c]};--ah:${ah}px;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"><i class="ws" style="${ws}"></i>${ARW[v.d].replace('class="ar"',`class="ar" style="${ap}"`)}${v.l>2?ARW[v.d].replace('class="ar"',`class="ar" style="${ap2};opacity:.55"`):''}${SVG[v.c].replace('class="sy"',`class="sy" style="position:absolute;${sp}"`)}</div>`}
+function slotVeh(i,fill,g,x,cls,newFrom,delay){const v=L.V[i],cap=CAPS[v.l],n=cap/2,sd=Math.max(5,Math.min(12,Math.floor((g.sw-14)/n)-3,Math.floor((g.sh-30)/2)));
+  let seats='';for(let k=0;k<cap;k++){const on=k<fill,nw=on&&k>=newFrom;seats+=`<i class="seat${on?' on':''}${nw?' in':''}"${nw?` style="animation-delay:${delay+(k-newFrom)*55}ms"`:''}></i>`}
+  return `<div class="sv${cls||''}" style="--c:${COL[v.c]};--n:${n};--sd:${sd}px;left:${x+3}px;top:${g.sy+3}px;width:${g.sw-6}px;height:${g.sh-6}px${cls===' gone'?`;animation-delay:${delay+(cap-newFrom)*55+120}ms`:''}">${SVG[v.c]}<span class="seats">${seats}</span></div>`}
+function draw(ev){const g=layout();if(!g)return;let h='';
+  // file : tête cerclée, dans l’ordre de lecture
+  const vis=g.per*3,rest=L.Q.length-S.qi,shown=Math.min(rest,rest>vis?vis-2:vis);
+  for(let k=0;k<shown;k++){const c=L.Q[S.qi+k],r=Math.floor(k/g.per),cc=k%g.per;h+=`<div class="pq${k===0?' f':''}" style="--pd:${g.pd}px;--c:${COL[c]};left:${g.pad+cc*(g.pd+g.pg)}px;top:${g.top+r*(g.pd+g.pg)}px">${g.pd>=12?SVG[c]:''}</div>`}
+  if(rest>shown){const k=shown,r=Math.floor(k/g.per),cc=k%g.per;h+=`<div class="more" style="--pd:${g.pd}px;left:${g.pad+cc*(g.pd+g.pg)}px;top:${g.top+r*(g.pd+g.pg)}px;width:${2*(g.pd+g.pg)}px">+${rest-shown}</div>`}
+  if(!rest)h+=`<div class="lab" style="left:${g.pad}px;top:${g.top}px">Tout le monde est parti</div>`;
+  // gare
+  const nw={},gone=[];let seq=0,placed=-1;
+  if(ev)for(const e of ev){if(e[0]==='p')placed=e[1];else if(e[0]==='m'){const k=e[1];if(!nw[k])nw[k]={from:e[3]-1,delay:120+seq*55,vid:e[2]};seq++}else if(e[0]==='g')gone.push([e[1],e[2]])}
+  for(let k=0;k<L.S;k++){const x=g.pad+k*(g.sw+g.sg);h+=`<div class="slot" style="left:${x}px;top:${g.sy}px;width:${g.sw}px;height:${g.sh}px"></div>`;
+    const t=S.sl[k];if(t){const a=nw[k]&&nw[k].vid===t[0]?nw[k]:null;h+=slotVeh(t[0],t[1],g,x,k===placed?' arr':'',a?a.from:99,a?a.delay:0)}}
+  for(const[k,vid]of gone){const x=g.pad+k*(g.sw+g.sg),a=nw[k]&&nw[k].vid===vid?nw[k]:{from:CAPS[L.V[vid].l],delay:0};h+=slotVeh(vid,CAPS[L.V[vid].l],g,x,' gone',a.from,a.delay)}
+  // parking
+  h+=`<div class="lot" style="--cs:${g.cs}px;left:${g.lx}px;top:${g.ly}px;width:${g.lw}px;height:${g.lh}px"></div>`;
+  for(let i=0;i<L.V.length;i++)if(!S.out[i])h+=vehHTML(i,g,i===hint?' hs':'');
+  $('board').innerHTML=h}
+window.addEventListener('resize',()=>{if(P)draw()});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(P&&geo&&$('board').clientWidth!==geo.W)draw()}).observe($('board'));
+function vEl(i){return $('board').querySelector(`.veh[data-i="${i}"]`)}
+function shake(i){const el=vEl(i);if(el){el.classList.remove('no');void el.offsetWidth;el.classList.add('no')}}
+// véhicule qui quitte le parking : glisse tout droit hors du plateau
+function exitAnim(i){const g=geo;if(!g)return;const tmp=document.createElement('div');tmp.innerHTML=vehHTML(i,g,' exit');const el=tmp.firstChild;el.removeAttribute('role');el.removeAttribute('tabindex');
+  $('board').appendChild(el);const v=L.V[i],d=(Math.max(L.w,L.h)+v.l)*g.cs;void el.offsetWidth;
+  el.style.transform=`translate(${DX[v.d]*d}px,${DY[v.d]*d}px)`;el.style.opacity='0';setTimeout(()=>el.remove(),380)}
+
+// ---- Jeu ----
+const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}};
+function tap(i){if(done||!P)return;if(isLost(L,S))return blocked();
+  const ev=[],r=tapV(L,S,i,ev);
+  if(r.err==='b'){shake(i);const b=vEl(r.b);if(b){b.classList.add('bk');setTimeout(()=>b.classList.remove('bk'),700)}
+    const bv=L.V[r.b];tip(`La route est barrée par <b>${nomV(bv)}</b> : il faut d’abord ${bv.l===2?'la':'le'} faire sortir.`);return}
+  if(r.err)return;
+  hist.push(i);S=r.s;hint=-1;draw(ev);exitAnim(i);vib();stats();save();tip(TIP0);
+  if(isWon(L,S))return win();blocked()}
+function blocked(quiet){clearTimeout(stuckT);$('stuck').style.display='none';if(done||!P||!isLost(L,S))return;
+  const c=L.Q[S.qi];tip(`<b>Gare pleine</b> : le passager ${NOM[c]} en tête n’a pas de véhicule. Touchez « Annuler » ou « Recommencer ».`);
+  $('sTxt').textContent=`Plus aucune place à la gare, et le passager ${NOM[c]} en tête de file n’a aucun véhicule de sa couleur.`;
+  if(quiet)return;
+  if(LM&&Cogito.levels.fail(G))return;
+  const pw=P;stuckT=setTimeout(()=>{if(P===pw&&!done&&isLost(L,S))$('stuck').style.display='grid'},900)}
+$('sRestart').onclick=()=>{$('stuck').style.display='none';$('bClear').click()};
+$('sUndo').onclick=()=>{$('stuck').style.display='none';$('bUndo').click()};
+let downI=-1;
+$('board').addEventListener('pointerdown',e=>{const t=e.target.closest('.veh');downI=t&&!t.classList.contains('exit')?+t.dataset.i:-1});
+$('board').addEventListener('pointerup',e=>{const t=e.target.closest('.veh'),i=t?+t.dataset.i:-1;if(i<0||i!==downI)return;downI=-1;tap(i)});
+$('board').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('.veh');if(t){e.preventDefault();tap(+t.dataset.i)}});
+$('bUndo').onclick=()=>{if(done||!P)return;hint=-1;clearTimeout(stuckT);$('stuck').style.display='none';
+  if(hist.length){hist.pop();backs++;S=replay(L,hist);draw();stats();save();tip(TIP0);blocked(true)}
+  else if(bak){hist=bak;bak=null;S=replay(L,hist);draw();stats();save();tip(TIP0);blocked(true)}else draw()};
+$('bClear').onclick=()=>{
+  if(done&&LM&&P){clearTimeout(winT);$('win').style.display='none';done=false;bak=null;hist=[];S=init(L);hints=0;backs=0;elapsed=0;hint=-1;draw();stats();save();startTimer();tip('Niveau relancé. Vos étoiles déjà gagnées sont conservées.');return}
+  if(done||!hist.length)return;bak=hist;hist=[];S=init(L);backs++;hint=-1;draw();stats();save();tip('Parking remis au départ. « Annuler » le rétablit.');clearTimeout(stuckT);$('stuck').style.display='none'};
+
+// ---- Indice : un véhicule qui mène à la victoire (solveur embarqué), avec une phrase d’explication ----
+function why(i){const v=L.V[i],c=L.Q[S.qi];
+  if(v.c===c)return 'ses passagers sont en tête de file.';
+  let p=0;while(S.qi+p<L.Q.length&&L.Q[S.qi+p]!==v.c)p++;
+  const g=occOf(L,S.out),frees=[];for(let j=0;j<L.V.length;j++)if(!S.out[j]&&j!==i&&blockerOf(L,g,j)===i&&L.V[j].c===c)frees.push(j);
+  if(frees.length){const f=L.V[frees[0]];return `il libère la route ${nomV(f).replace(/^la /,'de la ').replace(/^le /,'du ')}, ${f.l===2?'attendue':'attendu'} par le passager en tête de file.`}
+  if(p<=6)return 'ses passagers arrivent bientôt dans la file.';
+  return 'c’est un coup qui garde assez de place à la gare pour la suite.'}
+$('bHint').onclick=()=>{if(done||!P)return;if(isLost(L,S))return blocked(true);
+  const p=solve(L,S,{ms:500});
+  if(p===null){hint=-1;draw();return tip('<b>Cette position est perdue d’avance</b> : plus aucun ordre ne permet de faire monter tout le monde. Touchez « Annuler » pour revenir quelques coups en arrière.')}
+  if(!p||!p.length){hint=-1;draw();return tip('Je ne trouve pas de suite rapide à cette position : essayez « Annuler » quelques coups.')}
+  hints++;save();hint=p[0];draw();tip(`<b>Faites sortir ${nomV(L.V[hint])}</b> (en pointillé) : ${why(hint)}`)};
+
+// ---- Victoire ----
+const starsOf=()=>{const k=hints+backs;return k===0?3:k<=2?2:1};
+function win(){done=true;clearInterval(tick);elapsed=Math.floor((Date.now()-t0)/1000);showTime();save();
+  const s=starsOf(),k=hints+backs,txt=(k?`${backs?backs+' retour'+(backs>1?'s':'')+' en arrière':''}${backs&&hints?', ':''}${hints?hints+' indice'+(hints>1?'s':''):''}.`:'Sans aucun retour en arrière, parfait\u00a0!')+` Temps\u00a0: ${fmt(elapsed)}.`;
+  if(LM){const n=P.lvl,last=n>=Cogito.levels.N;Cogito.levels.done(G,n,s);Cogito.win(G,{l:'Niveau '+n,t:elapsed,h:hints||undefined});syncMode();
+    $('wTitle').textContent='Niveau '+n+' réussi';$('wStars').innerHTML=Cogito.stars(s);$('wTxt').textContent=txt+(last?` Félicitations, vous avez terminé les ${Cogito.levels.N.toLocaleString('fr-FR').replace(/\s/g,'\u00a0')} niveaux\u00a0!`:'');
+    $('wNext').textContent='Niveau suivant';$('wNext').style.display=last?'none':'';$('wClose').textContent='Niveaux'}
+  else{const bk='bus.best.'+lv,best=store.get(bk,null),rec=!hints&&(!best||elapsed<best);if(rec)store.set(bk,elapsed);
+    $('wTitle').textContent='Bravo\u00a0!';$('wStars').innerHTML=Cogito.stars(s);$('wNext').textContent='Nouvelle partie';$('wNext').style.display='';$('wClose').textContent='Admirer le plateau';
+    $('wTxt').textContent=`${LVS[lv].name} : `+txt+(rec?' Nouveau record\u00a0!':best?` Record : ${fmt(best)}.`:'');
+    Cogito.win(G,{daily,l:LVS[lv].name+' '+LVS[lv].c+' couleurs',t:elapsed,h:hints||undefined});
+    if(!daily){const sn=store.get('bus.seen.'+lv,[]);if(!sn.includes(P.idx)){sn.push(P.idx);store.set('bus.seen.'+lv,sn)}}}
+  try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  tip('<b>Tous les passagers sont partis !</b>');const pw=P;winT=setTimeout(()=>{if(P===pw)$('win').style.display='grid'},900)}
+$('wNext').onclick=()=>{$('win').style.display='none';if(LM){const n=P.lvl+1;if(n<=Cogito.levels.N){Cogito.levels.setCur(G,n);load()}return}newGame()};
+$('wClose').onclick=()=>{$('win').style.display='none';if(LM){tip('<b>Réussi !</b> Touchez › pour le niveau suivant.');return pickLv()}tip('<b>Réussi !</b> Touchez « Libre » pour rejouer.')};
+window.addEventListener('pagehide',pauseSave);
+{const vis=()=>{if(!P||done)return;if(document.hidden||Cogito.tutoOpen){if(tick){elapsed=Math.floor((Date.now()-t0)/1000);clearInterval(tick);tick=null}save()}else if(!tick)startTimer()};document.addEventListener('visibilitychange',vis);addEventListener('cogito:tuto',vis)}
+window.__bus={get P(){return P},get S(){return S},get L(){return L},tap,E};
+syncMode();load();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* bloque le zoom par double-tap et pincement */{let t=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-t<350&&!e.target.closest('button,a,summary,.tu'))e.preventDefault();t=n},{passive:false});['gesturestart','gesturechange','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}))}</script>
+</body>
+</html>

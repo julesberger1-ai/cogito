@@ -208,7 +208,7 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
   }
 
   // Jeux, dans l'ordre de l'accueil
-  const NAMES = { rois: 'Rois', rois2: 'Deux rois', cube: 'Cube', blocs: 'Blocs', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties', sudoku: 'Sudoku', ponts: 'Ponts', tubes: 'Tubes', lampes: 'Lampes', tentes: 'Tentes', mines: 'Mines', sommes: 'Sommes', caisses: 'Caisses' };
+  const NAMES = { rois: 'Rois', rois2: 'Deux rois', cube: 'Cube', blocs: 'Blocs', soleils: 'Duo', fil: 'Fil', pixels: 'Pixels', parking: 'Parking', liens: 'Liens', sorties: 'Sorties', sudoku: 'Sudoku', ponts: 'Ponts', tubes: 'Tubes', lampes: 'Lampes', tentes: 'Tentes', mines: 'Mines', sommes: 'Sommes', caisses: 'Caisses', bus: 'Bus' };
 
   /* ---------- Sauvegarde de la progression (fichier) ----------
      Toutes les clés de l'app : « cogito.* » et « <jeu>.* » (les autres clés du même site ne sont pas touchées). */
@@ -763,6 +763,13 @@ html[data-theme=light] a.card{box-shadow:0 1px 4px rgba(30,30,30,.08)}
       ['Les coins', 'Une de ces deux caisses est déjà perdue : elle ne pourra plus jamais bouger. Laquelle ? Touchez-la.',
         { g: ['#####', '#$..#', '#..$#', '#.o.#', '#####'], L: { '#': { f: '#313a45' }, $: { f: '#d8c59a', x: '▣', c: '#1c2127' }, o: { f: E, x: '◎', c: GOLD }, '.': { f: E } }, tg: [[1, 1]], put: { f: '#8a4a44', x: '✕', c: '#e6e8eb' }, no: 'Celle-ci peut encore être poussée vers la cible : cherchez celle qui n’a plus aucune issue.', noF: 'Touchez une caisse.', ok: 'Oui : coincée dans un coin, elle ne peut plus quitter le mur, et ce coin n’est pas une cible. Dans le jeu, une telle caisse devient rouge : touchez « Annuler ».' }],
       ['Dans le jeu', 'Glissez le doigt sur le plateau pour avancer (maintenez pour répéter), ou touchez une case libre pour y aller ; toucher une caisse voisine la pousse. Le nombre minimal de poussées est affiché : 3 étoiles si vous l’atteignez, 2 jusqu’à 25 % de plus. « Indice » montre la prochaine poussée (2 étoiles au plus).']
+    ],
+    bus: [
+      ['Le principe', 'Des véhicules sont garés dans un parking. Touchez-en un : il sort tout droit dans le sens de sa flèche, si rien ne lui barre la route, et va attendre à la gare. Les passagers de la file montent dans les véhicules de leur couleur.'],
+      ['Qui peut sortir ?', 'Un seul de ces quatre véhicules a la route libre jusqu’au bord. Lequel ? Touchez-le.',
+        { g: ['a>.c', '...v', '^<b.', 'd...'], L: { '.': { f: E }, a: { f: BLUE }, '>': { f: BLUE, x: '›', c: '#1c2127' }, c: { f: GOLD }, v: { f: GOLD, x: '⌄', c: '#1c2127' }, b: { f: GREEN }, '<': { f: GREEN, x: '‹', c: '#1c2127' }, d: { f: '#c98a8a' }, '^': { f: '#c98a8a', x: '⌃', c: '#1c2127' } }, tg: [[0, 3], [1, 3]], any: true, grp: [[[0, 3], [1, 3]]], put: { f: '#7fb08a' }, no: 'Celui-ci est bloqué : un autre véhicule est sur sa route.', noE: 'Case vide : touchez un véhicule.', ok: 'Oui : sa route est libre jusqu’au bord. Une fois parti, il libère la voiture bleue, qui libère la rose, qui libère la verte.' }],
+      ['La gare', 'Un véhicule sorti attend à la gare, qui n’a que 4 places (parfois 3). Le passager en tête de file monte dans le premier véhicule de sa couleur ; un véhicule plein (4, 6 ou 8 places selon sa longueur) s’en va et libère sa place. Si la gare est pleine et que le passager de tête n’a pas de véhicule, la partie est bloquée : faites sortir les bons véhicules au bon moment.'],
+      ['Dans le jeu', 'La file est affichée en haut, dans l’ordre (la tête est cerclée). « Annuler » revient en arrière sans limite, « Indice » montre un véhicule à faire sortir. 3 étoiles sans annuler ni indice, 2 avec un ou deux retours.']
     ],
     cube: [
       ['Le principe', 'Le cube est couvert de flèches. Touchez une flèche : elle avance dans le sens de sa pointe et quitte le cube. Il faut toutes les faire sortir.'],
