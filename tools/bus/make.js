@@ -76,4 +76,21 @@ function mc(L,N,R){let og=0,orr=0,prog=0;const tot=L.V.length;
     for(;;){if(isWon(L,s)){gr?og++:orr++;break}if(freeSlot(s)<0)break;const f=freeList(L,s),c=L.Q[s.qi],g=f.filter(i=>L.V[i].c===c),G=gr&&g.length?g:f;s=tapV(L,s,G[R()*G.length|0]).s;k++}
     if(gr)prog+=k/tot}
   const l=x=>-Math.log10((x+.5)/(N+1));return{pg:og/N,pr:orr/N,prog:prog/N,D:l(og)+.5*l(orr)+2*(1-prog/N)}}
-module.exports={X,clearable,layout,order,queue,measure,make,exact,score,lg,mc};
+// Joueur « malin » (proche d'un humain attentif) : calcule, pour chaque couleur, la position dans la file du premier passager
+// qui ne trouvera pas de place dans les véhicules déjà à la gare ; fait sortir le véhicule libre dont la couleur est demandée le plus tôt,
+// ou, si ce véhicule est coincé, celui qui lui barre la route (en remontant la chaîne). Égalités tirées au hasard.
+function smartPick(L,s,R){const room={};for(const t of s.sl)if(t){const v=L.V[t[0]];room[v.c]=(room[v.c]||0)+CAPS[v.l]-t[1]}
+  const dem={};for(let q=s.qi;q<L.Q.length;q++){const c=L.Q[q];if(room[c]>0)room[c]--;else if(dem[c]===undefined)dem[c]=q-s.qi}
+  const g=occOf(L,s.out),val=new Map;
+  for(let i=0;i<L.V.length;i++){if(s.out[i])continue;const d=dem[L.V[i].c];if(d===undefined)continue;
+    let j=i,depth=0,seen=0;while(depth<8){const b=blockerOf(L,g,j);if(b<0)break;j=b;depth++}
+    if(blockerOf(L,g,j)>=0)continue;const v=d+depth*.5;if(!val.has(j)||v<val.get(j))val.set(j,v)}
+  const f=freeList(L,s);if(!val.size)return f[R()*f.length|0];
+  let best=1e9;for(const v of val.values())best=Math.min(best,v);const c=[...val].filter(([,v])=>v===best).map(([j])=>j);return c[R()*c.length|0]}
+function smart(L,N,R){let ok=0,prog=0;const tot=L.V.length;
+  for(let t=0;t<N;t++){let s=init(L),k=0;for(;;){if(isWon(L,s)){ok++;break}if(freeSlot(s)<0)break;s=tapV(L,s,smartPick(L,s,R)).s;k++}prog+=k/tot}
+  return{ps:ok/N,prog:prog/N}}
+// Note de difficulté finale : surtout l'échec du joueur malin (et jusqu'où il va), puis glouton et hasard
+function rate(L,R){const e=mc(L,150,R),m=smart(L,60,R),l=(p,N)=>-Math.log10((p*N+.5)/(N+1));
+  return{D:2*l(m.ps,60)+3*(1-m.prog)+l(e.pg,150)+.5*l(e.pr,150),ps:m.ps}}
+module.exports={X,clearable,layout,order,queue,measure,make,exact,score,lg,mc,smart,smartPick,rate};

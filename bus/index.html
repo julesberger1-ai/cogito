@@ -107,7 +107,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:600}
 <details class="help"><summary>Règles et niveaux</summary>
 <ul>
 <li>Touchez un véhicule du parking : il sort tout droit dans le sens de sa flèche, si rien ne lui barre la route jusqu’au bord, et va se garer à la gare.</li>
-<li>La gare n’a que 4 places.</li>
+<li>La gare n’a que 3 places (4 dans les 50 premiers niveaux).</li>
 <li>Les passagers montent dans l’ordre de la file : celui qui est en tête (cerclé) monte dans le premier véhicule de sa couleur, de gauche à droite, qui a de la place. S’il n’y en a pas, toute la file attend.</li>
 <li>Un véhicule plein part et libère sa place : 4 passagers pour une voiture (2 cases), 6 pour un minibus (3 cases), 8 pour un bus (4 cases).</li>
 <li>But : faire monter tout le monde. Si la gare est pleine et que le passager de tête ne peut monter nulle part, la partie est bloquée.</li>
@@ -339,11 +339,14 @@ function why(i){const v=L.V[i],c=L.Q[S.qi];
   if(frees.length){const f=L.V[frees[0]];return `il libère la route ${nomV(f).replace(/^la /,'de la ').replace(/^le /,'du ')}, ${f.l===2?'attendue':'attendu'} par le passager en tête de file.`}
   if(p<=6)return 'ses passagers arrivent bientôt dans la file.';
   return 'c’est un coup qui garde assez de place à la gare pour la suite.'}
-$('bHint').onclick=()=>{if(done||!P)return;if(isLost(L,S))return blocked(true);
-  const p=solve(L,S,{ms:1500});
+let hBusy=false;
+$('bHint').onclick=()=>{if(done||!P||hBusy)return;if(isLost(L,S))return blocked(true);tip('Je cherche…');hBusy=true;const pw=P,h0=hist.length;
+  setTimeout(()=>{hBusy=false;if(P!==pw||hist.length!==h0||done)return;hintNow()},40)};
+function hintNow(){
+  const p=solve(L,S,{ms:3000});
   if(p===null){hint=-1;draw();return tip('<b>Cette position est perdue d’avance</b> : plus aucun ordre ne permet de faire monter tout le monde. Touchez « Annuler » pour revenir quelques coups en arrière.')}
   if(!p||!p.length){hint=-1;draw();return tip('Je ne trouve pas de suite rapide à cette position : essayez « Annuler » quelques coups.')}
-  hints++;save();hint=p[0];draw();tip(`<b>Faites sortir ${nomV(L.V[hint])}</b> (en pointillé) : ${why(hint)}`)};
+  hints++;save();hint=p[0];draw();tip(`<b>Faites sortir ${nomV(L.V[hint])}</b> (en pointillé) : ${why(hint)}`)}
 
 // ---- Victoire ----
 const starsOf=()=>{const k=hints+backs;return k===0?3:k<=2?2:1};
